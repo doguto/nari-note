@@ -74,10 +74,15 @@ export function HeaderUserMenu({ userId, userName, userIconImageUrl, onLogout, i
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="flex items-center gap-2 text-white hover:bg-white/10 hover:text-white transition-colors text-sm"
+            className="flex items-center gap-2 px-2 text-white hover:bg-white/10 hover:text-white transition-colors text-[13px]"
             style={{ fontFamily: 'serif' }}
           >
-            <UserAvatar username={userName} userIconImageUrl={userIconImageUrl} size="sm" />
+            <UserAvatar
+              username={userName}
+              userIconImageUrl={userIconImageUrl}
+              size="sm"
+              className="ring-2 ring-brand-primary-dark"
+            />
             <span>マイページ</span>
             <svg
               className="w-3 h-3"
