@@ -57,7 +57,7 @@ public static class ApplicationServiceInstaller
         services.AddScoped<GetPlaybookService>();
         services.AddScoped<InspectPlaybookBoardService>();
         services.AddScoped<AnalyzePlaybookBoardService>();
-        services.AddScoped<SavePlaybookLinesService>();
+        services.AddScoped<SavePlaybookService>();
         services.AddScoped<DeletePlaybookTransitionService>();
         services.AddScoped<DeletePlaybookNodeService>();
         services.AddScoped<UnlinkPlaybookNodeService>();

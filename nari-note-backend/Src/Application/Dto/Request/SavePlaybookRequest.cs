@@ -3,7 +3,7 @@ using NariNoteBackend.Domain.ValueObject;
 
 namespace NariNoteBackend.Application.Dto.Request;
 
-public class SavePlaybookLinesRequest
+public class SavePlaybookRequest
 {
     public PlaybookId Id { get; set; }
 

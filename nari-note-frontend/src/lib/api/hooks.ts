@@ -64,8 +64,8 @@ import type {
   ResendVerificationEmailResponse,
   ResetPasswordRequest,
   ResetPasswordResponse,
-  SavePlaybookLinesRequest,
-  SavePlaybookLinesResponse,
+  SavePlaybookRequest,
+  SavePlaybookResponse,
   SearchArticlesRequest,
   SearchArticlesResponse,
   SearchCoursesRequest,
@@ -560,11 +560,11 @@ export function useAnalyzePlaybookBoard(options?: UseMutationOptions<AnalyzePlay
   });
 }
 
-export function useSavePlaybookLines(options?: UseMutationOptions<SavePlaybookLinesResponse, Error, SavePlaybookLinesRequest>) {
+export function useSavePlaybook(options?: UseMutationOptions<SavePlaybookResponse, Error, SavePlaybookRequest>) {
   const queryClient = useQueryClient();
-  return useMutation<SavePlaybookLinesResponse, Error, SavePlaybookLinesRequest>({
+  return useMutation<SavePlaybookResponse, Error, SavePlaybookRequest>({
     ...options,
-    mutationFn: (data) => playbooksApi.savePlaybookLines(data),
+    mutationFn: (data) => playbooksApi.savePlaybook(data),
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: ['playbooks'] });
       options?.onSuccess?.(...args);

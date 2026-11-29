@@ -63,8 +63,8 @@ import type {
   ResendVerificationEmailResponse,
   ResetPasswordRequest,
   ResetPasswordResponse,
-  SavePlaybookLinesRequest,
-  SavePlaybookLinesResponse,
+  SavePlaybookRequest,
+  SavePlaybookResponse,
   SearchArticlesRequest,
   SearchArticlesResponse,
   SearchCoursesRequest,
@@ -280,8 +280,8 @@ export const playbooksApi = {
     const response = await apiClient.post<AnalyzePlaybookBoardResponse>(`/api/playbooks/${data.id}/analysis`, data);
     return response;
   },
-  savePlaybookLines: async (data: SavePlaybookLinesRequest): Promise<SavePlaybookLinesResponse> => {
-    const response = await apiClient.post<SavePlaybookLinesResponse>(`/api/playbooks/${data.id}/lines`, data);
+  savePlaybook: async (data: SavePlaybookRequest): Promise<SavePlaybookResponse> => {
+    const response = await apiClient.post<SavePlaybookResponse>(`/api/playbooks/${data.id}`, data);
     return response;
   },
   deletePlaybookTransition: async (data: DeletePlaybookTransitionRequest): Promise<void> => {

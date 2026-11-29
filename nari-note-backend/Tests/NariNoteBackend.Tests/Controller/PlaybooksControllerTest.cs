@@ -36,7 +36,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
 
     static async Task SaveAsync(HttpClient client, Guid playbookId, params string[][] lines)
     {
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{playbookId}/lines", new { lines = lines.Select(usis => new { usis }) });
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{playbookId}", new { lines = lines.Select(usis => new { usis }) });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
@@ -131,7 +131,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
     {
         var (client, id) = await CreatePlaybookAsync();
 
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/lines", new { lines = new[] { new { usis = new[] { "7g7f", "7g7e" } } } });
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}", new { lines = new[] { new { usis = new[] { "7g7f", "7g7e" } } } });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(0, await QueryAsync(db => db.PlaybookBoardTransitions.CountAsync()));
@@ -143,7 +143,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var (client, id) = await CreatePlaybookAsync();
         var middle = PlaybookBuilder.Play(Root, "7g7f", "3c3d");
 
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/lines", new
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}", new
         {
             lines = new[] { new { usis = new[] { "7g7f", "3c3d", "2g2f" } } },
             nodes = new[] { new { sfen = middle, name = " 角道を開け合った形 ", memo = "次は飛車先" } },
@@ -161,7 +161,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
     {
         var (client, id) = await CreatePlaybookAsync();
 
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/lines", new
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}", new
         {
             lines = new[] { new { usis = new[] { "7g7f" } } },
             nodes = new[] { new { sfen = PlaybookBuilder.Play(Root, "2g2f"), name = "飛車先" } },
@@ -374,7 +374,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var client = CreateClientAs(other);
 
         var get = await client.GetAsync($"/api/playbooks/{id}");
-        var save = await client.PostAsJsonAsync($"/api/playbooks/{id}/lines", new { lines = new[] { new { usis = new[] { "7g7f" } } } });
+        var save = await client.PostAsJsonAsync($"/api/playbooks/{id}", new { lines = new[] { new { usis = new[] { "7g7f" } } } });
         var delete = await client.DeleteAsync($"/api/playbooks/{id}");
 
         Assert.Equal(HttpStatusCode.Forbidden, get.StatusCode);

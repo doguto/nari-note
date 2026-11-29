@@ -78,7 +78,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const save = useMutation({
     mutationFn: async () => {
       if (!tree) return;
-      await playbooksApi.savePlaybookLines({
+      await playbooksApi.savePlaybook({
         id: playbookId,
         lines: draft.lines.map((l) => ({
           usis: [...pathTo(tree, l.anchorSfen).map((p) => p.usi), ...l.nodes.map((n) => n.usi)],

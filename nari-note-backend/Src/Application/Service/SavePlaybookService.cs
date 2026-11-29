@@ -10,18 +10,18 @@ using NariNoteBackend.Extension;
 
 namespace NariNoteBackend.Application.Service;
 
-public class SavePlaybookLinesService
+public class SavePlaybookService
 {
     readonly IPlaybookRepository playbookRepository;
     readonly TimeProvider timeProvider;
 
-    public SavePlaybookLinesService(IPlaybookRepository playbookRepository, TimeProvider timeProvider)
+    public SavePlaybookService(IPlaybookRepository playbookRepository, TimeProvider timeProvider)
     {
         this.playbookRepository = playbookRepository;
         this.timeProvider = timeProvider;
     }
 
-    public async Task<SavePlaybookLinesResponse> ExecuteAsync(UserId userId, SavePlaybookLinesRequest request)
+    public async Task<SavePlaybookResponse> ExecuteAsync(UserId userId, SavePlaybookRequest request)
     {
         var playbook = await this.playbookRepository.FindForceGraphByIdAsync(request.Id);
         PlaybookAccess.EnsureOwner(playbook, userId);
@@ -40,6 +40,6 @@ public class SavePlaybookLinesService
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();
         await this.playbookRepository.SaveAsync();
-        return new SavePlaybookLinesResponse();
+        return new SavePlaybookResponse();
     }
 }

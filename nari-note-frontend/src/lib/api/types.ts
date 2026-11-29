@@ -492,14 +492,14 @@ export interface ResetPasswordRequest {
 export interface ResetPasswordResponse {
 }
 
-export interface SavePlaybookLinesRequest {
+export interface SavePlaybookRequest {
   id?: string;
   lines: PlaybookLineDto[];
   nodes: PlaybookLineNodeDto[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface SavePlaybookLinesResponse {
+export interface SavePlaybookResponse {
 }
 
 export interface SearchArticlesRequest {

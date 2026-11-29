@@ -21,7 +21,7 @@ public class PlaybooksController : ApplicationController
     readonly DeletePlaybookTransitionService deletePlaybookTransitionService;
     readonly DeletePlaybookNodeService deletePlaybookNodeService;
     readonly UnlinkPlaybookNodeService unlinkPlaybookNodeService;
-    readonly SavePlaybookLinesService savePlaybookLinesService;
+    readonly SavePlaybookService savePlaybookService;
     readonly SplitPlaybookBoardService splitPlaybookBoardService;
     readonly UpdatePlaybookNodeService updatePlaybookNodeService;
     readonly UpdatePlaybookTransitionService updatePlaybookTransitionService;
@@ -37,7 +37,7 @@ public class PlaybooksController : ApplicationController
         DeletePlaybookTransitionService deletePlaybookTransitionService,
         DeletePlaybookNodeService deletePlaybookNodeService,
         UnlinkPlaybookNodeService unlinkPlaybookNodeService,
-        SavePlaybookLinesService savePlaybookLinesService,
+        SavePlaybookService savePlaybookService,
         SplitPlaybookBoardService splitPlaybookBoardService,
         UpdatePlaybookNodeService updatePlaybookNodeService,
         UpdatePlaybookTransitionService updatePlaybookTransitionService
@@ -53,7 +53,7 @@ public class PlaybooksController : ApplicationController
         this.deletePlaybookTransitionService = deletePlaybookTransitionService;
         this.deletePlaybookNodeService = deletePlaybookNodeService;
         this.unlinkPlaybookNodeService = unlinkPlaybookNodeService;
-        this.savePlaybookLinesService = savePlaybookLinesService;
+        this.savePlaybookService = savePlaybookService;
         this.splitPlaybookBoardService = splitPlaybookBoardService;
         this.updatePlaybookNodeService = updatePlaybookNodeService;
         this.updatePlaybookTransitionService = updatePlaybookTransitionService;
@@ -113,13 +113,13 @@ public class PlaybooksController : ApplicationController
         return Ok(response);
     }
 
-    [HttpPost("{id}/lines")]
+    [HttpPost("{id}")]
     [Auth(AuthLevel.Authenticated)]
     [ValidateModelState]
-    public async Task<ActionResult<SavePlaybookLinesResponse>> SavePlaybookLines(PlaybookId id, [FromBody] SavePlaybookLinesRequest request)
+    public async Task<ActionResult<SavePlaybookResponse>> SavePlaybook(PlaybookId id, [FromBody] SavePlaybookRequest request)
     {
         request.Id = id;
-        var response = await this.savePlaybookLinesService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.savePlaybookService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 
