@@ -75,20 +75,16 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const closeDialog = { onSettled: () => setPendingDelete(null) };
 
   const queryClient = useQueryClient();
-  // 手順を保存して局面ができてから、手元で付けた名前・メモでノードにする
   const save = useMutation({
     mutationFn: async () => {
       if (!tree) return;
-      const shapes = [...draft.shapes];
       await playbooksApi.savePlaybookLines({
         id: playbookId,
         lines: draft.lines.map((l) => ({
           usis: [...pathTo(tree, l.anchorSfen).map((p) => p.usi), ...l.nodes.map((n) => n.usi)],
         })),
+        nodes: [...draft.shapes].map(([shapeSfen, fields]) => ({ sfen: shapeSfen, ...fields })),
       });
-      for (const [shapeSfen, fields] of shapes) {
-        await playbooksApi.updatePlaybookNode({ id: playbookId, sfen: shapeSfen, ...fields });
-      }
     },
     // 保存した局面が定跡の取得し直しで現れるまで、下書きを残して盤を保つ
     onSuccess: async () => {

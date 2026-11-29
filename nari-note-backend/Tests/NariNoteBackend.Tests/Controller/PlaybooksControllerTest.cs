@@ -138,6 +138,40 @@ public class PlaybooksControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task 手順と一緒に送った局面の名前とメモでノードにする()
+    {
+        var (client, id) = await CreatePlaybookAsync();
+        var middle = PlaybookBuilder.Play(Root, "7g7f", "3c3d");
+
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/lines", new
+        {
+            lines = new[] { new { usis = new[] { "7g7f", "3c3d", "2g2f" } } },
+            nodes = new[] { new { sfen = middle, name = " 角道を開け合った形 ", memo = "次は飛車先" } },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var playbook = await GetAsync(client, id);
+        var node = playbook.Nodes.Single(n => n.Id == NodeIdAfter(playbook, "7g7f", "3c3d"));
+        Assert.Equal("角道を開け合った形", node.Name);
+        Assert.Equal("次は飛車先", node.Memo);
+    }
+
+    [Fact]
+    public async Task 手順に無い局面の名前を送ると何も保存しない()
+    {
+        var (client, id) = await CreatePlaybookAsync();
+
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/lines", new
+        {
+            lines = new[] { new { usis = new[] { "7g7f" } } },
+            nodes = new[] { new { sfen = PlaybookBuilder.Play(Root, "2g2f"), name = "飛車先" } },
+        });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, await QueryAsync(db => db.PlaybookBoardTransitions.CountAsync()));
+    }
+
+    [Fact]
     public async Task 辺の途中の遷移を指定して消すと辺が丸ごと消え分岐点のノードは残る()
     {
         var (client, id) = await CreatePlaybookAsync();

@@ -448,6 +448,12 @@ export interface PlaybookLineDto {
   usis: string[];
 }
 
+export interface PlaybookLineNodeDto {
+  sfen: string;
+  name?: string;
+  memo?: string;
+}
+
 export interface PlaybookMemberDto {
   boardId: string;
   isCurrent: boolean;
@@ -489,6 +495,7 @@ export interface ResetPasswordResponse {
 export interface SavePlaybookLinesRequest {
   id?: string;
   lines: PlaybookLineDto[];
+  nodes: PlaybookLineNodeDto[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

@@ -31,6 +31,12 @@ public class SavePlaybookLinesService
         {
             graph.AddLine(line.Usis);
         }
+        foreach (var fields in request.Nodes)
+        {
+            var node = graph.EnsureNode(graph.FindForceBoard(ShogiBoard.Normalize(fields.Sfen)));
+            if (fields.Name != null) node.Name = fields.Name.Trim();
+            if (fields.Memo != null) node.Memo = fields.Memo;
+        }
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();
         await this.playbookRepository.SaveAsync();
