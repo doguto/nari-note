@@ -22,6 +22,8 @@ export interface CollapsedNode {
   positionCount: number;
   sfen: string;
   isStub: boolean;
+  // 名前もメモも無いノードは、分岐・合流のために置いた点として描く
+  isJunction: boolean;
 }
 
 export interface CollapsedGraph {
@@ -69,19 +71,21 @@ export function collapseGraph(tree: PlaybookTree): CollapsedGraph {
 
   const nodes: CollapsedNode[] = [...tree.nodes.values()].map((n) => {
     const boards = boardsOf(n.id);
+    const isJunction = n.id !== rootId && !n.name && !n.memo && boards.length === 1;
     return {
       id: n.id,
-      label: n.name || (n.id === rootId ? ROOT_LABEL : UNNAMED_LABEL),
+      label: isJunction ? '' : n.name || (n.id === rootId ? ROOT_LABEL : UNNAMED_LABEL),
       positionCount: boards.length,
       sfen: n.id === rootId ? tree.rootSfen : boards[0].sfen,
       isStub: false,
+      isJunction,
     };
   });
 
   let stubId = 0;
   const stub = (sfen: string) => {
     stubId -= 1;
-    nodes.push({ id: stubId, label: '', positionCount: 1, sfen, isStub: true });
+    nodes.push({ id: stubId, label: '', positionCount: 1, sfen, isStub: true, isJunction: false });
     return stubId;
   };
 

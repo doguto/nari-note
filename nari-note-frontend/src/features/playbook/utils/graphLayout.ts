@@ -125,7 +125,7 @@ export function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(nodes: N
     const offset = group.indexOf(edge) - (group.length - 1) / 2;
     const spread = Math.max(...group.map((e) => e.labelWidth)) + SLOT_GAP;
     const x1 = a.x;
-    const y1 = a.y + NODE_HEIGHT / 2;
+    const y1 = a.width > 0 ? a.y + NODE_HEIGHT / 2 : a.y;
     const x2 = b.x;
     const y2 = b.width > 0 ? b.y - NODE_HEIGHT / 2 : b.y;
 

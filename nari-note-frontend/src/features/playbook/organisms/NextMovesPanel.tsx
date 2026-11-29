@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, GitBranch, Trash2 } from 'lucide-react';
+import { GitBranch, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatScore } from '../utils/score';
@@ -45,12 +45,11 @@ export function NextMovesPanel({
   onDeleteTransition,
 }: NextMovesPanelProps) {
   return (
-    <ResearchPanel title="ここからの手" icon={<ArrowRight className="h-4 w-4" aria-hidden="true" />} note={`${moves.length}手`} className={className}>
+    // タブの中に置くので、見出しと枠を持たない
+    <ResearchPanel plain className={className}>
       {moves.length === 0 ? (
         <p className="text-sm leading-relaxed text-brand-secondary-text">
-          {isNode
-            ? 'まだ手がありません。盤で指すか、AI候補手を押すと進めます。'
-            : 'ノードでない局面では、保存済みの手は出しません。→ キーで手順を進められます。'}
+          {isNode ? '登録手なし' : '手順の途中（→ キー: 次の手）'}
         </p>
       ) : (
         <ul className="-mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
@@ -66,7 +65,7 @@ export function NextMovesPanel({
                 <div className="grid min-h-11 grid-cols-[6.5rem_minmax(0,1fr)_3rem] items-center gap-2">
                   <button
                     type="button"
-                    title="この手を指す"
+                    title="移動"
                     className="justify-self-start rounded-md px-1 py-1 text-left text-[15px] font-bold text-brand-text hover:bg-brand-primary-light"
                     onClick={() => onGo(m.usi)}
                   >
@@ -74,7 +73,7 @@ export function NextMovesPanel({
                   </button>
                   {m.isDraft ? (
                     <span className="self-center justify-self-start rounded-full border border-dashed border-brand-border px-2 text-[11px] leading-5 text-brand-secondary-text">
-                      保存していない手
+                      未保存
                     </span>
                   ) : (
                     <button
@@ -100,7 +99,7 @@ export function NextMovesPanel({
                         <label className="flex items-center gap-2">
                           <span className="flex w-12 flex-none items-center gap-1 text-xs font-bold text-orange-800">
                             <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
-                            もし
+                            条件
                           </span>
                           <input
                             key={m.condition}
@@ -123,7 +122,7 @@ export function NextMovesPanel({
                       <div className="flex justify-end">
                         <Button size="sm" variant="ghost" className="text-red-700" onClick={() => onDeleteTransition(transitionId)}>
                           <Trash2 aria-hidden="true" />
-                          この辺を削除
+                          削除
                         </Button>
                       </div>
                     )}

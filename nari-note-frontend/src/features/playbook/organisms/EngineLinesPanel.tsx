@@ -66,7 +66,7 @@ function EngineLines({
             <button
               type="button"
               disabled={disabled}
-              title={registered ? 'この手へ進む' : 'この手を指して記録する'}
+              title={registered ? '移動' : '記録'}
               className="grid min-h-12 w-full grid-cols-[1.25rem_minmax(0,1fr)_3.5rem_2rem] items-center gap-2 rounded-md px-1 text-left hover:bg-brand-primary-light disabled:opacity-50"
               onClick={() => onPlay(l.usi)}
             >

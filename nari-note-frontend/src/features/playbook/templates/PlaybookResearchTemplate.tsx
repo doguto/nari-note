@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, Network, Save, Shapes, Undo2, Zap } from 'lucide-react';
+import { ChevronRight, Network, Save, Undo2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -22,12 +22,11 @@ import {
   SimilarBoardsPanel,
 } from '../organisms';
 
-// 盤と「ここからの手」に出す内容。保存していない局面を見ているときは手元で作る
+// 盤と登録手に出す内容。保存していない局面を見ているときは手元で作る
 export interface ResearchView {
   sfen: string;
   legalMoves: string[];
   lastMoveUsi?: string;
-  lastMoveLabel?: string;
   ply: number;
   moves: ResearchMove[];
   isDraft: boolean;
@@ -39,7 +38,6 @@ export interface ResearchShape {
   isRoot: boolean;
   name: string;
   memo: string;
-  boardCount: number;
   nameSuggestions: string[];
   members: PlaybookMemberDto[];
   similar: PlaybookSimilarBoardDto[];
@@ -48,6 +46,7 @@ export interface ResearchShape {
 
 interface PlaybookResearchTemplateProps {
   playbookName: string;
+  // 定跡グラフに描く木。保存していない手と名前も含む
   tree: PlaybookTree;
   view: ResearchView;
   shape: ResearchShape;
@@ -72,31 +71,39 @@ interface PlaybookResearchTemplateProps {
   onMove: (usi: string) => void;
   onChangeCondition: (transitionId: number, condition: string) => void;
   onDeleteTransition: (transitionId: number) => void;
-  onDeleteTransitionHere: () => void;
-  onMakeNode: () => void;
-  onUnlinkNode: () => void;
-  onDeleteNode: () => void;
+  onDeleteEdge: (firstSfen: string, transitionId: number) => void;
+  onDeletePosition: () => void;
   onRename: (name: string) => void;
   onSaveMemo: (memo: string) => void;
   onMerge: (boardId: string) => void;
   onSplit: (boardId: string) => void;
 }
 
+const cardClass = 'flex min-h-0 flex-col gap-3 rounded-xl border border-brand-border bg-white p-3 shadow-sm';
 const tabListClass = 'grid h-auto w-full rounded-lg bg-brand-bg-gradient-to p-1';
 const tabTriggerClass =
   'flex h-9 items-center gap-1.5 rounded-md text-[13px] data-[state=active]:bg-white data-[state=active]:font-bold data-[state=active]:text-brand-text';
 
-function Card({ title, icon, children, className }: { title?: string; icon?: ReactNode; children: ReactNode; className?: string }) {
+function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return <section className={`${cardClass} ${className ?? ''}`}>{children}</section>;
+}
+
+function GraphLegend() {
   return (
-    <section className={`flex min-h-0 flex-col gap-3 rounded-xl border border-brand-border bg-white p-3 shadow-sm ${className ?? ''}`}>
-      {title && (
-        <h2 className="flex items-center gap-2 px-1 text-sm font-bold text-brand-text">
-          <span className="text-brand-primary-dark">{icon}</span>
-          {title}
-        </h2>
-      )}
-      {children}
-    </section>
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-brand-secondary-text">
+      <span className="flex items-center gap-1.5">
+        <span className="w-5 border-t-[1.5px] border-shogi-koma-edge" aria-hidden="true" />
+        保存済み
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="w-5 border-t-[1.5px] border-dashed border-brand-secondary-text" aria-hidden="true" />
+        未保存
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="w-5 border-t-2 border-dashed border-orange-700" aria-hidden="true" />
+        条件付き
+      </span>
+    </div>
   );
 }
 
@@ -120,10 +127,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onMove,
     onChangeCondition,
     onDeleteTransition,
-    onDeleteTransitionHere,
-    onMakeNode,
-    onUnlinkNode,
-    onDeleteNode,
+    onDeleteEdge,
+    onDeletePosition,
     onRename,
     onSaveMemo,
     onMerge,
@@ -132,26 +137,16 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const isWide = useMediaQuery('(min-width: 1024px)');
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
-  const shapeHeader = view.isDraft ? (
-    <section aria-label="この局面" className="flex items-center gap-2 rounded-xl border border-dashed border-brand-border bg-white px-4 py-3 shadow-sm">
-      <span className="text-base font-bold text-brand-secondary-text">保存していない局面</span>
-      <span className="text-xs text-brand-secondary-text">保存すると名前を付けられます</span>
-    </section>
-  ) : (
+  const shapeHeader = (
     <ShapeHeader
       sfen={view.sfen}
       name={shape.name}
-      boardCount={shape.boardCount}
       nameSuggestions={shape.nameSuggestions}
-      isNode={shape.isNode}
-      isRoot={shape.isRoot}
+      isDraft={view.isDraft}
+      canDelete={!shape.isRoot}
       isBusy={isBusy}
       onRename={onRename}
-      onMakeNode={onMakeNode}
-      onSplit={() => shape.boardId && onSplit(shape.boardId)}
-      onUnlink={onUnlinkNode}
-      onDeleteNode={onDeleteNode}
-      onDeleteTransition={onDeleteTransitionHere}
+      onDelete={onDeletePosition}
     />
   );
   const boardCard = (
@@ -159,8 +154,6 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       sfen={view.sfen}
       legalMoves={view.legalMoves}
       lastMoveUsi={view.lastMoveUsi}
-      ply={view.ply}
-      lastMoveLabel={view.lastMoveLabel}
       size={isWide ? 'lg' : 'md'}
       disabled={isBusy}
       canBack={view.ply > 0}
@@ -197,18 +190,38 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       onPlay={onMove}
     />
   );
-  const shapeDetails = (
-    <div className="flex flex-col gap-5">
-      <SimilarBoardsPanel plain similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
-      <ShapeMembersPanel plain members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
-      <ResearchMemoPanel plain key={`${view.sfen}-${shape.memo}`} memo={shape.memo} onSave={onSaveMemo} />
-    </div>
+  const memo = <ResearchMemoPanel key={`${view.sfen}-${shape.memo}`} memo={shape.memo} isBusy={isBusy} onSave={onSaveMemo} />;
+  const relatedBoards = (
+    <>
+      <SimilarBoardsPanel similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
+      <ShapeMembersPanel members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
+    </>
   );
-  const graph = <PlaybookGraph tree={tree} currentSfen={view.sfen} onSelect={onNavigate} className="min-h-0 flex-1" />;
-  const shapeTabLabel = shape.similar.length > 0 ? `形 ${shape.similar.length}` : '形';
+  const movesTabLabel = view.moves.length > 0 ? `登録手 ${view.moves.length}` : '登録手';
+  const nextMoveTabs = (
+    <Card className="min-h-0 flex-1">
+      <Tabs defaultValue="moves" className="flex min-h-0 flex-1 flex-col gap-3">
+        <TabsList className={`${tabListClass} grid-cols-2`}>
+          <TabsTrigger value="moves" className={tabTriggerClass}>
+            {movesTabLabel}
+          </TabsTrigger>
+          <TabsTrigger value="ai" className={tabTriggerClass}>
+            <Zap className="h-4 w-4" aria-hidden="true" />
+            AI候補手
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="moves" className="mt-0 flex min-h-0 flex-1 flex-col">
+          {nextMoves}
+        </TabsContent>
+        <TabsContent value="ai" className="mt-0 min-h-0 flex-1 overflow-y-auto">
+          {engine}
+        </TabsContent>
+      </Tabs>
+    </Card>
+  );
 
   const header = (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
         <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-xs text-brand-secondary-text">
           <Link href="/playbooks" className="hover:text-brand-primary-dark">
@@ -219,11 +232,15 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         </nav>
         <h1 className="truncate text-xl font-bold text-brand-text lg:text-2xl">{playbookName}</h1>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {draft.count > 0 && (
           <>
-            <span className="text-xs text-brand-secondary-text" aria-live="polite">
-              保存していない手 {draft.count}
+            <span
+              className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-brand-secondary-text px-3 text-xs text-brand-secondary-text"
+              aria-live="polite"
+            >
+              未保存の変更
+              <b className="text-brand-text">{draft.count}手</b>
             </span>
             <Button variant="outline" size="sm" disabled={draft.isSaving} onClick={draft.onDiscard}>
               <Undo2 aria-hidden="true" />
@@ -233,7 +250,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         )}
         <Button size="sm" disabled={draft.count === 0 || draft.isSaving} onClick={draft.onSave}>
           <Save aria-hidden="true" />
-          {draft.isSaving ? '保存中...' : '保存'}
+          {draft.isSaving ? '保存中' : '保存'}
         </Button>
       </div>
     </header>
@@ -248,9 +265,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         {boardCard}
         <Tabs defaultValue="moves" className="flex flex-col gap-2">
           <TabsList className={`${tabListClass} grid-cols-4`}>
-            <TabsTrigger value="moves" className={`${tabTriggerClass} h-12 flex-col gap-0.5 text-[11px] [&_svg]:size-4`}>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              ここからの手
+            <TabsTrigger value="moves" className={`${tabTriggerClass} h-12 text-[11px]`}>
+              {movesTabLabel}
             </TabsTrigger>
             <TabsTrigger value="graph" className={`${tabTriggerClass} h-12 flex-col gap-0.5 text-[11px] [&_svg]:size-4`}>
               <Network className="h-4 w-4" aria-hidden="true" />
@@ -260,24 +276,25 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
               <Zap className="h-4 w-4" aria-hidden="true" />
               AI候補手
             </TabsTrigger>
-            <TabsTrigger value="shape" className={`${tabTriggerClass} h-12 flex-col gap-0.5 text-[11px] [&_svg]:size-4`}>
-              <Shapes className="h-4 w-4" aria-hidden="true" />
-              {shapeTabLabel}
+            <TabsTrigger value="memo" className={`${tabTriggerClass} h-12 text-[11px]`}>
+              メモ
             </TabsTrigger>
           </TabsList>
           <TabsContent value="moves" className="mt-0">
-            {nextMoves}
+            <Card>{nextMoves}</Card>
           </TabsContent>
           <TabsContent value="graph" className="mt-0">
             <Card>
-              <PlaybookGraph tree={tree} currentSfen={view.sfen} onSelect={onNavigate} className="h-[60dvh]" />
+              <PlaybookGraph tree={tree} currentSfen={view.sfen} onSelect={onNavigate} onDeleteEdge={onDeleteEdge} className="h-[60dvh]" />
+              <GraphLegend />
             </Card>
           </TabsContent>
           <TabsContent value="ai" className="mt-0">
             <Card>{engine}</Card>
           </TabsContent>
-          <TabsContent value="shape" className="mt-0">
-            <Card>{shapeDetails}</Card>
+          <TabsContent value="memo" className="mt-0 flex flex-col gap-3">
+            {memo}
+            {relatedBoards}
           </TabsContent>
         </Tabs>
       </div>
@@ -288,37 +305,29 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-6 py-4">
       {header}
       {errorMessage && <ErrorAlert message={errorMessage} />}
-      <div className="grid grid-cols-[minmax(320px,420px)_auto_minmax(340px,1fr)] items-start gap-4">
-        <Card title="定跡グラフ" icon={<Network className="h-4 w-4" aria-hidden="true" />} className="sticky top-4 h-[calc(100dvh-2rem)]">
-          {graph}
-        </Card>
+      {/* グラフと手のタブは中身の高さを行に持ち込まず、盤の列の高さに下端を揃える */}
+      <div className="grid grid-cols-[minmax(320px,420px)_auto_minmax(340px,1fr)] gap-x-4 gap-y-3">
+        <div className="relative">
+          <Card className="absolute inset-0">
+            <h2 className="flex items-center gap-2 px-1 text-sm font-bold text-brand-text">
+              <Network className="h-4 w-4 text-brand-primary-dark" aria-hidden="true" />
+              定跡グラフ
+            </h2>
+            <PlaybookGraph tree={tree} currentSfen={view.sfen} onSelect={onNavigate} onDeleteEdge={onDeleteEdge} className="min-h-0 flex-1" />
+            <GraphLegend />
+          </Card>
+        </div>
         <div className="flex flex-col gap-3">
           {shapeHeader}
           {boardCard}
         </div>
-        <div className="sticky top-4 flex h-[calc(100dvh-2rem)] min-w-0 flex-col gap-4">
-          {nextMoves}
-          <Card className="flex-1">
-            <Tabs defaultValue="ai" className="flex min-h-0 flex-1 flex-col gap-3">
-              <TabsList className={`${tabListClass} grid-cols-2`}>
-                <TabsTrigger value="ai" className={tabTriggerClass}>
-                  <Zap className="h-4 w-4" aria-hidden="true" />
-                  AI候補手
-                </TabsTrigger>
-                <TabsTrigger value="shape" className={tabTriggerClass}>
-                  <Shapes className="h-4 w-4" aria-hidden="true" />
-                  {shapeTabLabel}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="ai" className="mt-0 min-h-0 flex-1 overflow-y-auto">
-                {engine}
-              </TabsContent>
-              <TabsContent value="shape" className="mt-0 min-h-0 flex-1 overflow-y-auto">
-                {shapeDetails}
-              </TabsContent>
-            </Tabs>
-          </Card>
+        <div className="relative min-w-0">
+          <div className="absolute inset-0 flex flex-col gap-3">
+            {nextMoveTabs}
+            {memo}
+          </div>
         </div>
+        <div className="col-start-3 flex min-w-0 flex-col gap-3 empty:hidden">{relatedBoards}</div>
       </div>
     </div>
   );

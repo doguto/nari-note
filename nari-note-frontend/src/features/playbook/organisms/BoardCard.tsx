@@ -9,8 +9,6 @@ interface BoardCardProps {
   sfen: string;
   legalMoves: string[];
   lastMoveUsi?: string | null;
-  ply: number;
-  lastMoveLabel?: string;
   size: BoardSize;
   disabled: boolean;
   canBack: boolean;
@@ -25,8 +23,6 @@ export function BoardCard({
   sfen,
   legalMoves,
   lastMoveUsi,
-  ply,
-  lastMoveLabel,
   size,
   disabled,
   canBack,
@@ -38,10 +34,6 @@ export function BoardCard({
 }: BoardCardProps) {
   return (
     <section aria-label="盤面" className="flex flex-col gap-3 rounded-xl border border-brand-border bg-white px-3 py-3 shadow-sm sm:px-4">
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-brand-secondary-text">{ply === 0 ? '開始局面' : `${ply}手目`}</span>
-        {lastMoveLabel && <b className="text-brand-text">{lastMoveLabel}</b>}
-      </div>
       <div className="flex justify-center">
         <ResearchBoard
           key={sfen}
@@ -54,13 +46,13 @@ export function BoardCard({
         />
       </div>
       <div className="flex justify-center gap-2">
-        <Button variant="outline" size="icon" aria-label="最初へ" disabled={!canBack} onClick={onFirst}>
+        <Button variant="outline" size="icon" aria-label="開始局面" disabled={!canBack} onClick={onFirst}>
           <ChevronsLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon" aria-label="1手戻る" disabled={!canBack} onClick={onBack}>
+        <Button variant="outline" size="icon" aria-label="1手前" disabled={!canBack} onClick={onBack}>
           <ChevronLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon" aria-label="1手進む" disabled={!canForward} onClick={onForward}>
+        <Button variant="outline" size="icon" aria-label="1手後" disabled={!canForward} onClick={onForward}>
           <ChevronRight aria-hidden="true" />
         </Button>
       </div>

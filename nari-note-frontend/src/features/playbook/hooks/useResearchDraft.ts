@@ -9,15 +9,22 @@ export interface DraftNode {
   label: string;
 }
 
+// 保存していない局面に付けた名前とメモ。あればその局面はノードになる
+export interface DraftShape {
+  name: string;
+  memo: string;
+}
+
 export interface DraftLine {
   // 手元の手順がつながる、保存済みの局面
   anchorSfen: string;
   nodes: DraftNode[];
 }
 
-// 研究中に指した手は保存するまで手元だけに置く。局面は SFEN で見分ける
+// 研究中に指した手と、その局面に付けた名前・メモは保存するまで手元だけに置く。局面は SFEN で見分ける
 export function useResearchDraft() {
   const [nodes, setNodes] = useState<Map<string, DraftNode>>(() => new Map());
+  const [shapes, setShapes] = useState<Map<string, DraftShape>>(() => new Map());
 
   const add = useCallback((node: DraftNode) => {
     setNodes((prev) => {
@@ -46,7 +53,39 @@ export function useResearchDraft() {
     [nodes],
   );
 
-  const clear = useCallback(() => setNodes(new Map()), []);
+  const setShape = useCallback((sfen: string, fields: Partial<DraftShape>) => {
+    setShapes((prev) => {
+      const next = new Map(prev);
+      const shape = { name: '', memo: '', ...prev.get(sfen), ...fields };
+      // 保存済みのノードと同じく、名前もメモも消したらノードをやめる
+      const isCleared = shape.name.trim() === '' && shape.memo === '';
+      if (isCleared) next.delete(sfen);
+      else next.set(sfen, shape);
+      return next;
+    });
+  }, []);
+
+  // 局面とその先の手元の手をまとめて消す。消した局面の SFEN を返す
+  const removeFrom = useCallback(
+    (sfen: string): Set<string> => {
+      const removed = new Set<string>();
+      const queue = nodes.has(sfen) ? [sfen] : [];
+      while (queue.length > 0) {
+        const current = queue.shift()!;
+        removed.add(current);
+        for (const n of nodes.values()) if (n.parentSfen === current) queue.push(n.sfen);
+      }
+      setNodes((prev) => new Map([...prev].filter(([key]) => !removed.has(key))));
+      setShapes((prev) => new Map([...prev].filter(([key]) => !removed.has(key))));
+      return removed;
+    },
+    [nodes],
+  );
+
+  const clear = useCallback(() => {
+    setNodes(new Map());
+    setShapes(new Map());
+  }, []);
 
   // 保存では、手元の木の葉ごとに、保存済みの局面からの手順として送る
   const lines = useMemo((): DraftLine[] => {
@@ -57,7 +96,9 @@ export function useResearchDraft() {
       .filter((l): l is DraftLine => l !== null);
   }, [nodes, lineTo]);
 
+  const all = useMemo(() => [...nodes.values()], [nodes]);
   const get = useCallback((sfen: string) => nodes.get(sfen), [nodes]);
+  const shapeOf = useCallback((sfen: string) => shapes.get(sfen), [shapes]);
 
-  return { count: nodes.size, add, get, childrenOf, lineTo, clear, lines };
+  return { count: nodes.size, all, add, get, childrenOf, lineTo, removeFrom, clear, lines, shapes, shapeOf, setShape };
 }

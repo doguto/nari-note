@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ErrorMessage, LoadingSpinner } from '@/components/ui';
@@ -12,9 +12,7 @@ import {
   useGetPlaybook,
   useInspectPlaybookBoard,
   useMergePlaybookNodes,
-  useSavePlaybookLines,
   useSplitPlaybookBoard,
-  useUnlinkPlaybookNode,
   useUpdatePlaybookNode,
   useUpdatePlaybookTransition,
 } from '@/lib/api';
@@ -22,6 +20,7 @@ import { useAnalysisEngine } from '../hooks/useAnalysisEngine';
 import { useResearchDraft } from '../hooks/useResearchDraft';
 import type { ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
+import { withDraft } from '../utils/draftTree';
 import { buildPlaybookTree, contains, edgeThrough, pathTo } from '../utils/playbookTree';
 import { destinationOf, legalMoves, moveLabel, play as playOn } from '../utils/shogiRules';
 
@@ -50,6 +49,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const playbook = useGetPlaybook({ id: playbookId });
   const tree = useMemo(() => (playbook.data ? buildPlaybookTree(playbook.data) : null), [playbook.data]);
+  const graphTree = useMemo(() => (tree ? withDraft(tree, draft.all, draft.shapes) : null), [tree, draft.all, draft.shapes]);
 
   const sfen = useMemo(() => {
     if (!tree) return null;
@@ -74,21 +74,45 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const onError = (message: string) => () => setErrorMessage(message);
   const closeDialog = { onSettled: () => setPendingDelete(null) };
 
-  const save = useSavePlaybookLines({
+  const queryClient = useQueryClient();
+  // 手順を保存して局面ができてから、手元で付けた名前・メモでノードにする
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!tree) return;
+      const shapes = [...draft.shapes];
+      await playbooksApi.savePlaybookLines({
+        id: playbookId,
+        lines: draft.lines.map((l) => ({
+          usis: [...pathTo(tree, l.anchorSfen).map((p) => p.usi), ...l.nodes.map((n) => n.usi)],
+        })),
+      });
+      for (const [shapeSfen, fields] of shapes) {
+        await playbooksApi.updatePlaybookNode({ id: playbookId, sfen: shapeSfen, ...fields });
+      }
+    },
     // 保存した局面が定跡の取得し直しで現れるまで、下書きを残して盤を保つ
     onSuccess: async () => {
       await playbook.refetch();
       draft.clear();
     },
     onError: onError('保存できませんでした。'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['playbooks'] }),
   });
   const updateNode = useUpdatePlaybookNode({ onError: onError('保存できませんでした。') });
   const updateTransition = useUpdatePlaybookTransition({ onError: onError('保存できませんでした。') });
   const merge = useMergePlaybookNodes({ onError: onError('まとめられませんでした。') });
   const split = useSplitPlaybookBoard({ onError: onError('分けられませんでした。') });
-  const unlink = useUnlinkPlaybookNode({ onError: onError('ノードを解除できませんでした。分岐点や合流点のノードは解除できません。') });
   const deleteNode = useDeletePlaybookNode({ ...closeDialog, onError: onError('ノードを削除できませんでした。') });
   const deleteTransition = useDeletePlaybookTransition({ ...closeDialog, onError: onError('辺を削除できませんでした。') });
+
+  // 保存済みの手を消すと、その先に付けた手元の手はつながる先を失うので一緒に消す
+  const { lines: draftLines, removeFrom: removeDraft } = draft;
+  useEffect(() => {
+    if (!tree) return;
+    for (const line of draftLines) {
+      if (!contains(tree, line.anchorSfen)) removeDraft(line.nodes[0].sfen);
+    }
+  }, [tree, draftLines, removeDraft]);
 
   useEffect(() => {
     if (draft.count === 0) return;
@@ -134,29 +158,38 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       sfen,
       legalMoves: legalMoves(sfen),
       lastMoveUsi: last?.usi,
-      lastMoveLabel: last?.label,
       ply: path.length,
       moves: [...saved, ...drafts],
       isDraft: !contains(tree, sfen),
     };
   }, [tree, sfen, nodeId, path, draft, inspection.data]);
 
+  const draftShape = sfen ? draft.shapeOf(sfen) : undefined;
   const shape = useMemo((): ResearchShape => {
+    if (!isSaved) {
+      return {
+        isNode: !!draftShape,
+        isRoot: false,
+        name: draftShape?.name ?? '',
+        memo: draftShape?.memo ?? '',
+        nameSuggestions: [],
+        members: [],
+        similar: [],
+      };
+    }
     const node = nodeId !== undefined ? tree?.nodes.get(nodeId) : undefined;
-    const boardCount = node && tree ? [...tree.boards.values()].filter((b) => b.nodeId === node.id).length : 0;
     const info = inspection.data?.boardId === board?.id ? inspection.data : undefined;
     return {
       isNode: !!node,
       isRoot: sfen === tree?.rootSfen,
       name: node?.name ?? '',
       memo: node?.memo ?? '',
-      boardCount,
-      nameSuggestions: inspection.data?.nameSuggestions ?? [],
+      nameSuggestions: info?.nameSuggestions ?? [],
       members: info?.members ?? [],
       similar: info?.similar ?? [],
       boardId: board?.id,
     };
-  }, [tree, sfen, board, nodeId, inspection.data]);
+  }, [tree, sfen, board, nodeId, inspection.data, isSaved, draftShape]);
 
   const selectedIndex = selected && selected.sfen === sfen ? selected.index : -1;
 
@@ -211,11 +244,22 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   }
 
   const isBusy =
-    save.isPending || merge.isPending || split.isPending || unlink.isPending || deleteNode.isPending || deleteTransition.isPending;
-  const toUsisFromRoot = (anchorSfen: string, usis: string[]) => [...pathTo(tree, anchorSfen).map((p) => p.usi), ...usis];
-  const confirmDeleteTransition = (transitionId: number) =>
+    save.isPending || updateNode.isPending || merge.isPending || split.isPending || deleteNode.isPending || deleteTransition.isPending;
+  // 保存していない局面の名前・メモは手元に置き、保存のときに送る
+  const updateNodeHere = (fields: { name?: string; memo?: string }) => {
+    if (isSaved) updateNode.mutate({ id: playbookId, sfen, ...fields });
+    else draft.setShape(sfen, fields);
+  };
+  // 手元の手は確認なしで消す。表示中の局面が消えたら、消した手の手前に戻る
+  const removeDraftFrom = (target: string) => {
+    const node = draft.get(target);
+    if (!node) return false;
+    if (draft.removeFrom(target).has(sfen)) navigate(node.parentSfen);
+    return true;
+  };
+  const confirmDeleteTransition = (transitionId: number, title = 'この辺を削除しますか？') =>
     setPendingDelete({
-      title: 'この辺を削除しますか？',
+      title,
       description: '辺の手順と、その先にしか無いノード・手順を削除します。この操作は取り消せません。',
       run: () => deleteTransition.mutate({ id: playbookId, transitionId }),
     });
@@ -224,17 +268,13 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     <>
       <PlaybookResearchTemplate
         playbookName={playbook.data.name}
-        tree={tree}
+        tree={graphTree ?? tree}
         view={view}
         shape={shape}
         draft={{
           count: draft.count,
           isSaving: save.isPending,
-          onSave: () =>
-            save.mutate({
-              id: playbookId,
-              lines: draft.lines.map((l) => ({ usis: toUsisFromRoot(l.anchorSfen, l.nodes.map((n) => n.usi)) })),
-            }),
+          onSave: () => save.mutate(),
           onDiscard: () => {
             draft.clear();
             if (!contains(tree, sfen)) navigate(tree.rootSfen);
@@ -263,22 +303,24 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         onMove={play}
         onChangeCondition={(transitionId, condition) => updateTransition.mutate({ id: playbookId, transitionId, condition })}
         onDeleteTransition={confirmDeleteTransition}
-        onDeleteTransitionHere={() => {
-          const transition = edgeThrough(tree, sfen);
-          if (transition) confirmDeleteTransition(transition.id);
+        onDeleteEdge={(firstSfen, transitionId) => {
+          if (!removeDraftFrom(firstSfen)) confirmDeleteTransition(transitionId, 'この手から先を削除しますか？');
         }}
-        onMakeNode={() => updateNode.mutate({ id: playbookId, sfen })}
-        onUnlinkNode={() => nodeId !== undefined && unlink.mutate({ id: playbookId, nodeId })}
-        onDeleteNode={() =>
-          nodeId !== undefined &&
-          setPendingDelete({
-            title: 'このノードを削除しますか？',
-            description: 'このノードと、その先にしか無いノード・手順を削除します。この操作は取り消せません。',
-            run: () => deleteNode.mutate({ id: playbookId, nodeId }),
-          })
-        }
-        onRename={(name) => updateNode.mutate({ id: playbookId, sfen, name })}
-        onSaveMemo={(memo) => updateNode.mutate({ id: playbookId, sfen, memo })}
+        onDeletePosition={() => {
+          if (removeDraftFrom(sfen)) return;
+          if (nodeId !== undefined) {
+            setPendingDelete({
+              title: 'この局面から先を削除しますか？',
+              description: 'このノードと、その先にしか無いノード・手順を削除します。この操作は取り消せません。',
+              run: () => deleteNode.mutate({ id: playbookId, nodeId }),
+            });
+            return;
+          }
+          const transition = edgeThrough(tree, sfen);
+          if (transition) confirmDeleteTransition(transition.id, 'この局面から先を削除しますか？');
+        }}
+        onRename={(name) => updateNodeHere({ name })}
+        onSaveMemo={(memo) => updateNodeHere({ memo })}
         onMerge={(otherBoardId) => shape.boardId && merge.mutate({ id: playbookId, boardId: shape.boardId, otherBoardId })}
         onSplit={(boardId) => split.mutate({ id: playbookId, boardId })}
       />

@@ -1,28 +1,42 @@
 'use client';
 
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { ResearchPanel } from './ResearchPanel';
 
 interface ResearchMemoPanelProps {
   plain?: boolean;
   memo: string;
+  isBusy: boolean;
   onSave: (memo: string) => void;
 }
 
-// 研究メモは形ごとに 1 つで、まとめた局面すべてで共有する
-export function ResearchMemoPanel({ plain, memo, onSave }: ResearchMemoPanelProps) {
+const MAX_LENGTH = 2000;
+
+// 研究メモは形ごとに 1 つで、まとめた局面すべてで共有する。名前と同じく保存を押したときだけ送る
+export function ResearchMemoPanel({ plain, memo, isBusy, onSave }: ResearchMemoPanelProps) {
+  const [value, setValue] = useState(memo);
+  const isDirty = value !== memo;
+
   return (
-    <ResearchPanel plain={plain} title="研究メモ" note="この形にまとめた局面で共有します。書くとノードになります">
+    <ResearchPanel plain={plain} title="研究メモ">
       <textarea
-        defaultValue={memo}
+        value={value}
         rows={5}
-        maxLength={2000}
+        maxLength={MAX_LENGTH}
         aria-label="研究メモ"
-        placeholder="この形の狙い、結論、気になる変化など"
+        placeholder="狙い、結論、気になる変化"
         className="resize-y rounded-lg border border-brand-border px-3 py-2 text-sm leading-relaxed text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-primary-light"
-        onBlur={(e) => {
-          if (e.target.value !== memo) onSave(e.target.value);
-        }}
+        onChange={(e) => setValue(e.target.value)}
       />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs tabular-nums text-brand-secondary-text">
+          {value.length} / {MAX_LENGTH}
+        </span>
+        <Button size="sm" variant="outline" disabled={!isDirty || isBusy} onClick={() => onSave(value)}>
+          保存
+        </Button>
+      </div>
     </ResearchPanel>
   );
 }

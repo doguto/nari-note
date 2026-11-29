@@ -16,7 +16,7 @@ export function ShapeMembersPanel({ plain, members, isBusy, onView, onSplit }: S
   if (members.length <= 1) return null;
 
   return (
-    <ResearchPanel plain={plain} title="この形にまとめた局面" note={`${members.length}局面`}>
+    <ResearchPanel plain={plain} title="統合局面" note={`${members.length}局面`}>
       <ul className="flex flex-col gap-2">
         {members.map((m) => (
           <li
@@ -26,15 +26,15 @@ export function ShapeMembersPanel({ plain, members, isBusy, onView, onSplit }: S
             <span className="rounded-md bg-brand-primary-light px-2 py-0.5 text-xs font-bold text-brand-text">
               {m.isCurrent ? '表示中' : m.isRepresentative ? '代表局面' : 'メンバー'}
             </span>
-            <span className="text-sm text-brand-text">{m.isCurrent ? 'この局面' : `違い: ${m.diff}`}</span>
+            <span className="text-sm text-brand-text">{m.isCurrent ? 'この局面' : `差分: ${m.diff}`}</span>
             <div className="ml-auto flex gap-1">
               {!m.isCurrent && (
                 <Button size="sm" variant="ghost" onClick={() => onView(m.boardId)}>
-                  盤で見る
+                  盤面表示
                 </Button>
               )}
               <Button size="sm" variant="ghost" disabled={isBusy} onClick={() => onSplit(m.boardId)}>
-                分ける
+                分離
               </Button>
             </div>
           </li>
