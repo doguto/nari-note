@@ -34,9 +34,25 @@ engine/
     （同じ構成）
 ```
 
-エンジン名は `src/service.py` の `ENGINES`、`scripts/build-lambda.sh` の `ENGINES`、バックエンドの `AnalysisEngine`、フロントの `features/playbook/utils/analysisEngine.ts` で揃える。
+エンジン名は `src/service.py` の `ENGINES`、`scripts/build-lambda.sh` と `Dockerfile` の `ENGINES`、`docker-compose.yml` のマウント先、バックエンドの `AnalysisEngine`、フロントの `features/playbook/utils/analysisEngine.ts` で揃える。
 
 ## ローカルで動かす
+
+### Docker Compose
+
+リポジトリルートの `docker-compose.yml` の `engine` サービスで動く。イメージのビルド時に `scripts/build-lambda.sh` と同じ版・アーキテクチャのやねうら王をビルドし、評価関数はホストの `engine/<エンジン名>/eval/` をマウントする。API コンテナには `ShogiEngine__BaseUrl=http://engine:8790` を渡している。
+
+```bash
+# リポジトリルートで。engine/<エンジン名>/eval/ に nn.bin と progress.bin を置いてから起動する
+docker compose up -d engine api
+```
+
+| ビルド引数 | 内容 |
+| --- | --- |
+| `YANEURAOU_REF` / `ENGINES` | やねうら王の版とエンジン名・アーキテクチャ。`scripts/build-lambda.sh` の値と揃える |
+| `TARGET_CPU` | やねうら王の `TARGET_CPU`。既定は `AVX2`。AVX2 の無い CPU では `SSE42` 等を指定する |
+
+### ホストで直接
 
 ```bash
 cd nari-note-engine

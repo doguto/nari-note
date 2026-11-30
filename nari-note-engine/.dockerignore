@@ -1,0 +1,5 @@
+engine/
+build/
+scripts/
+**/__pycache__/
+*.stackdump

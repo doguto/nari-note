@@ -4,7 +4,7 @@
 
 ## ローカル起動
 
-リポジトリルートの `docker-compose.yml` で DB・API・フロントエンドをまとめて起動する。
+リポジトリルートの `docker-compose.yml` で DB・API・将棋エンジン・フロントエンドをまとめて起動する。
 
 ```bash
 # リポジトリルートで
@@ -16,10 +16,12 @@ docker compose logs -f api
 |---|---|---|
 | `db` | PostgreSQL 17（`pg_stat_statements` 有効） | 5432 |
 | `api` | `dotnet watch run` によるホットリロード（Development 環境） | 5243 |
+| `engine` | マイ定跡の研究盤が使う将棋エンジン（`nari-note-engine`）。API は `ShogiEngine__BaseUrl` で呼ぶ | 8790 |
 | `web` | Next.js の開発サーバー | 3000 |
 
 - API は起動時にマイグレーションを適用し、Development では開発用のシードデータを投入する。シードユーザーのアカウントは `Src/Infrastructure/Database/DataSeeder.cs` を参照
 - Development では画像ストレージがダミー（`LocalImageStorageGateway`。アップロードせずダミー URL を返す）になる
+- 将棋エンジンの評価関数は Git 管理外なので、`nari-note-engine/engine/<エンジン名>/eval/` に置いてから起動する（[nari-note-engine/README.md](../../nari-note-engine/README.md)）。置かないと局面の解析だけが失敗する
 - DB に直接入る: `docker compose exec db psql -U myuser -d mydatabase`
 - DB を作り直す: `docker compose down -v`（ボリュームごと削除）してから起動し直す
 
