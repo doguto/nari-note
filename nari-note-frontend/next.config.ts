@@ -4,6 +4,8 @@ const imageHostname = process.env.NEXT_PUBLIC_IMAGE_HOSTNAME ?? "image.nari-note
 
 const nextConfig: NextConfig = {
   transpilePackages: ['react-markdown', 'remark-gfm', 'remark-breaks'],
+  // 同じ LAN のスマホから dev サーバーを開けるようにする
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '100.*.*.*'],
   images: {
     remotePatterns: [
       {

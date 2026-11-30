@@ -56,7 +56,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ja" className={shipporiMincho.variable}>
+    <html lang="ja" className={shipporiMincho.variable} suppressHydrationWarning>
       <body className="antialiased">
         <QueryProvider>
           <AuthProvider>
