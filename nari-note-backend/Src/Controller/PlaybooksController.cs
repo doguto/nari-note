@@ -103,14 +103,16 @@ public class PlaybooksController : ApplicationController
         return Ok(response);
     }
 
+    // エンジンが読み終えるまで数十秒流し続けるので、トランザクションを張らない
     [HttpPost("{id}/analysis")]
     [Auth(AuthLevel.Authenticated)]
     [ValidateModelState]
-    public async Task<ActionResult<AnalyzePlaybookBoardResponse>> AnalyzePlaybookBoard(PlaybookId id, [FromBody] AnalyzePlaybookBoardRequest request)
+    [NoTransaction]
+    public async Task<IActionResult> AnalyzePlaybookBoard(PlaybookId id, [FromBody] AnalyzePlaybookBoardRequest request)
     {
         request.Id = id;
-        var response = await this.analyzePlaybookBoardService.ExecuteAsync(UserId!.Value, request);
-        return Ok(response);
+        var events = await this.analyzePlaybookBoardService.ExecuteAsync(UserId!.Value, request);
+        return new ServerSentEventsResult<AnalyzePlaybookBoardResponse>(events);
     }
 
     [HttpPost("{id}")]

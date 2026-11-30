@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using NariNoteBackend.Domain.Gateway;
@@ -7,11 +7,6 @@ namespace NariNoteBackend.Infrastructure.Gateway;
 
 public class HttpShogiEngineGateway : IShogiEngineGateway
 {
-    static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-    };
-
     readonly HttpClient httpClient;
 
     public HttpShogiEngineGateway(HttpClient httpClient)
@@ -21,24 +16,26 @@ public class HttpShogiEngineGateway : IShogiEngineGateway
 
     public bool IsEnabled => true;
 
-    public async Task<List<EngineLine>> AnalyzeAsync(string sfen, string engine, int lineCount, CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<EngineAnalysis> AnalyzeAsync(
+        string sfen,
+        string engine,
+        int lineCount,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
     {
-        var result = await this.PostAsync<AnalyzeResult>("analyze", new { sfen, engine, lineCount }, cancellationToken);
-        return result.Lines;
-    }
-
-    async Task<T> PostAsync<T>(string path, object body, CancellationToken cancellationToken)
-    {
-        // PostAsJsonAsync は chunked で送るが、エンジンの http.server は Content-Length がないとボディを読めない
-        using var content = new StringContent(JsonSerializer.Serialize(body, JsonOptions), Encoding.UTF8, "application/json");
-        using var response = await this.httpClient.PostAsync(path, content, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "analyze")
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { sfen, engine, lineCount }, EngineStream.JsonOptions), Encoding.UTF8, "application/json"),
+        };
+        using var response = await this.httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
-            ?? throw new InvalidOperationException($"エンジンサービスの {path} が空の応答を返しました");
-    }
 
-    class AnalyzeResult
-    {
-        public List<EngineLine> Lines { get; init; } = new();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            yield return EngineStream.Parse(line);
+        }
     }
 }

@@ -4,8 +4,6 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationOptions, type UseQueryOptions } from '@tanstack/react-query';
 import { articlesApi, authApi, coursesApi, healthApi, playbooksApi, tagsApi, usersApi } from './endpoints';
 import type {
-  AnalyzePlaybookBoardRequest,
-  AnalyzePlaybookBoardResponse,
   AuthResponse,
   CreateArticleRequest,
   CreateArticleResponse,
@@ -545,18 +543,6 @@ export function useInspectPlaybookBoard(params: InspectPlaybookBoardRequest, opt
     queryKey: [...queryKeys.playbooks.inspectPlaybookBoard, params],
     queryFn: () => playbooksApi.inspectPlaybookBoard(params),
     ...options,
-  });
-}
-
-export function useAnalyzePlaybookBoard(options?: UseMutationOptions<AnalyzePlaybookBoardResponse, Error, AnalyzePlaybookBoardRequest>) {
-  const queryClient = useQueryClient();
-  return useMutation<AnalyzePlaybookBoardResponse, Error, AnalyzePlaybookBoardRequest>({
-    ...options,
-    mutationFn: (data) => playbooksApi.analyzePlaybookBoard(data),
-    onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: ['playbooks'] });
-      options?.onSuccess?.(...args);
-    },
   });
 }
 

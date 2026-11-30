@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Check, ChevronDown, Plus, Zap } from 'lucide-react';
+import { Check, ChevronDown, Loader2, Plus, Zap } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +22,10 @@ import { formatScore } from '../utils/score';
 
 interface EngineLinesPanelProps {
   isLoading: boolean;
+  isAnalyzing: boolean;
   isAvailable: boolean;
   hasError: boolean;
+  depth: number;
   lines: EngineLineDto[];
   engine: AnalysisEngineId;
   onEngineChange: (engine: AnalysisEngineId) => void;
@@ -37,14 +39,18 @@ interface EngineLinesPanelProps {
 const engineOptions = ANALYSIS_ENGINES.map((e) => ({ value: e.id, label: e.label, description: e.description }));
 const lineCountOptions = ANALYSIS_LINE_COUNTS.map((n) => ({ value: String(n), label: `${n}件` }));
 
-export function EngineLinesPanel({ engine, onEngineChange, lineCount, onLineCountChange, ...rest }: EngineLinesPanelProps) {
+export function EngineLinesPanel({ engine, onEngineChange, lineCount, onLineCountChange, isAnalyzing, depth, ...rest }: EngineLinesPanelProps) {
   const unavailable = !rest.isLoading && !rest.hasError && !rest.isAvailable;
   const current = ANALYSIS_ENGINES.find((e) => e.id === engine) ?? ANALYSIS_ENGINES[0];
   return (
     <div className="flex flex-col gap-3">
       {!unavailable && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-brand-secondary-text">候補手</span>
+          <span className="flex items-center gap-1.5 text-xs text-brand-secondary-text">
+            候補手
+            {depth > 0 && <span className="tabular-nums">深さ {depth}</span>}
+            {isAnalyzing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="解析中" />}
+          </span>
           <div className="flex items-center gap-1.5">
             <SettingMenu
               ariaLabel={`候補数: ${lineCount}件`}
@@ -124,8 +130,8 @@ function EngineLines({
   registeredUsis,
   disabled,
   onPlay,
-}: Omit<EngineLinesPanelProps, 'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange'>) {
-  if (hasError) return <p className="text-sm text-red-600">解析に失敗しました。時間をおいて開き直してください。</p>;
+}: Omit<EngineLinesPanelProps, 'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange' | 'isAnalyzing' | 'depth'>) {
+  if (hasError && lines.length === 0) return <p className="text-sm text-red-600">解析に失敗しました。時間をおいて開き直してください。</p>;
   if (isLoading) return <p className="text-sm text-brand-secondary-text">解析中...</p>;
   if (!isAvailable) return <p className="text-sm text-brand-secondary-text">この環境ではAIを使えません。</p>;
   if (lines.length === 0) return <p className="text-sm text-brand-secondary-text">終局しています。</p>;

@@ -52,8 +52,6 @@ services:
         - action: sync+restart
           path: ./nari-note-engine/src
           target: /app/src
-        - action: rebuild
-          path: ./nari-note-engine/requirements.txt
   web:
     build:
       context: ./nari-note-frontend

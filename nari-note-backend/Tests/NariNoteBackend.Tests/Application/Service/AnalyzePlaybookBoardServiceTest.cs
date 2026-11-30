@@ -3,7 +3,6 @@ using NariNoteBackend.Application.Exception;
 using NariNoteBackend.Application.Service;
 using NariNoteBackend.Domain.Entity;
 using NariNoteBackend.Domain.Gateway;
-using NariNoteBackend.Domain.ReadModel;
 using NariNoteBackend.Domain.Repository;
 using NariNoteBackend.Domain.Shogi;
 using NariNoteBackend.Tests.Support;
@@ -30,17 +29,24 @@ public class AnalyzePlaybookBoardServiceTest
         this.service = new AnalyzePlaybookBoardService(this.playbookRepository, this.shogiEngineGateway);
     }
 
+    void Respond(string sfen, string engine, int lineCount, params EngineAnalysis[] analyses)
+    {
+        this.shogiEngineGateway.AnalyzeAsync(sfen, engine, lineCount, Arg.Any<CancellationToken>()).Returns(analyses.ToAsyncEnumerable());
+    }
+
+    static EngineAnalysis Analysis(int depth, params EngineLine[] lines) => new() { Depth = depth, Lines = lines.ToList() };
+
     [Fact]
     public async Task 選んだエンジンで解析し読み筋を記譜にし評価値を先手から見た値にする()
     {
         var sfen = this.builder.Line("7g7f");
-        this.shogiEngineGateway.AnalyzeAsync(sfen, AnalysisEngine.TsuyouraouMicro, 5).Returns([
-            new EngineLine { Usi = "3c3d", Score = 50, Pv = ["3c3d", "8h2b+", "3a2b"] },
-        ]);
+        Respond(sfen, AnalysisEngine.TsuyouraouMicro, 5, Analysis(12, new EngineLine { Usi = "3c3d", Score = 50, Pv = ["3c3d", "8h2b+", "3a2b"] }));
 
-        var response = await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMicro, LineCount = 5 });
+        var responses = await (await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMicro, LineCount = 5 })).ToListAsync();
 
+        var response = Assert.Single(responses);
         Assert.True(response.IsAvailable);
+        Assert.Equal(12, response.Depth);
         var line = Assert.Single(response.Lines);
         Assert.Equal("△３四歩", line.Label);
         Assert.Equal(-50, line.Score);
@@ -48,14 +54,32 @@ public class AnalyzePlaybookBoardServiceTest
     }
 
     [Fact]
+    public async Task 解析が深くなるたびに結果を返す()
+    {
+        var sfen = this.builder.Root.Sfen;
+        Respond(
+            sfen,
+            AnalysisEngine.TsuyouraouMini,
+            1,
+            Analysis(1, new EngineLine { Usi = "7g7f", Score = 60, Pv = ["7g7f"] }),
+            Analysis(2, new EngineLine { Usi = "2g2f", Score = 70, Pv = ["2g2f"] })
+        );
+
+        var responses = await (await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 1 })).ToListAsync();
+
+        Assert.Equal([1, 2], responses.Select(r => r.Depth));
+        Assert.Equal(["▲７六歩", "▲２六歩"], responses.Select(r => r.Lines.Single().Label));
+    }
+
+    [Fact]
     public async Task エンジンが無い環境では使えないことを返す()
     {
         this.shogiEngineGateway.IsEnabled.Returns(false);
 
-        var response = await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = this.builder.Root.Sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 3 });
+        var responses = await (await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = this.builder.Root.Sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 3 })).ToListAsync();
 
-        Assert.False(response.IsAvailable);
-        await this.shogiEngineGateway.DidNotReceiveWithAnyArgs().AnalyzeAsync(null!, null!, 0);
+        Assert.False(Assert.Single(responses).IsAvailable);
+        this.shogiEngineGateway.DidNotReceiveWithAnyArgs().AnalyzeAsync(null!, null!, 0);
     }
 
     [Fact]
@@ -70,11 +94,11 @@ public class AnalyzePlaybookBoardServiceTest
     public async Task 保存していない局面も解析できる()
     {
         const string sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
-        this.shogiEngineGateway.AnalyzeAsync(sfen, AnalysisEngine.TsuyouraouMini, 3).Returns([new EngineLine { Usi = "3c3d", Score = 10, Pv = ["3c3d"] }]);
+        Respond(sfen, AnalysisEngine.TsuyouraouMini, 3, Analysis(5, new EngineLine { Usi = "3c3d", Score = 10, Pv = ["3c3d"] }));
 
-        var response = await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 3 });
+        var responses = await (await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 3 })).ToListAsync();
 
-        Assert.Equal("△３四歩", Assert.Single(response.Lines).Label);
+        Assert.Equal("△３四歩", Assert.Single(Assert.Single(responses).Lines).Label);
     }
 
     [Fact]

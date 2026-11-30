@@ -16,9 +16,9 @@ namespace NariNoteBackend.Infrastructure;
 public static class InfrastructureServiceInstaller
 {
     static readonly TimeSpan ExternalRequestTimeout = TimeSpan.FromSeconds(10);
-    static readonly TimeSpan ShogiEngineTimeout = TimeSpan.FromMinutes(5);
-    // Lambda の関数側のタイムアウト（infrastruture の app/engine、300 秒）より長くし、関数のタイムアウトをエラー応答として受け取る
-    static readonly TimeSpan ShogiEngineLambdaTimeout = TimeSpan.FromSeconds(310);
+    static readonly TimeSpan ShogiEngineTimeout = TimeSpan.FromMinutes(1);
+    // Lambda の関数側のタイムアウト（infrastruture の app/engine、45 秒）より長くし、関数のタイムアウトをエラー応答として受け取る
+    static readonly TimeSpan ShogiEngineLambdaTimeout = TimeSpan.FromSeconds(55);
 
     // 本番 PostgreSQL の max_connections (infrastruture/terraform/prod/app/server/postgresql.conf) より小さく保つこと
     // 上限を超えた分は DB に拒否されずプール内で Timeout まで待機させる
@@ -92,7 +92,7 @@ public static class InfrastructureServiceInstaller
         var shogiEngineBaseUrl = configuration["ShogiEngine:BaseUrl"];
         if (!string.IsNullOrWhiteSpace(shogiEngineFunctionName))
         {
-            // 判定は 1 件で数十秒かかるので、SDK の自動再試行で同じ判定を二重に走らせない
+            // 解析は 1 件で数十秒かかるので、SDK の自動再試行で同じ解析を二重に走らせない
             services.AddSingleton<IAmazonLambda>(_ => new AmazonLambdaClient(new AmazonLambdaConfig
             {
                 Timeout = ShogiEngineLambdaTimeout,

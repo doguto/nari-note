@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using NariNoteBackend.Application.Dto;
 using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Dto.Response;
@@ -6,7 +7,6 @@ using NariNoteBackend.Domain.Gateway;
 using NariNoteBackend.Domain.Repository;
 using NariNoteBackend.Domain.Shogi;
 using NariNoteBackend.Domain.ValueObject;
-using NariNoteBackend.Extension;
 
 namespace NariNoteBackend.Application.Service;
 
@@ -23,32 +23,50 @@ public class AnalyzePlaybookBoardService
         this.shogiEngineGateway = shogiEngineGateway;
     }
 
-    public async Task<AnalyzePlaybookBoardResponse> ExecuteAsync(UserId userId, AnalyzePlaybookBoardRequest request)
+    // 権限と局面は流し始める前に確かめ、失敗をステータスコードで返せるようにする
+    public async Task<IAsyncEnumerable<AnalyzePlaybookBoardResponse>> ExecuteAsync(UserId userId, AnalyzePlaybookBoardRequest request)
     {
         var playbook = await this.playbookRepository.FindForceByIdAsync(request.Id);
         PlaybookAccess.EnsureOwner(playbook, userId);
-        if (!this.shogiEngineGateway.IsEnabled) return new AnalyzePlaybookBoardResponse { IsAvailable = false };
+        if (!this.shogiEngineGateway.IsEnabled) return Unavailable();
 
         var shogi = ShogiBoard.FromSfen(request.Sfen);
         if (!shogi.IsValidTurn()) throw new ArgumentException("手番の側が相手の玉を取れる局面は解析できません");
-        var sfen = shogi.ToSfen();
-        var sente = shogi.Turn == Side.Sente;
-
-        var lines = await this.shogiEngineGateway.AnalyzeAsync(sfen, request.Engine, request.LineCount);
-        return new AnalyzePlaybookBoardResponse
-        {
-            IsAvailable = true,
-            Lines = lines.Select(l =>
-            {
-                var labels = ShogiNotation.SequenceLabels(sfen, l.Pv.Take(PvLength));
-                return new EngineLineDto
-                {
-                    Usi = l.Usi,
-                    Label = labels.FirstOrDefault() ?? l.Usi,
-                    Score = sente ? l.Score : -l.Score,
-                    Pv = labels,
-                };
-            }).ToList(),
-        };
+        return this.Analyze(shogi.ToSfen(), shogi.Turn == Side.Sente, request);
     }
+
+    async IAsyncEnumerable<AnalyzePlaybookBoardResponse> Analyze(
+        string sfen,
+        bool sente,
+        AnalyzePlaybookBoardRequest request,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
+    {
+        await foreach (var analysis in this.shogiEngineGateway.AnalyzeAsync(sfen, request.Engine, request.LineCount, cancellationToken))
+        {
+            yield return new AnalyzePlaybookBoardResponse
+            {
+                IsAvailable = true,
+                Depth = analysis.Depth,
+                Lines = analysis.Lines.Select(l =>
+                {
+                    var labels = ShogiNotation.SequenceLabels(sfen, l.Pv.Take(PvLength));
+                    return new EngineLineDto
+                    {
+                        Usi = l.Usi,
+                        Label = labels.FirstOrDefault() ?? l.Usi,
+                        Score = sente ? l.Score : -l.Score,
+                        Pv = labels,
+                    };
+                }).ToList(),
+            };
+        }
+    }
+
+#pragma warning disable CS1998
+    static async IAsyncEnumerable<AnalyzePlaybookBoardResponse> Unavailable()
+    {
+        yield return new AnalyzePlaybookBoardResponse { IsAvailable = false };
+    }
+#pragma warning restore CS1998
 }

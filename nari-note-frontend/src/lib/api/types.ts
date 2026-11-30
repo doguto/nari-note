@@ -3,7 +3,7 @@
 
 
 export interface AnalyzePlaybookBoardRequest {
-  id?: string;
+  id: string;
   sfen: string;
   engine: string;
   lineCount: number;
@@ -11,6 +11,7 @@ export interface AnalyzePlaybookBoardRequest {
 
 export interface AnalyzePlaybookBoardResponse {
   isAvailable: boolean;
+  depth: number;
   lines: EngineLineDto[];
 }
 
