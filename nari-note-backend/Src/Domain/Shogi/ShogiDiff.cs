@@ -44,14 +44,6 @@ public static class ShogiDiff
         return units;
     }
 
-    public static string Describe(ShogiBoard a, ShogiBoard b, int maxUnits = 4)
-    {
-        var units = Units(a, b);
-        if (units.Count == 0) return "";
-        if (units.Count > maxUnits) return $"差分 {units.Count} 単位";
-        return string.Join("、", units.Select(u => u.Label()));
-    }
-
     static List<PieceLocation> Locations(ShogiBoard position)
     {
         var result = new List<PieceLocation>();

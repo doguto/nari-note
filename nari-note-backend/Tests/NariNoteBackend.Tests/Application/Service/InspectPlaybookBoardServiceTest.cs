@@ -40,6 +40,7 @@ public class InspectPlaybookBoardServiceTest
         var similar = Assert.Single(response.Similar);
         Assert.Equal(boardA.Id, similar.BoardId);
         Assert.Equal("角道を開けた形", similar.NodeName);
+        Assert.Equal(boardA.Sfen, similar.Sfen);
     }
 
     [Fact]

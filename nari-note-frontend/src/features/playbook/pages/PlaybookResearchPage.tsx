@@ -167,6 +167,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         nameSuggestions: [],
         members: [],
         similar: [],
+        isInspecting: false,
       };
     }
     const node = nodeId !== undefined ? tree?.nodes.get(nodeId) : undefined;
@@ -179,9 +180,10 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       nameSuggestions: info?.nameSuggestions ?? [],
       members: info?.members ?? [],
       similar: info?.similar ?? [],
+      isInspecting: !info && inspection.isFetching,
       boardId: board?.id,
     };
-  }, [tree, sfen, board, nodeId, inspection.data, isSaved, draftShape]);
+  }, [tree, sfen, board, nodeId, inspection.data, inspection.isFetching, isSaved, draftShape]);
 
   const selectedIndex = selected && selected.sfen === sfen ? selected.index : -1;
 

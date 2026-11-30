@@ -6,5 +6,5 @@ public class PlaybookSimilarBoardDto
 {
     public PlaybookBoardId BoardId { get; set; }
     public required string NodeName { get; set; }
-    public required string Diff { get; set; }
+    public required string Sfen { get; set; }
 }

@@ -460,7 +460,7 @@ export interface PlaybookMemberDto {
   boardId: string;
   isCurrent: boolean;
   isRepresentative: boolean;
-  diff: string;
+  sfen: string;
 }
 
 export interface PlaybookNodeDto {
@@ -472,7 +472,7 @@ export interface PlaybookNodeDto {
 export interface PlaybookSimilarBoardDto {
   boardId: string;
   nodeName: string;
-  diff: string;
+  sfen: string;
 }
 
 export interface PlaybookSummaryDto {

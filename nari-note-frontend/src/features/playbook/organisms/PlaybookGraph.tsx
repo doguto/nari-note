@@ -12,6 +12,8 @@ import { usePanZoom } from '../hooks/usePanZoom';
 interface PlaybookGraphProps {
   tree: PlaybookTree;
   currentSfen: string;
+  // 類似局面を見ているときに、その局面のノードを目立たせる
+  highlightedNodeIds?: ReadonlySet<number>;
   className?: string;
   onSelect: (sfen: string) => void;
   onDeleteEdge: (firstSfen: string, transitionId: number) => void;
@@ -50,7 +52,7 @@ function MoveChip({ move, isCurrent, isDraft, onSelect }: MoveChipProps) {
   );
 }
 
-export function PlaybookGraph({ tree, currentSfen, className, onSelect, onDeleteEdge }: PlaybookGraphProps) {
+export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, onSelect, onDeleteEdge }: PlaybookGraphProps) {
   const layout = useMemo(() => {
     const collapsed = collapseGraph(tree);
     const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c) }));
@@ -188,7 +190,11 @@ export function PlaybookGraph({ tree, currentSfen, className, onSelect, onDelete
                   aria-current={isCurrent ? 'location' : undefined}
                   className={cn(
                     'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13px] font-bold text-brand-text outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
-                    isCurrent ? 'border-2 border-brand-primary-dark bg-brand-primary-light' : 'border border-brand-border bg-white hover:border-brand-primary-dark',
+                    isCurrent
+                      ? 'border-2 border-brand-primary-dark bg-brand-primary-light'
+                      : highlightedNodeIds?.has(node.id)
+                        ? 'border-2 border-dashed border-orange-700 bg-orange-50'
+                        : 'border border-brand-border bg-white hover:border-brand-primary-dark',
                     isDraft && 'border-dashed',
                   )}
                   style={{ left: x, top: y, width, height: NODE_HEIGHT }}

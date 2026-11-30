@@ -13,8 +13,10 @@ interface ShapeHeaderProps {
   isDraft: boolean;
   canDelete: boolean;
   isBusy: boolean;
+  similarCount: number;
   onRename: (name: string) => void;
   onDelete: () => void;
+  onShowSimilar: () => void;
 }
 
 interface NameFieldProps {
@@ -83,16 +85,37 @@ function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) 
 }
 
 // 局面によって並びを変えず、中身と札だけを変える
-export function ShapeHeader({ sfen, name, nameSuggestions, isDraft, canDelete, isBusy, onRename, onDelete }: ShapeHeaderProps) {
+export function ShapeHeader({
+  sfen,
+  name,
+  nameSuggestions,
+  isDraft,
+  canDelete,
+  isBusy,
+  similarCount,
+  onRename,
+  onDelete,
+  onShowSimilar,
+}: ShapeHeaderProps) {
   return (
     <section aria-label="この局面" className="flex flex-col gap-1.5 rounded-xl border border-brand-border bg-white px-3 pb-3 pt-2.5 shadow-sm">
       <div className="flex h-7 items-center gap-2">
         <label htmlFor="position-name" className="text-xs font-bold text-brand-secondary-text">
           局面名
         </label>
+        {similarCount > 0 && (
+          <button
+            type="button"
+            className="ml-auto flex h-[22px] items-center rounded-full border border-orange-200 bg-orange-50 px-2.5 text-[11px] font-bold text-orange-800 hover:border-orange-700"
+            onClick={onShowSimilar}
+          >
+            類似 {similarCount}
+          </button>
+        )}
         <span
           className={cn(
-            'ml-auto flex h-[22px] items-center rounded-full px-2.5 text-[11px] text-brand-secondary-text',
+            'flex h-[22px] items-center rounded-full px-2.5 text-[11px] text-brand-secondary-text',
+            similarCount === 0 && 'ml-auto',
             isDraft ? 'border border-dashed border-brand-secondary-text bg-white' : 'bg-brand-bg-light',
           )}
         >

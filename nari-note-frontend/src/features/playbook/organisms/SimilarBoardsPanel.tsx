@@ -2,10 +2,12 @@
 
 import { Button } from '@/components/ui/button';
 import type { PlaybookSimilarBoardDto } from '@/lib/api/types';
+import { DiffLegend, DiffMiniBoard } from './DiffMiniBoard';
 import { ResearchPanel } from './ResearchPanel';
 
 interface SimilarBoardsPanelProps {
   plain?: boolean;
+  currentSfen: string;
   similar: PlaybookSimilarBoardDto[];
   isBusy: boolean;
   onView: (boardId: string) => void;
@@ -13,26 +15,26 @@ interface SimilarBoardsPanelProps {
 }
 
 // 盤面の違いが少ないノードを出す。同じ形かどうかはユーザーが決める
-export function SimilarBoardsPanel({ plain, similar, isBusy, onView, onMerge }: SimilarBoardsPanelProps) {
+export function SimilarBoardsPanel({ plain, currentSfen, similar, isBusy, onView, onMerge }: SimilarBoardsPanelProps) {
   if (similar.length === 0) return null;
 
   return (
-    <ResearchPanel plain={plain} title="類似局面">
+    <ResearchPanel plain={plain} title="類似局面" note={<DiffLegend />}>
       <ul className="flex flex-col gap-2">
         {similar.map((s) => (
-          <li key={s.boardId} className="flex flex-col gap-2 rounded-lg border border-brand-border/60 p-3">
-            <div className="flex flex-wrap items-center gap-2">
+          <li key={s.boardId} className="flex items-center gap-3.5 rounded-lg border border-brand-border/60 p-2.5">
+            <DiffMiniBoard baseSfen={currentSfen} sfen={s.sfen} className="flex-none" />
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch">
               <span className="text-sm font-bold text-brand-text">{s.nodeName || '名前なし'}</span>
-              <div className="ml-auto flex gap-1">
+              <div className="flex flex-wrap justify-end gap-1">
                 <Button size="sm" variant="ghost" onClick={() => onView(s.boardId)}>
                   盤面表示
                 </Button>
-                <Button size="sm" disabled={isBusy} className="bg-brand-primary-dark text-white hover:bg-brand-text" onClick={() => onMerge(s.boardId)}>
+                <Button size="sm" disabled={isBusy} onClick={() => onMerge(s.boardId)}>
                   統合
                 </Button>
               </div>
             </div>
-            <p className="text-sm text-brand-text">差分: {s.diff || 'なし'}</p>
           </li>
         ))}
       </ul>

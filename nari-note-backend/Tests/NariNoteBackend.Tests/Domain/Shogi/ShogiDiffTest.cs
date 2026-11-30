@@ -18,7 +18,7 @@ public class ShogiDiffTest
     [Fact]
     public void 同じ局面の差分は空になる()
     {
-        Assert.Equal("", ShogiDiff.Describe(ShogiBoard.FromSfen(Sample), ShogiBoard.FromSfen(Sample)));
+        Assert.Empty(ShogiDiff.Units(ShogiBoard.FromSfen(Sample), ShogiBoard.FromSfen(Sample)));
     }
 
     [Fact]

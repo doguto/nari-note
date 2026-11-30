@@ -2,32 +2,35 @@
 
 import { Button } from '@/components/ui/button';
 import type { PlaybookMemberDto } from '@/lib/api/types';
+import { cn } from '@/lib/utils';
+import { DiffMiniBoard } from './DiffMiniBoard';
 import { ResearchPanel } from './ResearchPanel';
 
 interface ShapeMembersPanelProps {
   plain?: boolean;
+  currentSfen: string;
   members: PlaybookMemberDto[];
   isBusy: boolean;
   onView: (boardId: string) => void;
   onSplit: (boardId: string) => void;
 }
 
-export function ShapeMembersPanel({ plain, members, isBusy, onView, onSplit }: ShapeMembersPanelProps) {
+export function ShapeMembersPanel({ plain, currentSfen, members, isBusy, onView, onSplit }: ShapeMembersPanelProps) {
   if (members.length <= 1) return null;
 
   return (
     <ResearchPanel plain={plain} title="統合局面" note={`${members.length}局面`}>
-      <ul className="flex flex-col gap-2">
+      <ul className="grid grid-cols-2 gap-2">
         {members.map((m) => (
           <li
             key={m.boardId}
-            className={`flex flex-wrap items-center gap-2 rounded-lg border p-3 ${m.isCurrent ? 'border-brand-primary-dark' : 'border-brand-border/60'}`}
+            className={cn('flex flex-col items-center gap-2 rounded-lg border p-2.5', m.isCurrent ? 'border-brand-primary-dark' : 'border-brand-border/60')}
           >
-            <span className="rounded-md bg-brand-primary-light px-2 py-0.5 text-xs font-bold text-brand-text">
+            <span className="self-start rounded-md bg-brand-primary-light px-2 py-0.5 text-xs font-bold text-brand-text">
               {m.isCurrent ? '表示中' : m.isRepresentative ? '代表局面' : 'メンバー'}
             </span>
-            <span className="text-sm text-brand-text">{m.isCurrent ? 'この局面' : `差分: ${m.diff}`}</span>
-            <div className="ml-auto flex gap-1">
+            <DiffMiniBoard baseSfen={currentSfen} sfen={m.sfen} size="sm" />
+            <div className="flex gap-1 self-stretch justify-end">
               {!m.isCurrent && (
                 <Button size="sm" variant="ghost" onClick={() => onView(m.boardId)}>
                   盤面表示

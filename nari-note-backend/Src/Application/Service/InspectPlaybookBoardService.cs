@@ -45,7 +45,7 @@ public class InspectPlaybookBoardService
                 BoardId = b.Id,
                 IsCurrent = b == board,
                 IsRepresentative = b == representative,
-                Diff = ShogiDiff.Describe(shogi, ShogiBoard.FromSfen(b.Sfen)),
+                Sfen = b.Sfen,
             })
             .ToList();
         response.Similar = FindSimilar(playbook, node, shogi);
@@ -67,7 +67,7 @@ public class InspectPlaybookBoardService
             {
                 BoardId = x.Board.Id,
                 NodeName = x.Board.Node!.Name,
-                Diff = ShogiDiff.Describe(shogi, x.Shogi),
+                Sfen = x.Board.Sfen,
             })
             .ToList();
     }

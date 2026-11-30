@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Network, Save, Undo2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,8 @@ export interface ResearchShape {
   nameSuggestions: string[];
   members: PlaybookMemberDto[];
   similar: PlaybookSimilarBoardDto[];
+  // 類似局面と統合局面はサーバーで求めるので、届くまで空になる
+  isInspecting: boolean;
   boardId?: string;
 }
 
@@ -82,6 +84,8 @@ interface PlaybookResearchTemplateProps {
   onMerge: (boardId: string) => void;
   onSplit: (boardId: string) => void;
 }
+
+type ResearchTab = 'moves' | 'graph' | 'ai' | 'similar' | 'memo';
 
 const cardClass = 'flex min-h-0 flex-col gap-2 rounded-xl border border-brand-border bg-white p-2.5 shadow-sm';
 const tabListClass = 'grid h-auto w-full rounded-lg bg-brand-bg-gradient-to p-1';
@@ -139,6 +143,13 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onSplit,
   } = props;
   const isWide = useMediaQuery('(min-width: 1024px)');
+  const [tab, setTab] = useState<ResearchTab>('moves');
+  // 狭い画面にしかないタブを開いたまま広げたときは、登録手に戻す
+  const wideTab = tab === 'graph' || tab === 'memo' ? 'moves' : tab;
+  const highlightedNodeIds =
+    wideTab === 'similar' || tab === 'similar'
+      ? new Set(shape.similar.flatMap((s) => tree.boardsById.get(s.boardId)?.nodeId ?? []))
+      : undefined;
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
   const shapeHeader = (
@@ -149,8 +160,10 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       isDraft={view.isDraft}
       canDelete={!shape.isRoot}
       isBusy={isBusy}
+      similarCount={shape.similar.length}
       onRename={onRename}
       onDelete={onDeletePosition}
+      onShowSimilar={() => setTab('similar')}
     />
   );
   const boardCard = (
@@ -199,17 +212,22 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     />
   );
   const memo = <ResearchMemoPanel key={`${view.sfen}-${shape.memo}`} memo={shape.memo} isBusy={isBusy} onSave={onSaveMemo} />;
-  const relatedBoards = (
-    <>
-      <SimilarBoardsPanel similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
-      <ShapeMembersPanel members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
-    </>
+  const hasRelated = shape.similar.length > 0 || shape.members.length > 1;
+  const similarEmptyText = !shape.isNode ? '手順の途中（局面名を付けると表示）' : shape.isInspecting ? '読み込み中...' : '類似局面なし';
+  const similar = hasRelated ? (
+    <div className="flex flex-col gap-4">
+      <SimilarBoardsPanel plain currentSfen={view.sfen} similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
+      <ShapeMembersPanel plain currentSfen={view.sfen} members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
+    </div>
+  ) : (
+    <p className="text-sm text-brand-secondary-text">{similarEmptyText}</p>
   );
   const movesTabLabel = view.moves.length > 0 ? `登録手 ${view.moves.length}` : '登録手';
+  const similarTabLabel = shape.similar.length > 0 ? `類似局面 ${shape.similar.length}` : '類似局面';
   const nextMoveTabs = (
     <Card className="min-h-0 flex-1">
-      <Tabs defaultValue="moves" className="flex min-h-0 flex-1 flex-col gap-2">
-        <TabsList className={`${tabListClass} grid-cols-2`}>
+      <Tabs value={wideTab} onValueChange={(v) => setTab(v as ResearchTab)} className="flex min-h-0 flex-1 flex-col gap-2">
+        <TabsList className={`${tabListClass} grid-cols-3`}>
           <TabsTrigger value="moves" className={tabTriggerClass}>
             {movesTabLabel}
           </TabsTrigger>
@@ -217,12 +235,18 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             <Zap className="h-3.5 w-3.5" aria-hidden="true" />
             AI候補手
           </TabsTrigger>
+          <TabsTrigger value="similar" className={tabTriggerClass}>
+            {similarTabLabel}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="moves" className="mt-0 flex min-h-0 flex-1 flex-col">
           {nextMoves}
         </TabsContent>
         <TabsContent value="ai" className="mt-0 min-h-0 flex-1 overflow-y-auto">
           {engine}
+        </TabsContent>
+        <TabsContent value="similar" className="mt-0 min-h-0 flex-1 overflow-y-auto">
+          {similar}
         </TabsContent>
       </Tabs>
     </Card>
@@ -271,8 +295,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         {errorMessage && <ErrorAlert message={errorMessage} />}
         {shapeHeader}
         {boardCard}
-        <Tabs defaultValue="moves" className="flex flex-col gap-2">
-          <TabsList className={`${tabListClass} grid-cols-4`}>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as ResearchTab)} className="flex flex-col gap-2">
+          <TabsList className={`${tabListClass} grid-cols-5`}>
             <TabsTrigger value="moves" className={`${tabTriggerClass} h-12 text-[11px]`}>
               {movesTabLabel}
             </TabsTrigger>
@@ -283,6 +307,9 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             <TabsTrigger value="ai" className={`${tabTriggerClass} h-12 flex-col gap-0.5 text-[11px] [&_svg]:size-4`}>
               <Zap className="h-4 w-4" aria-hidden="true" />
               AI候補手
+            </TabsTrigger>
+            <TabsTrigger value="similar" className={`${tabTriggerClass} h-12 text-[11px]`}>
+              {similarTabLabel}
             </TabsTrigger>
             <TabsTrigger value="memo" className={`${tabTriggerClass} h-12 text-[11px]`}>
               メモ
@@ -300,9 +327,11 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           <TabsContent value="ai" className="mt-0">
             <Card>{engine}</Card>
           </TabsContent>
-          <TabsContent value="memo" className="mt-0 flex flex-col gap-2">
+          <TabsContent value="similar" className="mt-0">
+            <Card>{similar}</Card>
+          </TabsContent>
+          <TabsContent value="memo" className="mt-0">
             {memo}
-            {relatedBoards}
           </TabsContent>
         </Tabs>
       </div>
@@ -321,7 +350,14 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
               <Network className="h-4 w-4 text-brand-primary-dark" aria-hidden="true" />
               定跡グラフ
             </h2>
-            <PlaybookGraph tree={tree} currentSfen={view.sfen} onSelect={onNavigate} onDeleteEdge={onDeleteEdge} className="min-h-0 flex-1" />
+            <PlaybookGraph
+              tree={tree}
+              currentSfen={view.sfen}
+              highlightedNodeIds={highlightedNodeIds}
+              onSelect={onNavigate}
+              onDeleteEdge={onDeleteEdge}
+              className="min-h-0 flex-1"
+            />
             <GraphLegend />
           </Card>
         </div>
@@ -335,7 +371,6 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             {memo}
           </div>
         </div>
-        <div className="col-start-3 flex min-w-0 flex-col gap-2 empty:hidden">{relatedBoards}</div>
       </div>
     </div>
   );

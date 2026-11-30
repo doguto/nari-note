@@ -7,5 +7,6 @@ export { SuggestionChips } from './SuggestionChips';
 export { EngineLinesPanel } from './EngineLinesPanel';
 export { SimilarBoardsPanel } from './SimilarBoardsPanel';
 export { ShapeMembersPanel } from './ShapeMembersPanel';
+export { DiffMiniBoard, DiffLegend } from './DiffMiniBoard';
 export { ResearchMemoPanel } from './ResearchMemoPanel';
 export { PlaybookGraph } from './PlaybookGraph';
