@@ -1,8 +1,15 @@
 'use client';
 
-import { Check, Plus } from 'lucide-react';
+import { Check, ChevronDown, Plus, Zap } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { EngineLineDto } from '@/lib/api/types';
-import { ANALYSIS_ENGINES, type AnalysisEngineId } from '../utils/analysisEngine';
+import { ANALYSIS_ENGINES, type AnalysisEngineId, isAnalysisEngineId } from '../utils/analysisEngine';
 import { formatScore } from '../utils/score';
 
 interface EngineLinesPanelProps {
@@ -19,27 +26,50 @@ interface EngineLinesPanelProps {
 
 export function EngineLinesPanel({ engine, onEngineChange, ...rest }: EngineLinesPanelProps) {
   const unavailable = !rest.isLoading && !rest.hasError && !rest.isAvailable;
+  const showCount = !rest.isLoading && !rest.hasError && rest.lines.length > 0;
   return (
     <div className="flex flex-col gap-3">
       {!unavailable && (
-        <div role="radiogroup" aria-label="解析に使うAI" className="grid grid-cols-2 gap-1 rounded-lg bg-brand-bg-gradient-to p-1">
-          {ANALYSIS_ENGINES.map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              role="radio"
-              aria-checked={engine === e.id}
-              className="flex min-h-10 flex-col items-center justify-center rounded-md px-2 text-xs text-brand-secondary-text hover:text-brand-text aria-checked:bg-white aria-checked:font-bold aria-checked:text-brand-primary-dark aria-checked:shadow-sm"
-              onClick={() => onEngineChange(e.id)}
-            >
-              <span>{e.label}</span>
-              <span className="text-[11px] font-normal">{e.description}</span>
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-brand-secondary-text">{showCount ? `候補手 ${rest.lines.length}` : '候補手'}</span>
+          <EngineSelect engine={engine} onEngineChange={onEngineChange} />
         </div>
       )}
       <EngineLines {...rest} />
     </div>
+  );
+}
+
+function EngineSelect({ engine, onEngineChange }: Pick<EngineLinesPanelProps, 'engine' | 'onEngineChange'>) {
+  const current = ANALYSIS_ENGINES.find((e) => e.id === engine) ?? ANALYSIS_ENGINES[0];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`解析AI: ${current.label}`}
+          className="flex h-10 items-center gap-1.5 rounded-full border border-brand-border bg-white px-3 text-[13px] font-bold text-brand-text hover:bg-brand-primary-light"
+        >
+          <Zap className="h-3.5 w-3.5 text-brand-primary-dark" aria-hidden="true" />
+          {current.shortLabel}
+          <ChevronDown className="h-3.5 w-3.5 text-brand-secondary-text" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60 border-brand-border bg-white">
+        <DropdownMenuRadioGroup value={engine} onValueChange={(v) => isAnalysisEngineId(v) && onEngineChange(v)}>
+          {ANALYSIS_ENGINES.map((e) => (
+            <DropdownMenuRadioItem
+              key={e.id}
+              value={e.id}
+              className="min-h-12 gap-2 text-brand-text focus:bg-brand-primary-light data-[state=checked]:bg-brand-primary-light"
+            >
+              <span className="flex-1 font-bold">{e.label}</span>
+              <span className="text-xs text-brand-secondary-text">{e.description}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
