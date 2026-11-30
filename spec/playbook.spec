@@ -162,6 +162,30 @@ Feature "マイ定跡" do
     end
   end
 
+  Scenario "研究盤のレイアウト" do
+    Given "広い画面で研究盤を開いているとき" do
+      When None do
+        Then "定跡グラフ・盤面・登録手・AI候補手・類似局面・研究メモが、それぞれタブ付きのパネルとして並ぶ"
+      end
+
+      When "パネルのタブをドラッグすると、" do
+        Then "他のパネルのタブに並べたり、上下左右に分けて置いたりできる"
+      end
+
+      When "パネルの境界をドラッグすると、" do
+        Then "パネルの大きさが変わり、盤面はパネルに収まる大きさで表示される"
+      end
+
+      When "研究盤を開き直すと、" do
+        Then "前に変えたレイアウトで表示される"
+      end
+
+      When "「レイアウト初期化」を押すと、" do
+        Then "初めの配置に戻る"
+      end
+    end
+  end
+
   Scenario "定跡グラフ" do
     Given "研究盤を開いているとき" do
       When None do

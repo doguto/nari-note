@@ -18,6 +18,7 @@ export { PageContainer } from './PageContainer';
 export { FormPageLayout } from './FormPageLayout';
 export { AuthPageLayout } from './AuthPageLayout';
 export { ShogiBoard } from './ShogiBoard';
+export { ScaleToFit } from './ScaleToFit';
 export { NarinoteMarkdown } from './NarinoteMarkdown';
 export { LinkCard } from './LinkCard';
 export { XPostEmbed } from './XPostEmbed';

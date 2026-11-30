@@ -1,0 +1,29 @@
+.research-dock .dockview-theme-light-spaced {
+  --dv-spacing-padding: 0px;
+  --dv-group-view-background-color: transparent;
+  --dv-tabs-and-actions-container-background-color: #fff;
+  --dv-tabs-and-actions-container-height: 40px;
+  --dv-tab-font-size: 12px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--color-brand-primary-light);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--color-brand-bg-light);
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: var(--color-brand-text);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--color-brand-text);
+  --dv-activegroup-hiddenpanel-tab-color: var(--color-brand-secondary-text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--color-brand-secondary-text);
+  --dv-active-sash-color: var(--color-brand-primary);
+  --dv-drag-over-background-color: rgba(136, 176, 75, 0.25);
+  --dv-drag-over-border: 2px solid var(--color-brand-primary);
+  --dv-paneview-active-outline-color: var(--color-brand-primary);
+  --dv-floating-group-border: 1px solid var(--color-brand-border);
+}
+
+.research-dock .dockview-theme-light-spaced .dv-groupview {
+  border: 1px solid var(--color-brand-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.research-dock .dockview-theme-light-spaced .dv-tab {
+  font-weight: 700;
+}

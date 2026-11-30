@@ -3,6 +3,8 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft } from 'lucide-react';
 import type { BoardSize } from '@/lib/kif-player';
 import { Button } from '@/components/ui/button';
+import { ScaleToFit } from '@/components/molecules';
+import { cn } from '@/lib/utils';
 import { ResearchBoard } from './ResearchBoard';
 
 interface BoardCardProps {
@@ -10,6 +12,8 @@ interface BoardCardProps {
   legalMoves: string[];
   lastMoveUsi?: string | null;
   size: BoardSize;
+  // 枠を持たず、置かれた場所いっぱいに盤を拡縮する
+  fit?: boolean;
   disabled: boolean;
   canBack: boolean;
   canForward: boolean;
@@ -24,6 +28,7 @@ export function BoardCard({
   legalMoves,
   lastMoveUsi,
   size,
+  fit = false,
   disabled,
   canBack,
   canForward,
@@ -32,19 +37,26 @@ export function BoardCard({
   onBack,
   onForward,
 }: BoardCardProps) {
+  const board = (
+    <ResearchBoard
+      key={sfen}
+      sfen={sfen}
+      legalMoves={legalMoves}
+      lastMoveUsi={lastMoveUsi ?? undefined}
+      size={size}
+      disabled={disabled}
+      onMove={onMove}
+    />
+  );
   return (
-    <section aria-label="盤面" className="flex flex-col gap-3 rounded-xl border border-brand-border bg-white px-3 py-3 shadow-sm sm:px-4">
-      <div className="flex justify-center">
-        <ResearchBoard
-          key={sfen}
-          sfen={sfen}
-          legalMoves={legalMoves}
-          lastMoveUsi={lastMoveUsi ?? undefined}
-          size={size}
-          disabled={disabled}
-          onMove={onMove}
-        />
-      </div>
+    <section
+      aria-label="盤面"
+      className={cn(
+        'flex flex-col gap-3',
+        fit ? 'min-h-0 flex-1' : 'rounded-xl border border-brand-border bg-white px-3 py-3 shadow-sm sm:px-4',
+      )}
+    >
+      {fit ? <ScaleToFit className="flex-1">{board}</ScaleToFit> : <div className="flex justify-center">{board}</div>}
       <div className="flex justify-center gap-2">
         <Button variant="outline" size="icon" aria-label="開始局面" disabled={!canBack} onClick={onFirst}>
           <ChevronsLeft aria-hidden="true" />
