@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Check, ChevronDown, Plus, Zap } from 'lucide-react';
 import {
   DropdownMenu,
@@ -9,7 +10,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { EngineLineDto } from '@/lib/api/types';
-import { ANALYSIS_ENGINES, type AnalysisEngineId, isAnalysisEngineId } from '../utils/analysisEngine';
+import {
+  ANALYSIS_ENGINES,
+  ANALYSIS_LINE_COUNTS,
+  type AnalysisEngineId,
+  type AnalysisLineCount,
+  isAnalysisEngineId,
+  parseAnalysisLineCount,
+} from '../utils/analysisEngine';
 import { formatScore } from '../utils/score';
 
 interface EngineLinesPanelProps {
@@ -19,20 +27,46 @@ interface EngineLinesPanelProps {
   lines: EngineLineDto[];
   engine: AnalysisEngineId;
   onEngineChange: (engine: AnalysisEngineId) => void;
+  lineCount: AnalysisLineCount;
+  onLineCountChange: (lineCount: AnalysisLineCount) => void;
   registeredUsis: string[];
   disabled?: boolean;
   onPlay: (usi: string) => void;
 }
 
-export function EngineLinesPanel({ engine, onEngineChange, ...rest }: EngineLinesPanelProps) {
+const engineOptions = ANALYSIS_ENGINES.map((e) => ({ value: e.id, label: e.label, description: e.description }));
+const lineCountOptions = ANALYSIS_LINE_COUNTS.map((n) => ({ value: String(n), label: `${n}件` }));
+
+export function EngineLinesPanel({ engine, onEngineChange, lineCount, onLineCountChange, ...rest }: EngineLinesPanelProps) {
   const unavailable = !rest.isLoading && !rest.hasError && !rest.isAvailable;
-  const showCount = !rest.isLoading && !rest.hasError && rest.lines.length > 0;
+  const current = ANALYSIS_ENGINES.find((e) => e.id === engine) ?? ANALYSIS_ENGINES[0];
   return (
     <div className="flex flex-col gap-3">
       {!unavailable && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-brand-secondary-text">{showCount ? `候補手 ${rest.lines.length}` : '候補手'}</span>
-          <EngineSelect engine={engine} onEngineChange={onEngineChange} />
+          <span className="text-xs text-brand-secondary-text">候補手</span>
+          <div className="flex items-center gap-1.5">
+            <SettingMenu
+              ariaLabel={`候補数: ${lineCount}件`}
+              triggerLabel={`${lineCount}件`}
+              value={String(lineCount)}
+              options={lineCountOptions}
+              className="w-28"
+              onChange={(v) => {
+                const next = parseAnalysisLineCount(v);
+                if (next !== null) onLineCountChange(next);
+              }}
+            />
+            <SettingMenu
+              ariaLabel={`解析AI: ${current.label}`}
+              triggerLabel={current.shortLabel}
+              icon={<Zap className="h-3.5 w-3.5 text-brand-primary-dark" aria-hidden="true" />}
+              value={engine}
+              options={engineOptions}
+              className="w-48"
+              onChange={(v) => isAnalysisEngineId(v) && onEngineChange(v)}
+            />
+          </div>
         </div>
       )}
       <EngineLines {...rest} />
@@ -40,31 +74,40 @@ export function EngineLinesPanel({ engine, onEngineChange, ...rest }: EngineLine
   );
 }
 
-function EngineSelect({ engine, onEngineChange }: Pick<EngineLinesPanelProps, 'engine' | 'onEngineChange'>) {
-  const current = ANALYSIS_ENGINES.find((e) => e.id === engine) ?? ANALYSIS_ENGINES[0];
+interface SettingMenuProps {
+  ariaLabel: string;
+  triggerLabel: string;
+  icon?: ReactNode;
+  value: string;
+  options: { value: string; label: string; description?: string }[];
+  className: string;
+  onChange: (value: string) => void;
+}
+
+function SettingMenu({ ariaLabel, triggerLabel, icon, value, options, className, onChange }: SettingMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`解析AI: ${current.label}`}
-          className="flex h-10 items-center gap-1.5 rounded-full border border-brand-border bg-white px-3 text-[13px] font-bold text-brand-text hover:bg-brand-primary-light"
+          aria-label={ariaLabel}
+          className="flex h-8 items-center gap-1 rounded-full border border-brand-border bg-white px-2.5 text-xs font-bold text-brand-text hover:bg-brand-primary-light"
         >
-          <Zap className="h-3.5 w-3.5 text-brand-primary-dark" aria-hidden="true" />
-          {current.shortLabel}
+          {icon}
+          {triggerLabel}
           <ChevronDown className="h-3.5 w-3.5 text-brand-secondary-text" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60 border-brand-border bg-white">
-        <DropdownMenuRadioGroup value={engine} onValueChange={(v) => isAnalysisEngineId(v) && onEngineChange(v)}>
-          {ANALYSIS_ENGINES.map((e) => (
+      <DropdownMenuContent align="end" className={`${className} border-brand-border bg-white`}>
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {options.map((o) => (
             <DropdownMenuRadioItem
-              key={e.id}
-              value={e.id}
-              className="min-h-12 gap-2 text-brand-text focus:bg-brand-primary-light data-[state=checked]:bg-brand-primary-light"
+              key={o.value}
+              value={o.value}
+              className="min-h-9 gap-2 text-xs text-brand-text focus:bg-brand-primary-light data-[state=checked]:bg-brand-primary-light"
             >
-              <span className="flex-1 font-bold">{e.label}</span>
-              <span className="text-xs text-brand-secondary-text">{e.description}</span>
+              <span className="flex-1 font-bold">{o.label}</span>
+              {o.description && <span className="text-[11px] text-brand-secondary-text">{o.description}</span>}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -81,7 +124,7 @@ function EngineLines({
   registeredUsis,
   disabled,
   onPlay,
-}: Omit<EngineLinesPanelProps, 'engine' | 'onEngineChange'>) {
+}: Omit<EngineLinesPanelProps, 'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange'>) {
   if (hasError) return <p className="text-sm text-red-600">解析に失敗しました。時間をおいて開き直してください。</p>;
   if (isLoading) return <p className="text-sm text-brand-secondary-text">解析中...</p>;
   if (!isAvailable) return <p className="text-sm text-brand-secondary-text">この環境ではAIを使えません。</p>;

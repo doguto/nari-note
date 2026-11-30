@@ -335,7 +335,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var (client, id) = await CreatePlaybookAsync();
         Factory.ShogiEngineGateway.Lines.Add(new EngineLine { Usi = "7g7f", Score = 40, Pv = ["7g7f", "3c3d"] });
 
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMicro });
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMicro, lineCount = 5 });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadAsync<AnalyzePlaybookBoardResponse>(response);
@@ -343,6 +343,20 @@ public class PlaybooksControllerTest : IntegrationTestBase
         Assert.Equal(["▲７六歩", "△３四歩"], line.Pv);
         Assert.Equal(40, line.Score);
         Assert.Equal([AnalysisEngine.TsuyouraouMicro], Factory.ShogiEngineGateway.AnalyzedEngines);
+        Assert.Equal([5], Factory.ShogiEngineGateway.AnalyzedLineCounts);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public async Task 範囲外の候補数での解析は400を返す(int lineCount)
+    {
+        var (client, id) = await CreatePlaybookAsync();
+
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMini, lineCount });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(Factory.ShogiEngineGateway.AnalyzedEngines);
     }
 
     [Fact]
@@ -350,7 +364,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
     {
         var (client, id) = await CreatePlaybookAsync();
 
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = "unknown" });
+        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = "unknown", lineCount = 3 });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Empty(Factory.ShogiEngineGateway.AnalyzedEngines);

@@ -37,17 +37,18 @@ public class LambdaShogiEngineGatewayTest
     JsonElement SentPayload() => JsonDocument.Parse(this.sent!.Payload).RootElement;
 
     [Fact]
-    public async Task 解析は_action_と局面とエンジンを送り読み筋を受け取る()
+    public async Task 解析は_action_と局面とエンジンと候補数を送り読み筋を受け取る()
     {
         Respond("""{"lines": [{"usi": "2g2f", "score": 73, "pv": ["2g2f", "8c8d"]}]}""");
 
-        var lines = await this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-micro");
+        var lines = await this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-micro", 5);
 
         Assert.Equal(FunctionName, this.sent!.FunctionName);
         Assert.Equal(InvocationType.RequestResponse, this.sent.InvocationType);
         Assert.Equal("analyze", SentPayload().GetProperty("action").GetString());
         Assert.Equal("sfen-a", SentPayload().GetProperty("sfen").GetString());
         Assert.Equal("tsuyouraou-micro", SentPayload().GetProperty("engine").GetString());
+        Assert.Equal(5, SentPayload().GetProperty("line_count").GetInt32());
         var line = Assert.Single(lines);
         Assert.Equal("2g2f", line.Usi);
         Assert.Equal(73, line.Score);
@@ -59,7 +60,7 @@ public class LambdaShogiEngineGatewayTest
     {
         Respond("""{"errorMessage": "engine crashed"}""", functionError: "Unhandled");
 
-        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini"));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini", 3));
         Assert.Contains("engine crashed", ex.Message);
     }
 
@@ -69,7 +70,7 @@ public class LambdaShogiEngineGatewayTest
         this.lambda.InvokeAsync(Arg.Any<InvokeRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new TooManyRequestsException("Rate exceeded"));
 
-        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-micro"));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-micro", 3));
         Assert.Equal(HttpStatusCode.TooManyRequests, ex.StatusCode);
     }
 
@@ -79,7 +80,7 @@ public class LambdaShogiEngineGatewayTest
         this.lambda.InvokeAsync(Arg.Any<InvokeRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new AmazonClientException("Unable to connect"));
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini", 3));
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public class LambdaShogiEngineGatewayTest
         this.lambda.InvokeAsync(Arg.Any<InvokeRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout"));
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini", 3));
     }
 
     [Fact]
@@ -99,6 +100,6 @@ public class LambdaShogiEngineGatewayTest
         this.lambda.InvokeAsync(Arg.Any<InvokeRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException());
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini", cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => this.gateway.AnalyzeAsync("sfen-a", "tsuyouraou-mini", 3, cts.Token));
     }
 }

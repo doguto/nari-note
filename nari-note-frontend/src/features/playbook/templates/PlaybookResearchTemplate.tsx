@@ -8,7 +8,7 @@ import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/lib/hooks';
 import type { EngineLineDto, PlaybookMemberDto, PlaybookSimilarBoardDto } from '@/lib/api/types';
-import type { AnalysisEngineId } from '../utils/analysisEngine';
+import type { AnalysisEngineId, AnalysisLineCount } from '../utils/analysisEngine';
 import type { PlaybookTree } from '../utils/playbookTree';
 import {
   type ResearchMove,
@@ -58,6 +58,8 @@ interface PlaybookResearchTemplateProps {
     lines: EngineLineDto[];
     engine: AnalysisEngineId;
     onEngineChange: (engine: AnalysisEngineId) => void;
+    lineCount: AnalysisLineCount;
+    onLineCountChange: (lineCount: AnalysisLineCount) => void;
   };
   isBusy: boolean;
   errorMessage?: string;
@@ -79,10 +81,10 @@ interface PlaybookResearchTemplateProps {
   onSplit: (boardId: string) => void;
 }
 
-const cardClass = 'flex min-h-0 flex-col gap-3 rounded-xl border border-brand-border bg-white p-3 shadow-sm';
+const cardClass = 'flex min-h-0 flex-col gap-2 rounded-xl border border-brand-border bg-white p-2.5 shadow-sm';
 const tabListClass = 'grid h-auto w-full rounded-lg bg-brand-bg-gradient-to p-1';
 const tabTriggerClass =
-  'flex h-9 items-center gap-1.5 rounded-md text-[13px] data-[state=active]:bg-white data-[state=active]:font-bold data-[state=active]:text-brand-text';
+  'flex h-8 items-center gap-1 rounded-md text-xs data-[state=active]:bg-white data-[state=active]:font-bold data-[state=active]:text-brand-text';
 
 function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <section className={`${cardClass} ${className ?? ''}`}>{children}</section>;
@@ -185,6 +187,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       lines={analysis.lines}
       engine={analysis.engine}
       onEngineChange={analysis.onEngineChange}
+      lineCount={analysis.lineCount}
+      onLineCountChange={analysis.onLineCountChange}
       registeredUsis={view.moves.map((m) => m.usi)}
       disabled={isBusy}
       onPlay={onMove}
@@ -200,13 +204,13 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const movesTabLabel = view.moves.length > 0 ? `登録手 ${view.moves.length}` : '登録手';
   const nextMoveTabs = (
     <Card className="min-h-0 flex-1">
-      <Tabs defaultValue="moves" className="flex min-h-0 flex-1 flex-col gap-3">
+      <Tabs defaultValue="moves" className="flex min-h-0 flex-1 flex-col gap-2">
         <TabsList className={`${tabListClass} grid-cols-2`}>
           <TabsTrigger value="moves" className={tabTriggerClass}>
             {movesTabLabel}
           </TabsTrigger>
           <TabsTrigger value="ai" className={tabTriggerClass}>
-            <Zap className="h-4 w-4" aria-hidden="true" />
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
             AI候補手
           </TabsTrigger>
         </TabsList>
@@ -258,7 +262,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
 
   if (!isWide) {
     return (
-      <div className="flex flex-col gap-3 px-3 py-3">
+      <div className="flex flex-col gap-2 px-2 py-2">
         {header}
         {errorMessage && <ErrorAlert message={errorMessage} />}
         {shapeHeader}
@@ -292,7 +296,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           <TabsContent value="ai" className="mt-0">
             <Card>{engine}</Card>
           </TabsContent>
-          <TabsContent value="memo" className="mt-0 flex flex-col gap-3">
+          <TabsContent value="memo" className="mt-0 flex flex-col gap-2">
             {memo}
             {relatedBoards}
           </TabsContent>
@@ -302,11 +306,11 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-6 py-4">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2 px-4 py-3">
       {header}
       {errorMessage && <ErrorAlert message={errorMessage} />}
       {/* グラフと手のタブは中身の高さを行に持ち込まず、盤の列の高さに下端を揃える */}
-      <div className="grid grid-cols-[minmax(320px,420px)_auto_minmax(340px,1fr)] gap-x-4 gap-y-3">
+      <div className="grid grid-cols-[minmax(320px,420px)_auto_minmax(340px,1fr)] gap-x-3 gap-y-2">
         <div className="relative">
           <Card className="absolute inset-0">
             <h2 className="flex items-center gap-2 px-1 text-sm font-bold text-brand-text">
@@ -317,17 +321,17 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             <GraphLegend />
           </Card>
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {shapeHeader}
           {boardCard}
         </div>
         <div className="relative min-w-0">
-          <div className="absolute inset-0 flex flex-col gap-3">
+          <div className="absolute inset-0 flex flex-col gap-2">
             {nextMoveTabs}
             {memo}
           </div>
         </div>
-        <div className="col-start-3 flex min-w-0 flex-col gap-3 empty:hidden">{relatedBoards}</div>
+        <div className="col-start-3 flex min-w-0 flex-col gap-2 empty:hidden">{relatedBoards}</div>
       </div>
     </div>
   );

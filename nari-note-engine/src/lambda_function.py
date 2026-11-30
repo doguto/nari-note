@@ -12,5 +12,5 @@ def handler(event: dict, context) -> dict:
         engine = event["engine"]
         if engine not in slots:
             raise ValueError(f"未対応のエンジンです: {engine}")
-        return service.analyze(slots[engine], event["sfen"])
+        return service.analyze(slots[engine], event["sfen"], event["line_count"])
     raise ValueError(f"未対応の action です: {action}")

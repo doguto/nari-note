@@ -11,7 +11,7 @@ SRC_DIR = Path(__file__).resolve().parent
 # Lambda の zip では engine/ がこのファイルと同じ階層に、リポジトリでは src/ の隣にある
 ENGINE_DIR = SRC_DIR / "engine" if (SRC_DIR / "engine").is_dir() else SRC_DIR.parent / "engine"
 ANALYZE_NODES = 2_000_000
-ANALYZE_MULTIPV = 3
+MAX_LINE_COUNT = 10
 ENGINES = ("tsuyouraou-mini", "tsuyouraou-micro")
 ENGINE_OPTIONS = {"USI_Hash": "64"}
 # つようら王の作者が示す FV_SCALE の最適値
@@ -49,10 +49,12 @@ class EngineSlot:
             raise
 
 
-def analyze(slot: EngineSlot, sfen: str) -> dict:
+def analyze(slot: EngineSlot, sfen: str, line_count: int) -> dict:
+    if not isinstance(line_count, int) or not 1 <= line_count <= MAX_LINE_COUNT:
+        raise ValueError(f"候補数は 1 から {MAX_LINE_COUNT} で指定してください: {line_count}")
     sfen = normalize_sfen(sfen)
     if board_of(sfen).is_game_over():
         return {"lines": []}
-    result = slot.run(lambda e: e.search(sfen, ANALYZE_NODES, multipv=ANALYZE_MULTIPV))
+    result = slot.run(lambda e: e.search(sfen, ANALYZE_NODES, multipv=line_count))
     return {"lines": [{"usi": l.move, "score": l.score, "pv": l.pv} for l in result.lines if l.move != "resign"]}
 

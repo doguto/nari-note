@@ -11,3 +11,14 @@ export const DEFAULT_ANALYSIS_ENGINE: AnalysisEngineId = 'tsuyouraou-mini';
 export function isAnalysisEngineId(value: string | null): value is AnalysisEngineId {
   return ANALYSIS_ENGINES.some((e) => e.id === value);
 }
+
+// バックエンドが受け付ける候補数は 1〜10
+export const ANALYSIS_LINE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+export type AnalysisLineCount = (typeof ANALYSIS_LINE_COUNTS)[number];
+
+export const DEFAULT_ANALYSIS_LINE_COUNT: AnalysisLineCount = 3;
+
+export function parseAnalysisLineCount(value: string | null): AnalysisLineCount | null {
+  return ANALYSIS_LINE_COUNTS.find((n) => String(n) === value) ?? null;
+}

@@ -6,6 +6,7 @@ export interface AnalyzePlaybookBoardRequest {
   id?: string;
   sfen: string;
   engine: string;
+  lineCount: number;
 }
 
 export interface AnalyzePlaybookBoardResponse {

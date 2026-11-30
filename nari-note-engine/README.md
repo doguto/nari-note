@@ -98,7 +98,7 @@ python src/server.py --port 8790
 
 | action | 入力 | 出力 |
 | --- | --- | --- |
-| `analyze` | `{sfen, engine}` | `{lines: [{usi, score, pv}]}`。score は手番側から見た値、MultiPV 3、200 万ノード |
+| `analyze` | `{sfen, engine, line_count}` | `{lines: [{usi, score, pv}]}`。score は手番側から見た値、MultiPV は `line_count`（1〜10）、200 万ノード |
 
 HTTP サーバーでは同じ入出力を `POST /analyze` で受ける（`GET /health` もある）。
 

@@ -16,7 +16,7 @@ import {
   useUpdatePlaybookNode,
   useUpdatePlaybookTransition,
 } from '@/lib/api';
-import { useAnalysisEngine } from '../hooks/useAnalysisEngine';
+import { useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
 import { useResearchDraft } from '../hooks/useResearchDraft';
 import type { ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
@@ -46,6 +46,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const draft = useResearchDraft();
   const [engine, setEngine] = useAnalysisEngine();
+  const [lineCount, setLineCount] = useAnalysisLineCount();
 
   const playbook = useGetPlaybook({ id: playbookId });
   const tree = useMemo(() => (playbook.data ? buildPlaybookTree(playbook.data) : null), [playbook.data]);
@@ -60,8 +61,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const isSaved = !!tree && !!sfen && contains(tree, sfen);
   const inspection = useInspectPlaybookBoard({ id: playbookId, sfen: sfen ?? '' }, { enabled: isSaved, staleTime: 30_000 });
   const analysis = useQuery({
-    queryKey: ['playbookAnalysis', playbookId, sfen, engine],
-    queryFn: () => playbooksApi.analyzePlaybookBoard({ id: playbookId, sfen: sfen!, engine }),
+    queryKey: ['playbookAnalysis', playbookId, sfen, engine, lineCount],
+    queryFn: () => playbooksApi.analyzePlaybookBoard({ id: playbookId, sfen: sfen!, engine, lineCount }),
     enabled: !!sfen,
     staleTime: Infinity,
     retry: false,
@@ -283,6 +284,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           lines: analysis.data?.lines ?? [],
           engine,
           onEngineChange: setEngine,
+          lineCount,
+          onLineCountChange: setLineCount,
         }}
         isBusy={isBusy}
         errorMessage={errorMessage}

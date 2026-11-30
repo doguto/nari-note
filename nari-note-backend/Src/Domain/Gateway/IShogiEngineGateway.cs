@@ -12,5 +12,5 @@ public class EngineLine
 public interface IShogiEngineGateway
 {
     bool IsEnabled { get; }
-    Task<List<EngineLine>> AnalyzeAsync(string sfen, string engine, CancellationToken cancellationToken = default);
+    Task<List<EngineLine>> AnalyzeAsync(string sfen, string engine, int lineCount, CancellationToken cancellationToken = default);
 }

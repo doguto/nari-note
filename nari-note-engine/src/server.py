@@ -50,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
                 engine = body["engine"]
                 if engine not in self.analyzers:
                     raise ValueError(f"未対応のエンジンです: {engine}")
-                return self._send(200, service.analyze(self.analyzers[engine], body["sfen"]))
+                return self._send(200, service.analyze(self.analyzers[engine], body["sfen"], body["line_count"]))
             self._send(404, {"error": "not found"})
         except (KeyError, ValueError) as e:
             self._send(400, {"error": str(e)})

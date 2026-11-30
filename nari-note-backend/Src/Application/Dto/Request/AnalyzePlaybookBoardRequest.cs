@@ -16,4 +16,8 @@ public class AnalyzePlaybookBoardRequest
     [Required(ErrorMessage = "エンジンは必須です")]
     [AllowedValues(AnalysisEngine.TsuyouraouMini, AnalysisEngine.TsuyouraouMicro, ErrorMessage = "未対応のエンジンです")]
     public required string Engine { get; set; }
+
+    // エンジンの MultiPV。ノード数は固定なので、増やすほど 1 手あたりの読みは浅くなる
+    [Range(1, 10, ErrorMessage = "候補数は 1 から 10 で指定してください")]
+    public required int LineCount { get; set; }
 }

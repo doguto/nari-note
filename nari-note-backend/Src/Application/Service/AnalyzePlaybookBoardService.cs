@@ -34,7 +34,7 @@ public class AnalyzePlaybookBoardService
         var sfen = shogi.ToSfen();
         var sente = shogi.Turn == Side.Sente;
 
-        var lines = await this.shogiEngineGateway.AnalyzeAsync(sfen, request.Engine);
+        var lines = await this.shogiEngineGateway.AnalyzeAsync(sfen, request.Engine, request.LineCount);
         return new AnalyzePlaybookBoardResponse
         {
             IsAvailable = true,
