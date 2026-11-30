@@ -17,6 +17,7 @@ import {
   BoardCard,
   PlaybookGraph,
   EngineLinesPanel,
+  MergePickBar,
   NextMovesPanel,
   ResearchDock,
   ResearchMemoPanel,
@@ -85,6 +86,8 @@ interface PlaybookResearchTemplateProps {
   onRename: (name: string) => void;
   onSaveMemo: (memo: string) => void;
   onMerge: (boardId: string) => void;
+  // 表示中の局面のノードを、指定した局面のノードへ統合する
+  onMergeInto: (boardId: string) => void;
   onSplit: (boardId: string) => void;
 }
 
@@ -143,6 +146,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onRename,
     onSaveMemo,
     onMerge,
+    onMergeInto,
     onSplit,
   } = props;
   const isWide = useMediaQuery('(min-width: 1024px)');
@@ -155,6 +159,33 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     : undefined;
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
+  // 統合先を選んでいる間に別の局面へ移ったら、選ぶのをやめる
+  const [picking, setPicking] = useState<{ sfen: string; nodeId?: number } | null>(null);
+  const pick = picking?.sfen === view.sfen ? picking : null;
+  const canMerge = shape.isNode && !!shape.boardId && !view.isDraft;
+  const pickedBoards = pick?.nodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === pick.nodeId);
+  const pickedNode = pick?.nodeId === undefined ? undefined : tree.nodes.get(pick.nodeId);
+  const pickedName =
+    pickedBoards.length === 0 ? undefined : pickedNode?.name || (pickedBoards.some((b) => b.sfen === tree.rootSfen) ? '開始' : '名前なし');
+  const startMerge = () => {
+    setPicking({ sfen: view.sfen });
+    if (isWide) dockRef.current?.show('graph');
+    else setTab('graph');
+  };
+  const graphPick = pick ? { selectedNodeId: pick.nodeId, onPick: (nodeId: number) => setPicking({ sfen: view.sfen, nodeId }) } : undefined;
+  const mergeBar = pick && (
+    <MergePickBar
+      targetName={pickedName}
+      isBusy={isBusy}
+      onCancel={() => setPicking(null)}
+      onConfirm={() => {
+        if (pickedBoards.length === 0) return;
+        onMergeInto(pickedBoards[0].id);
+        setPicking(null);
+      }}
+    />
+  );
+
   const shapeHeader = (
     <ShapeHeader
       sfen={view.sfen}
@@ -162,11 +193,13 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       nameSuggestions={shape.nameSuggestions}
       isDraft={view.isDraft}
       canDelete={!shape.isRoot}
+      canMerge={canMerge}
       isBusy={isBusy}
       similarCount={shape.similar.length}
       onRename={onRename}
       onDelete={onDeletePosition}
       onShowSimilar={() => (isWide ? dockRef.current?.show('similar') : setTab('similar'))}
+      onStartMerge={startMerge}
     />
   );
   const boardCard = (
@@ -304,7 +337,15 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           </TabsContent>
           <TabsContent value="graph" className="mt-0">
             <Card>
-              <PlaybookGraph tree={tree} currentSfen={view.sfen} onSelect={onNavigate} onDeleteEdge={onDeleteEdge} className="h-[60dvh]" />
+              {mergeBar}
+              <PlaybookGraph
+                tree={tree}
+                currentSfen={view.sfen}
+                pick={graphPick}
+                onSelect={onNavigate}
+                onDeleteEdge={onDeleteEdge}
+                className="h-[60dvh]"
+              />
               <GraphLegend />
             </Card>
           </TabsContent>
@@ -340,10 +381,12 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         panels={{
           graph: (
             <>
+              {mergeBar}
               <PlaybookGraph
                 tree={tree}
                 currentSfen={view.sfen}
                 highlightedNodeIds={highlightedNodeIds}
+                pick={graphPick}
                 onSelect={onNavigate}
                 onDeleteEdge={onDeleteEdge}
                 className="min-h-0 flex-1"

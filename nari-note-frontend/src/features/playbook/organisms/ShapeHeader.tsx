@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Trash2 } from 'lucide-react';
+import { GitMerge, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -12,11 +12,13 @@ interface ShapeHeaderProps {
   nameSuggestions: string[];
   isDraft: boolean;
   canDelete: boolean;
+  canMerge: boolean;
   isBusy: boolean;
   similarCount: number;
   onRename: (name: string) => void;
   onDelete: () => void;
   onShowSimilar: () => void;
+  onStartMerge: () => void;
 }
 
 interface NameFieldProps {
@@ -91,11 +93,13 @@ export function ShapeHeader({
   nameSuggestions,
   isDraft,
   canDelete,
+  canMerge,
   isBusy,
   similarCount,
   onRename,
   onDelete,
   onShowSimilar,
+  onStartMerge,
 }: ShapeHeaderProps) {
   return (
     <section aria-label="この局面" className="flex flex-col gap-1.5 rounded-xl border border-brand-border bg-white px-3 pb-3 pt-2.5 shadow-sm">
@@ -121,6 +125,17 @@ export function ShapeHeader({
         >
           {isDraft ? '未保存' : '保存済み'}
         </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="ノードに統合"
+          title="ノードに統合"
+          className="h-7 w-7"
+          disabled={!canMerge || isBusy}
+          onClick={onStartMerge}
+        >
+          <GitMerge className="h-4 w-4" aria-hidden="true" />
+        </Button>
         <Button variant="ghost" size="icon" aria-label="削除" className="h-7 w-7" disabled={!canDelete || isBusy} onClick={onDelete}>
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </Button>

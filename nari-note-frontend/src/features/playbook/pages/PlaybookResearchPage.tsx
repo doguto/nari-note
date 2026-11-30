@@ -315,6 +315,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         onRename={(name) => updateNodeHere({ name })}
         onSaveMemo={(memo) => updateNodeHere({ memo })}
         onMerge={(otherBoardId) => shape.boardId && merge.mutate({ id: playbookId, boardId: shape.boardId, otherBoardId })}
+        onMergeInto={(boardId) => shape.boardId && merge.mutate({ id: playbookId, boardId, otherBoardId: shape.boardId })}
         onSplit={(boardId) => split.mutate({ id: playbookId, boardId })}
       />
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>

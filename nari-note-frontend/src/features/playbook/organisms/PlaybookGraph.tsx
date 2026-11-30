@@ -15,6 +15,8 @@ interface PlaybookGraphProps {
   // 類似局面を見ているときに、その局面のノードを目立たせる
   highlightedNodeIds?: ReadonlySet<number>;
   className?: string;
+  // 指定すると、ノードを押しても移動せずに選ぶだけになる
+  pick?: { selectedNodeId?: number; onPick: (nodeId: number) => void };
   onSelect: (sfen: string) => void;
   onDeleteEdge: (firstSfen: string, transitionId: number) => void;
 }
@@ -31,19 +33,22 @@ interface MoveChipProps {
   move: ChainMove;
   isCurrent: boolean;
   isDraft: boolean;
+  disabled: boolean;
   onSelect: (sfen: string) => void;
 }
 
-function MoveChip({ move, isCurrent, isDraft, onSelect }: MoveChipProps) {
+function MoveChip({ move, isCurrent, isDraft, disabled, onSelect }: MoveChipProps) {
   return (
     <button
       type="button"
       aria-current={isCurrent ? 'location' : undefined}
+      disabled={disabled}
       className={cn(
         'whitespace-nowrap rounded-full border px-2 text-xs font-bold leading-5',
         isCurrent ? 'border-brand-primary-dark bg-brand-primary-dark text-white' : 'border-brand-border/60 bg-white text-brand-text hover:bg-brand-primary-light',
         isDraft && 'border-dashed',
         isDraft && !isCurrent && 'border-brand-secondary-text text-brand-secondary-text',
+        disabled && 'pointer-events-none opacity-50',
       )}
       onClick={() => onSelect(move.sfen)}
     >
@@ -52,7 +57,7 @@ function MoveChip({ move, isCurrent, isDraft, onSelect }: MoveChipProps) {
   );
 }
 
-export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, onSelect, onDeleteEdge }: PlaybookGraphProps) {
+export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, pick, onSelect, onDeleteEdge }: PlaybookGraphProps) {
   const layout = useMemo(() => {
     const collapsed = collapseGraph(tree);
     const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c) }));
@@ -62,6 +67,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
   const hasCentered = useRef(false);
   const current = tree.boards.get(currentSfen)?.nodeId;
   const isDraftMove = (m: ChainMove) => isDraftBoard(tree, m.sfen);
+  const isPicking = !!pick;
 
   const resetToRoot = () => {
     const root = layout.nodes.find((p) => p.node.id === layout.rootId);
@@ -124,17 +130,25 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                     </span>
                   )}
                   <div className="relative">
-                    <MoveChip move={first} isCurrent={isCurrentMove(first)} isDraft={isDraftMove(first)} onSelect={onSelect} />
+                    <MoveChip
+                      move={first}
+                      isCurrent={isCurrentMove(first)}
+                      isDraft={isDraftMove(first)}
+                      disabled={isPicking}
+                      onSelect={onSelect}
+                    />
                     {/* 辺の 1 手目から先をまとめて消す。普段は隠して、手にカーソルを合わせたときだけ出す */}
-                    <button
-                      type="button"
-                      aria-label={`${first.label}以降を削除`}
-                      title="以降を削除"
-                      className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-red-700 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100"
-                      onClick={() => onDeleteEdge(first.sfen, edge.transitionId)}
-                    >
-                      <X className="h-3 w-3" aria-hidden="true" />
-                    </button>
+                    {!isPicking && (
+                      <button
+                        type="button"
+                        aria-label={`${first.label}以降を削除`}
+                        title="以降を削除"
+                        className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-red-700 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100"
+                        onClick={() => onDeleteEdge(first.sfen, edge.transitionId)}
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 {hidden.length > 0 && (
@@ -154,7 +168,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                 )}
                 {!single && !open && (
                   <div className="absolute -translate-x-1/2 -translate-y-full" style={{ left: lane.x, top: lane.bottom }}>
-                    <MoveChip move={last} isCurrent={isCurrentMove(last)} isDraft={isDraftMove(last)} onSelect={onSelect} />
+                    <MoveChip move={last} isCurrent={isCurrentMove(last)} isDraft={isDraftMove(last)} disabled={isPicking} onSelect={onSelect} />
                   </div>
                 )}
               </div>
@@ -166,6 +180,9 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
             .map(({ node, x, y, width }) => {
               const isCurrent = node.id === current;
               const isDraft = isDraftNodeId(node.id);
+              const isPicked = pick?.selectedNodeId === node.id;
+              const isUnpickable = isPicking && (isCurrent || isDraft);
+              const onClick = () => (pick ? pick.onPick(node.id) : onSelect(node.sfen));
               if (node.isJunction) {
                 return (
                   <button
@@ -173,13 +190,22 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                     type="button"
                     aria-label="分岐点"
                     aria-current={isCurrent ? 'location' : undefined}
+                    aria-pressed={isPicking ? isPicked : undefined}
+                    disabled={isUnpickable}
                     className={cn(
                       'absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
-                      isCurrent ? 'h-4 w-4 border-2 border-brand-primary-dark bg-brand-primary-light' : 'h-2.5 w-2.5 bg-shogi-koma-edge hover:scale-150',
+                      isCurrent
+                        ? 'h-4 w-4 border-2 border-brand-primary-dark bg-brand-primary-light'
+                        : isPicked
+                          ? 'h-4 w-4 border-2 border-orange-700 bg-orange-50'
+                          : 'h-2.5 w-2.5 bg-shogi-koma-edge hover:scale-150',
                       isDraft && !isCurrent && 'border border-dashed border-brand-secondary-text bg-white',
+                      // 分岐点は小さいので、選ぶ間は指でも押せるよう当たり判定を広げる
+                      isPicking && !isUnpickable && 'before:absolute before:-inset-3 before:content-[""]',
+                      isUnpickable && 'opacity-50',
                     )}
                     style={{ left: x, top: y }}
-                    onClick={() => onSelect(node.sfen)}
+                    onClick={onClick}
                   />
                 );
               }
@@ -188,17 +214,22 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                   key={node.id}
                   type="button"
                   aria-current={isCurrent ? 'location' : undefined}
+                  aria-pressed={isPicking ? isPicked : undefined}
+                  disabled={isUnpickable}
                   className={cn(
                     'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13px] font-bold text-brand-text outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
                     isCurrent
                       ? 'border-2 border-brand-primary-dark bg-brand-primary-light'
-                      : highlightedNodeIds?.has(node.id)
-                        ? 'border-2 border-dashed border-orange-700 bg-orange-50'
-                        : 'border border-brand-border bg-white hover:border-brand-primary-dark',
+                      : isPicked
+                        ? 'border-2 border-orange-700 bg-orange-50'
+                        : highlightedNodeIds?.has(node.id)
+                          ? 'border-2 border-dashed border-orange-700 bg-orange-50'
+                          : 'border border-brand-border bg-white hover:border-brand-primary-dark',
                     isDraft && 'border-dashed',
+                    isUnpickable && 'opacity-50',
                   )}
                   style={{ left: x, top: y, width, height: NODE_HEIGHT }}
-                  onClick={() => onSelect(node.sfen)}
+                  onClick={onClick}
                 >
                   {node.label}
                   {node.positionCount > 1 && <span className="text-[10px] text-brand-primary-dark">×{node.positionCount}</span>}

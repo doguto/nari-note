@@ -10,4 +10,5 @@ export { ShapeMembersPanel } from './ShapeMembersPanel';
 export { DiffMiniBoard, DiffLegend } from './DiffMiniBoard';
 export { ResearchMemoPanel } from './ResearchMemoPanel';
 export { PlaybookGraph } from './PlaybookGraph';
+export { MergePickBar } from './MergePickBar';
 export { ResearchDock, RESEARCH_PANEL_IDS, type ResearchDockHandle, type ResearchPanelId } from './ResearchDock';
