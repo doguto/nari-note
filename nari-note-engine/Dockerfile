@@ -1,7 +1,7 @@
-FROM python:3.13-slim AS yaneuraou
+FROM node:24-bookworm-slim AS yaneuraou
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends g++ make git ca-certificates \
+    && apt-get install -y --no-install-recommends g++ make git ca-certificates python3 \
     && rm -rf /var/lib/apt/lists/*
 
 # 本番と同じ評価値になるよう、scripts/build-lambda.sh と同じ版・アーキテクチャにそろえる
@@ -13,6 +13,7 @@ RUN git init --quiet /tmp/yaneuraou \
     && git -C /tmp/yaneuraou fetch --quiet --depth 1 https://github.com/yaneurao/YaneuraOu.git "${YANEURAOU_REF}" \
     && git -C /tmp/yaneuraou checkout --quiet FETCH_HEAD
 
+# 未知のアーキテクチャのヘッダーは Python で生成される
 RUN for entry in ${ENGINES}; do \
       name="${entry%%:*}"; arch="${entry#*:}"; \
       make -C /tmp/yaneuraou/source clean >/dev/null; \
@@ -22,17 +23,14 @@ RUN for entry in ${ENGINES}; do \
       cp /tmp/yaneuraou/source/YaneuraOu-by-gcc "/out/${name}/"; \
     done
 
-FROM python:3.13-slim
+FROM node:24-bookworm-slim
 
 WORKDIR /app
-
-COPY requirements.txt ./
-RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
 
 COPY --from=yaneuraou /out ./engine
 COPY src ./src
 
-ENV HOST=0.0.0.0 PORT=8790 PYTHONUNBUFFERED=1
+ENV HOST=0.0.0.0 PORT=8790
 EXPOSE 8790
 
-CMD ["python", "src/server.py"]
+CMD ["node", "src/server.mjs"]

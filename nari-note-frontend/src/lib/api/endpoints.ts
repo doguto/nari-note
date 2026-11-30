@@ -3,8 +3,6 @@
 
 import { apiClient } from './client';
 import type {
-  AnalyzePlaybookBoardRequest,
-  AnalyzePlaybookBoardResponse,
   AuthResponse,
   CreateArticleRequest,
   CreateArticleResponse,
@@ -274,10 +272,6 @@ export const playbooksApi = {
   },
   inspectPlaybookBoard: async (data: InspectPlaybookBoardRequest): Promise<InspectPlaybookBoardResponse> => {
     const response = await apiClient.get<InspectPlaybookBoardResponse>(`/api/playbooks/${data.id}/inspection`, { params: { sfen: data.sfen } });
-    return response;
-  },
-  analyzePlaybookBoard: async (data: AnalyzePlaybookBoardRequest): Promise<AnalyzePlaybookBoardResponse> => {
-    const response = await apiClient.post<AnalyzePlaybookBoardResponse>(`/api/playbooks/${data.id}/analysis`, data);
     return response;
   },
   savePlaybook: async (data: SavePlaybookRequest): Promise<SavePlaybookResponse> => {

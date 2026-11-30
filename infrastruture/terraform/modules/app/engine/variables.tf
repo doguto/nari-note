@@ -5,9 +5,9 @@ variable "memory_size" {
 }
 
 variable "timeout" {
-  description = "Timeout in seconds of the engine function. An analysis takes a few seconds"
+  description = "Timeout in seconds of the engine function. The engine stops an analysis after 30 seconds, so this leaves room for loading the evaluation function on a cold start"
   type        = number
-  default     = 300
+  default     = 45
 }
 
 variable "reserved_concurrency" {

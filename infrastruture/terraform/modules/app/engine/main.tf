@@ -9,8 +9,8 @@ locals {
 resource "aws_lambda_function" "engine" {
   function_name                  = local.engine_name
   role                           = aws_iam_role.engine.arn
-  runtime                        = "python3.13"
-  handler                        = "lambda_function.handler"
+  runtime                        = "nodejs24.x"
+  handler                        = "index.handler"
   architectures                  = ["x86_64"]
   s3_bucket                      = local.deploy_bucket_name
   s3_key                         = "engine/latest/nari-note-engine.zip"
@@ -79,6 +79,7 @@ resource "aws_iam_role_policy" "app_server_invoke" {
   policy = data.aws_iam_policy_document.app_server_invoke.json
 }
 
+# InvokeWithResponseStream も lambda:InvokeFunction で許可される
 data "aws_iam_policy_document" "app_server_invoke" {
   statement {
     actions   = ["lambda:InvokeFunction"]

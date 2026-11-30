@@ -8,9 +8,18 @@ public class EngineLine
     public required List<string> Pv { get; init; }
 }
 
+// 深さ 0 で候補が無ければ終局している
+public class EngineAnalysis
+{
+    public required int Depth { get; init; }
+    public required List<EngineLine> Lines { get; init; }
+}
+
 // 局面を解析するエンジンサービス。API サーバーとは別のマシンで動かす
 public interface IShogiEngineGateway
 {
     bool IsEnabled { get; }
-    Task<List<EngineLine>> AnalyzeAsync(string sfen, string engine, int lineCount, CancellationToken cancellationToken = default);
+
+    // エンジンは時間の上限まで読み、全候補の深さがそろうたびに結果を返す
+    IAsyncEnumerable<EngineAnalysis> AnalyzeAsync(string sfen, string engine, int lineCount, CancellationToken cancellationToken = default);
 }

@@ -1,19 +1,17 @@
 using System.Net;
+using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using Amazon.Lambda;
 using Amazon.Lambda.Model;
 using Amazon.Runtime;
+using Amazon.Runtime.EventStreams;
 using NariNoteBackend.Domain.Gateway;
 
 namespace NariNoteBackend.Infrastructure.Gateway;
 
 public class LambdaShogiEngineGateway : IShogiEngineGateway
 {
-    static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-    };
-
     readonly IAmazonLambda lambda;
     readonly string functionName;
 
@@ -25,24 +23,31 @@ public class LambdaShogiEngineGateway : IShogiEngineGateway
 
     public bool IsEnabled => true;
 
-    public async Task<List<EngineLine>> AnalyzeAsync(string sfen, string engine, int lineCount, CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<EngineAnalysis> AnalyzeAsync(
+        string sfen,
+        string engine,
+        int lineCount,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
     {
-        var result = await this.InvokeAsync<AnalyzeResult>(new { action = "analyze", sfen, engine, lineCount }, cancellationToken);
-        return result.Lines;
+        using var response = await this.InvokeAsync(new { action = "analyze", sfen, engine, lineCount }, cancellationToken);
+        await foreach (var line in ReadLinesAsync(response.EventStream, cancellationToken))
+        {
+            yield return EngineStream.Parse(line);
+        }
     }
 
     // 呼び出し側は HTTP のエンジンサービスと同じく HttpRequestException で失敗を扱うので、それに揃える
-    async Task<T> InvokeAsync<T>(object payload, CancellationToken cancellationToken)
+    async Task<InvokeWithResponseStreamResponse> InvokeAsync(object payload, CancellationToken cancellationToken)
     {
-        InvokeResponse response;
         try
         {
-            response = await this.lambda.InvokeAsync(
-                new InvokeRequest
+            return await this.lambda.InvokeWithResponseStreamAsync(
+                new InvokeWithResponseStreamRequest
                 {
                     FunctionName = this.functionName,
-                    InvocationType = InvocationType.RequestResponse,
-                    Payload = JsonSerializer.Serialize(payload, JsonOptions),
+                    InvocationType = ResponseStreamingInvocationType.RequestResponse,
+                    Payload = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(payload, EngineStream.JsonOptions)),
                 },
                 cancellationToken
             );
@@ -59,20 +64,38 @@ public class LambdaShogiEngineGateway : IShogiEngineGateway
         {
             throw new HttpRequestException("エンジンの呼び出しがタイムアウトしました", ex);
         }
-
-        using var reader = new StreamReader(response.Payload);
-        var body = await reader.ReadToEndAsync(cancellationToken);
-        if (!string.IsNullOrEmpty(response.FunctionError))
-        {
-            throw new HttpRequestException($"エンジンがエラーを返しました: {response.FunctionError} {body}");
-        }
-
-        return JsonSerializer.Deserialize<T>(body, JsonOptions)
-            ?? throw new HttpRequestException("エンジンが空の応答を返しました");
     }
 
-    class AnalyzeResult
+    // ペイロードの区切りは行の区切りと一致しないので、行がそろってから返す
+    public static async IAsyncEnumerable<string> ReadLinesAsync(
+        IAsyncEnumerable<IEventStreamEvent> events,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
     {
-        public List<EngineLine> Lines { get; init; } = new();
+        var decoder = Encoding.UTF8.GetDecoder();
+        var buffer = new StringBuilder();
+        await foreach (var e in events.WithCancellation(cancellationToken))
+        {
+            if (e is InvokeWithResponseStreamCompleteEvent complete && !string.IsNullOrEmpty(complete.ErrorCode))
+            {
+                throw new HttpRequestException($"エンジンがエラーを返しました: {complete.ErrorCode} {complete.ErrorDetails}");
+            }
+            if (e is not InvokeResponseStreamUpdate update) continue;
+
+            var bytes = update.Payload.ToArray();
+            var chars = new char[decoder.GetCharCount(bytes, 0, bytes.Length)];
+            decoder.GetChars(bytes, 0, bytes.Length, chars, 0);
+            buffer.Append(chars);
+
+            var text = buffer.ToString();
+            var end = text.LastIndexOf('\n');
+            if (end < 0) continue;
+            buffer.Clear().Append(text, end + 1, text.Length - end - 1);
+            foreach (var line in text[..end].Split('\n'))
+            {
+                if (!string.IsNullOrWhiteSpace(line)) yield return line;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(buffer.ToString())) yield return buffer.ToString();
     }
 }

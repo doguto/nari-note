@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using NariNoteBackend.Domain.Gateway;
 
 namespace NariNoteBackend.Infrastructure.Gateway;
@@ -7,8 +8,10 @@ public class DisabledShogiEngineGateway : IShogiEngineGateway
 {
     public bool IsEnabled => false;
 
-    public Task<List<EngineLine>> AnalyzeAsync(string sfen, string engine, int lineCount, CancellationToken cancellationToken = default)
+#pragma warning disable CS1998
+    public async IAsyncEnumerable<EngineAnalysis> AnalyzeAsync(string sfen, string engine, int lineCount, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(new List<EngineLine>());
+        yield break;
     }
+#pragma warning restore CS1998
 }

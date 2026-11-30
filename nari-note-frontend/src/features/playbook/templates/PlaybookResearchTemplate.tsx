@@ -53,8 +53,10 @@ interface PlaybookResearchTemplateProps {
   draft: { count: number; isSaving: boolean; onSave: () => void; onDiscard: () => void };
   analysis: {
     isLoading: boolean;
+    isAnalyzing: boolean;
     isAvailable: boolean;
     hasError: boolean;
+    depth: number;
     lines: EngineLineDto[];
     engine: AnalysisEngineId;
     onEngineChange: (engine: AnalysisEngineId) => void;
@@ -182,8 +184,10 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const engine = (
     <EngineLinesPanel
       isLoading={analysis.isLoading}
+      isAnalyzing={analysis.isAnalyzing}
       isAvailable={analysis.isAvailable}
       hasError={analysis.hasError}
+      depth={analysis.depth}
       lines={analysis.lines}
       engine={analysis.engine}
       onEngineChange={analysis.onEngineChange}

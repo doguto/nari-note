@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ErrorMessage, LoadingSpinner } from '@/components/ui';
@@ -17,6 +17,7 @@ import {
   useUpdatePlaybookTransition,
 } from '@/lib/api';
 import { useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
+import { usePlaybookAnalysis } from '../hooks/usePlaybookAnalysis';
 import { useResearchDraft } from '../hooks/useResearchDraft';
 import type { ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
@@ -60,13 +61,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const isSaved = !!tree && !!sfen && contains(tree, sfen);
   const inspection = useInspectPlaybookBoard({ id: playbookId, sfen: sfen ?? '' }, { enabled: isSaved, staleTime: 30_000 });
-  const analysis = useQuery({
-    queryKey: ['playbookAnalysis', playbookId, sfen, engine, lineCount],
-    queryFn: () => playbooksApi.analyzePlaybookBoard({ id: playbookId, sfen: sfen!, engine, lineCount }),
-    enabled: !!sfen,
-    staleTime: Infinity,
-    retry: false,
-  });
+  const analysis = usePlaybookAnalysis(playbookId, sfen, engine, lineCount);
 
   const navigate = (next: string) => {
     setErrorMessage(undefined);
@@ -278,10 +273,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           },
         }}
         analysis={{
-          isLoading: analysis.isLoading,
-          isAvailable: analysis.data?.isAvailable ?? false,
-          hasError: !!analysis.error,
-          lines: analysis.data?.lines ?? [],
+          ...analysis,
           engine,
           onEngineChange: setEngine,
           lineCount,
