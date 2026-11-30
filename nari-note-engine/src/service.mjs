@@ -6,7 +6,7 @@ import { Engine } from './usi.mjs';
 const SRC_DIR = path.dirname(fileURLToPath(import.meta.url));
 // Lambda の zip では engine/ がこのファイルと同じ階層に、リポジトリでは src/ の隣にある
 const ENGINE_DIR = existsSync(path.join(SRC_DIR, 'engine')) ? path.join(SRC_DIR, 'engine') : path.join(SRC_DIR, '..', 'engine');
-export const MAX_ANALYZE_MS = 30_000;
+export const MAX_ANALYZE_MS = 15_000;
 const MAX_LINE_COUNT = 10;
 export const ENGINES = ['tsuyouraou-mini', 'tsuyouraou-micro'];
 const ENGINE_OPTIONS = { USI_Hash: '64' };
