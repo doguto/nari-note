@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using NariNoteBackend.Domain.Gateway;
 
@@ -28,7 +29,9 @@ public class HttpShogiEngineGateway : IShogiEngineGateway
 
     async Task<T> PostAsync<T>(string path, object body, CancellationToken cancellationToken)
     {
-        using var response = await this.httpClient.PostAsJsonAsync(path, body, JsonOptions, cancellationToken);
+        // PostAsJsonAsync は chunked で送るが、エンジンの http.server は Content-Length がないとボディを読めない
+        using var content = new StringContent(JsonSerializer.Serialize(body, JsonOptions), Encoding.UTF8, "application/json");
+        using var response = await this.httpClient.PostAsync(path, content, cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
             ?? throw new InvalidOperationException($"エンジンサービスの {path} が空の応答を返しました");
