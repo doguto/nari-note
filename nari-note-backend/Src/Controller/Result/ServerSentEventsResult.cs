@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace NariNoteBackend.Controller;
+namespace NariNoteBackend.Controller.Result;
 
 // 要素ができるたびに data: イベントとして書き出す。書き始める前の失敗は例外のまま GlobalExceptionHandlerMiddleware に任せる
 public class ServerSentEventsResult<T> : IActionResult
