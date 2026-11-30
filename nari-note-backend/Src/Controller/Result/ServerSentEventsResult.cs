@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace NariNoteBackend.Controller.Result;
 
-// 要素ができるたびに data: イベントとして書き出す。書き始める前の失敗は例外のまま GlobalExceptionHandlerMiddleware に任せる
+// 要素ができるたびに data: イベントとして書き出し、最後まで流せたら done イベントを送る。書き始める前の失敗は例外のまま GlobalExceptionHandlerMiddleware に任せる
 public class ServerSentEventsResult<T> : IActionResult
 {
     readonly IAsyncEnumerable<T> events;
@@ -25,16 +25,10 @@ public class ServerSentEventsResult<T> : IActionResult
         {
             await foreach (var item in this.events.WithCancellation(cancellationToken))
             {
-                if (!response.HasStarted)
-                {
-                    response.ContentType = "text/event-stream";
-                    response.Headers.CacheControl = "no-cache";
-                    // nginx にバッファさせず、届いた順にクライアントへ流させる
-                    response.Headers["X-Accel-Buffering"] = "no";
-                }
-                await response.WriteAsync($"data: {JsonSerializer.Serialize(item, jsonOptions)}\n\n", cancellationToken);
-                await response.Body.FlushAsync(cancellationToken);
+                await WriteEventAsync(response, $"data: {JsonSerializer.Serialize(item, jsonOptions)}\n\n", cancellationToken);
             }
+            // 経路の途中で切れた場合と区別できるよう、正常に終えたことを明示する
+            await WriteEventAsync(response, "event: done\ndata: {}\n\n", cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -46,5 +40,18 @@ public class ServerSentEventsResult<T> : IActionResult
             SentrySdk.CaptureException(ex);
             await response.WriteAsync("event: error\ndata: {}\n\n", CancellationToken.None);
         }
+    }
+
+    static async Task WriteEventAsync(HttpResponse response, string text, CancellationToken cancellationToken)
+    {
+        if (!response.HasStarted)
+        {
+            response.ContentType = "text/event-stream";
+            response.Headers.CacheControl = "no-cache";
+            // nginx にバッファさせず、届いた順にクライアントへ流させる
+            response.Headers["X-Accel-Buffering"] = "no";
+        }
+        await response.WriteAsync(text, cancellationToken);
+        await response.Body.FlushAsync(cancellationToken);
     }
 }

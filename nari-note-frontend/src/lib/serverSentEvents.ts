@@ -6,7 +6,8 @@ interface ServerSentEventsOptions<T> {
   onData: (data: T) => void;
 }
 
-// 生成された API クライアントはストリームを扱えないので、fetch で POST し、data イベントを届いた順に渡す。error イベントが来たら失敗にする
+// 生成された API クライアントはストリームを扱えないので、fetch で POST し、data イベントを届いた順に渡す。
+// error イベントが来るか、done イベントの前に閉じられたら（経路の途中で切れた等）失敗にする
 export async function postServerSentEvents<T>(url: string, body: unknown, { signal, onData }: ServerSentEventsOptions<T>): Promise<void> {
   const response = await fetch(url, {
     method: 'POST',
@@ -27,7 +28,7 @@ export async function postServerSentEvents<T>(url: string, body: unknown, { sign
   let buffer = '';
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) return;
+    if (done) throw new Error('Server-sent events stream closed before done event');
     buffer += value;
     let end: number;
     while ((end = buffer.indexOf('\n\n')) >= 0) {
@@ -35,6 +36,10 @@ export async function postServerSentEvents<T>(url: string, body: unknown, { sign
       buffer = buffer.slice(end + 2);
       const event = parseEvent(block);
       if (event.type === 'error') throw new Error('Server-sent events stream failed');
+      if (event.type === 'done') {
+        await reader.cancel();
+        return;
+      }
       if (event.type === 'message' && event.data) onData(JSON.parse(event.data) as T);
     }
   }

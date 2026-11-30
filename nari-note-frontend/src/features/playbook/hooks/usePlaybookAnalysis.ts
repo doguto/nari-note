@@ -9,8 +9,24 @@ interface CachedAnalysis {
   isDone: boolean;
 }
 
-// 局面を行き来しても読み直さないよう、読み終えた結果と途中で止めた結果を覚えておく
+// 局面を行き来しても読み直さないよう、読み終えた結果と途中で止めた結果を覚えておく。古く使っていないものから捨てる
+const cacheLimit = 200;
 const cache = new Map<string, CachedAnalysis>();
+
+function getCache(key: string): CachedAnalysis | undefined {
+  const value = cache.get(key);
+  if (value) {
+    cache.delete(key);
+    cache.set(key, value);
+  }
+  return value;
+}
+
+function setCache(key: string, value: CachedAnalysis) {
+  cache.delete(key);
+  cache.set(key, value);
+  if (cache.size > cacheLimit) cache.delete(cache.keys().next().value!);
+}
 
 interface StreamState {
   key: string;
@@ -34,7 +50,7 @@ export function usePlaybookAnalysis(playbookId: string, sfen: string | null, eng
   const [state, setState] = useState<StreamState | null>(null);
 
   useEffect(() => {
-    if (!key || !sfen || cache.get(key)?.isDone) return;
+    if (!key || !sfen || getCache(key)?.isDone) return;
     const controller = new AbortController();
     let best = cache.get(key)?.response;
     const update = (next: Partial<StreamState>) =>
@@ -49,13 +65,13 @@ export function usePlaybookAnalysis(playbookId: string, sfen: string | null, eng
           // 途中で止めた解析を読み直すときは、前より深くなるまで前の結果を出しておく
           if (best?.isAvailable && response.isAvailable && response.depth <= best.depth) return;
           best = response;
-          cache.set(key, { response, isDone: false });
+          setCache(key, { response, isDone: false });
           update({ response });
         },
       },
     )
       .then(() => {
-        if (best) cache.set(key, { response: best, isDone: true });
+        if (best) setCache(key, { response: best, isDone: true });
         update({ isDone: true });
       })
       .catch(() => {

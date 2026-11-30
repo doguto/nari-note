@@ -344,7 +344,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
     }
 
     [Fact]
-    public async Task 解析はエンジンの読み筋を深くなるたびにイベントで記譜にして返す()
+    public async Task 解析はエンジンの読み筋を深くなるたびにイベントで記譜にして返し最後に_done_イベントを返す()
     {
         var (client, id) = await CreatePlaybookAsync();
         Factory.ShogiEngineGateway.Analyses.Add(new EngineAnalysis { Depth = 1, Lines = [new EngineLine { Usi = "2g2f", Score = 30, Pv = ["2g2f"] }] });
@@ -353,7 +353,9 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMicro, lineCount = 5 });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var events = (await ReadEventsAsync(response)).Select(e => JsonSerializer.Deserialize<AnalyzePlaybookBoardResponse>(e.Data, JsonOptions)!).ToList();
+        var all = await ReadEventsAsync(response);
+        Assert.Equal(["message", "message", "done"], all.Select(e => e.Event));
+        var events = all.Where(e => e.Event == "message").Select(e => JsonSerializer.Deserialize<AnalyzePlaybookBoardResponse>(e.Data, JsonOptions)!).ToList();
         Assert.Equal([1, 2], events.Select(e => e.Depth));
         var line = Assert.Single(events[^1].Lines);
         Assert.Equal(["▲７六歩", "△３四歩"], line.Pv);
