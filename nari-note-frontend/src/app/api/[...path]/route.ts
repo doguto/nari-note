@@ -27,6 +27,8 @@ async function proxyRequest(
     method: request.method,
     headers,
     redirect: 'manual',
+    // 解析のストリームを止めたとき、バックエンドとエンジンの処理も止めさせる
+    signal: request.signal,
   };
 
   if (!['GET', 'HEAD'].includes(request.method)) {
