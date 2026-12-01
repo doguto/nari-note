@@ -5,12 +5,16 @@ on:
     types: [closed]
     branches:
       - main
+      - develop
 
 jobs:
   deploy:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
+      # develop は Workers Builds の Preview として配信し、本番には反映しない
       - name: Trigger Cloudflare Workers deploy hook
+        env:
+          HOOK_URL: ${{ github.base_ref == 'main' && secrets.CLOUDFLARE_DEPLOY_HOOK_URL || secrets.CLOUDFLARE_DEVELOP_DEPLOY_HOOK_URL }}
         run: |
-          curl --fail -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"
+          curl --fail -X POST "$HOOK_URL"

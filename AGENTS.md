@@ -204,7 +204,7 @@ EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果�
 ## ブランチ・コミット・PR
 
 - GitHub の Default Branch は `develop`。PR は基本的に `develop` をターゲットにする
-- `main` へのマージでフロントエンドが Cloudflare にデプロイされる（`.github/workflows/cloudflare-deploy.yml`）
+- `main` へのマージでフロントエンドが Cloudflare にデプロイされる（`.github/workflows/cloudflare-deploy.yml`）。`develop` へのマージでは本番に反映しない Preview としてデプロイされる
 - コミットメッセージ: `Prefix: {簡潔な変更内容（日本語で）}`
   - `Feat`: 新機能の追加
   - `Fix`: バグ修正

@@ -43,7 +43,7 @@ npm run dev                         # http://localhost:3000
 
 ## デプロイ
 
-`main` へのマージで Cloudflare の Deploy Hook が起動しビルド・デプロイされる。詳細は [infrastruture/docs/infra-design.md](../infrastruture/docs/infra-design.md) を参照。
+`main` へのマージで Cloudflare の Deploy Hook が起動しビルド・デプロイされる。`develop` へのマージでは同じ Worker の Preview としてビルドされ、本番には反映されない（バックエンドは本番に繋がる）。詳細は [infrastruture/docs/infra-design.md](../infrastruture/docs/infra-design.md) を参照。
 
 ## ドキュメント
 

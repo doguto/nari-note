@@ -62,6 +62,7 @@ sudo dnf -y upgrade 'postgresql17*' && sudo systemctl restart postgresql
 | 対象 | トリガー | 仕組み |
 | --- | --- | --- |
 | フロント | `main` への PR マージ | `.github/workflows/cloudflare-deploy.yml` が Cloudflare の Deploy Hook を叩き、Cloudflare 側でビルド・デプロイする |
+| フロント (develop) | `develop` への PR マージ | 同ワークフローが `develop` ブランチ用の Deploy Hook を叩き、Workers Builds の Preview としてビルドする。本番には反映せず Preview URL で配信し、バックエンドは本番に繋がる |
 | バックエンド | 手動 | 手元からリリース対象のコミットで `scripts/deploy.sh` を実行する |
 | 将棋エンジン | 手動 | 手元から `scripts/deploy-engine.sh` を実行する。Docker で zip をビルドし、`<app_name>-deploy` の `engine/` に置いて Lambda のコードを差し替える。初回は先にこのスクリプトで zip を置いてから `app/engine` を apply する |
 | インフラ | 手動 | 対象ユニットで `terragrunt plan` / `apply` |
