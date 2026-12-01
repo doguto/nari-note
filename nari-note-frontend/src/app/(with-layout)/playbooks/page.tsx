@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthGuard } from '@/features/global/organisms';
+import { AuthGuard, VerifiedEmailGuard } from '@/features/global/organisms';
 import { MyPlaybooksPage } from '@/features/playbook/pages';
 
 export const metadata: Metadata = {
@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 export default function PlaybooksPage() {
   return (
     <AuthGuard redirectPath="/playbooks">
-      <MyPlaybooksPage />
+      <VerifiedEmailGuard>
+        <MyPlaybooksPage />
+      </VerifiedEmailGuard>
     </AuthGuard>
   );
 }

@@ -61,7 +61,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpGet("my")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult<GetMyPlaybooksResponse>> GetMyPlaybooks()
     {
         var response = await this.getMyPlaybooksService.ExecuteAsync(UserId!.Value);
@@ -69,7 +69,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPost]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     [ValidateModelState]
     public async Task<ActionResult<CreatePlaybookResponse>> CreatePlaybook([FromBody] CreatePlaybookRequest request)
     {
@@ -78,7 +78,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpGet("{id}")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult<GetPlaybookResponse>> GetPlaybook(PlaybookId id)
     {
         var request = new GetPlaybookRequest { Id = id };
@@ -87,7 +87,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpDelete("{id}")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult> DeletePlaybook(PlaybookId id)
     {
         var request = new DeletePlaybookRequest { Id = id };
@@ -96,7 +96,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpGet("{id}/inspection")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult<InspectPlaybookBoardResponse>> InspectPlaybookBoard(PlaybookId id, [FromQuery] string sfen)
     {
         var request = new InspectPlaybookBoardRequest { Id = id, Sfen = sfen };
@@ -106,7 +106,7 @@ public class PlaybooksController : ApplicationController
 
     // エンジンが読み終えるまで数十秒流し続けるので、トランザクションを張らない
     [HttpPost("{id}/analysis")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     [ValidateModelState]
     [NoTransaction]
     public async Task<IActionResult> AnalyzePlaybookBoard(PlaybookId id, [FromBody] AnalyzePlaybookBoardRequest request)
@@ -117,7 +117,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPost("{id}")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     [ValidateModelState]
     public async Task<ActionResult<SavePlaybookResponse>> SavePlaybook(PlaybookId id, [FromBody] SavePlaybookRequest request)
     {
@@ -127,7 +127,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpDelete("{id}/transitions/{transitionId}")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult> DeletePlaybookTransition(PlaybookId id, PlaybookBoardTransitionId transitionId)
     {
         var request = new DeletePlaybookTransitionRequest { Id = id, TransitionId = transitionId };
@@ -136,7 +136,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPut("{id}/nodes")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     [ValidateModelState]
     public async Task<ActionResult<UpdatePlaybookNodeResponse>> UpdatePlaybookNode(PlaybookId id, [FromBody] UpdatePlaybookNodeRequest request)
     {
@@ -146,7 +146,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpDelete("{id}/nodes/{nodeId}")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult> DeletePlaybookNode(PlaybookId id, PlaybookNodeId nodeId)
     {
         var request = new DeletePlaybookNodeRequest { Id = id, NodeId = nodeId };
@@ -155,7 +155,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPost("{id}/nodes/{nodeId}/unlink")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult<UnlinkPlaybookNodeResponse>> UnlinkPlaybookNode(PlaybookId id, PlaybookNodeId nodeId)
     {
         var request = new UnlinkPlaybookNodeRequest { Id = id, NodeId = nodeId };
@@ -164,7 +164,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPost("{id}/nodes/merge")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     [ValidateModelState]
     public async Task<ActionResult<MergePlaybookNodesResponse>> MergePlaybookNodes(PlaybookId id, [FromBody] MergePlaybookNodesRequest request)
     {
@@ -174,7 +174,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPost("{id}/boards/{boardId}/split")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     public async Task<ActionResult<SplitPlaybookBoardResponse>> SplitPlaybookBoard(PlaybookId id, PlaybookBoardId boardId)
     {
         var request = new SplitPlaybookBoardRequest { Id = id, BoardId = boardId };
@@ -183,7 +183,7 @@ public class PlaybooksController : ApplicationController
     }
 
     [HttpPut("{id}/transitions/{transitionId}")]
-    [Auth(AuthLevel.Authenticated)]
+    [Auth(AuthLevel.VerifiedEmail)]
     [ValidateModelState]
     public async Task<ActionResult<UpdatePlaybookTransitionResponse>> UpdatePlaybookTransition(PlaybookId id, PlaybookBoardTransitionId transitionId, [FromBody] UpdatePlaybookTransitionRequest request)
     {

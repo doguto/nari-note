@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { AuthGuard } from '@/features/global/organisms';
+import { AuthGuard, VerifiedEmailGuard } from '@/features/global/organisms';
 import { PlaybookResearchPage } from '@/features/playbook/pages';
 
 export default function PlaybookResearchRoute() {
@@ -10,7 +10,9 @@ export default function PlaybookResearchRoute() {
 
   return (
     <AuthGuard redirectPath={`/playbooks/${playbookId}`}>
-      <PlaybookResearchPage playbookId={playbookId} />
+      <VerifiedEmailGuard>
+        <PlaybookResearchPage playbookId={playbookId} />
+      </VerifiedEmailGuard>
     </AuthGuard>
   );
 }

@@ -22,6 +22,7 @@ nari-note のバックエンド API を新規実装する手順。規約（`this
   - `[Auth(AuthLevel.Authenticated)]` → ログイン必須
   - `[Auth(AuthLevel.Optional)]` → 任意（`UserId` が null になりうる）
   - `[Auth(AuthLevel.Anonymous)]` → 誰でもアクセス可
+  - ログインが要る API は原則 `VerifiedEmail`。`Authenticated` はメール未認証でも使えないと困るもの（確認メール再送、退会等）に限る。基準は `nari-note-backend/Documents/authentication-strategy.md`
 - **リクエスト**: ボディ・パスパラメータ・クエリパラメータ
 - **レスポンス**: 返すデータ（無ければ空の Response）
 - **DB 変更の有無**: Entity / カラムの追加が必要か

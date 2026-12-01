@@ -391,6 +391,25 @@ public class PlaybooksControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task メール未認証のユーザーは定跡を作ることも解析することもできない()
+    {
+        var user = new UserBuilder().EmailUnverified().Build();
+        await SeedAsync(user);
+        var client = CreateClientAs(user);
+
+        var create = await client.PostAsJsonAsync("/api/playbooks", new { name = "角換わり" });
+        var analyze = await client.PostAsJsonAsync($"/api/playbooks/{Guid.NewGuid()}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMini, lineCount = 3 });
+
+        foreach (var response in new[] { create, analyze })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal(ErrorCode.EmailNotVerified, (await ReadAsync<ErrorResponse>(response)).Code);
+        }
+        Assert.Equal(0, await QueryAsync(db => db.Playbooks.CountAsync()));
+        Assert.Empty(Factory.ShogiEngineGateway.AnalyzedEngines);
+    }
+
+    [Fact]
     public async Task 未対応のエンジンでの解析は400を返す()
     {
         var (client, id) = await CreatePlaybookAsync();
