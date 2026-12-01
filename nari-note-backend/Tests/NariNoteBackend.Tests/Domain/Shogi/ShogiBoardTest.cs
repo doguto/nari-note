@@ -75,6 +75,21 @@ public class ShogiBoardTest
         Assert.Equal(["5g5f"], moves);
     }
 
+    [Theory]
+    [InlineData("8k/9/6NG1/9/9/9/9/9/K8 b P 1")]
+    [InlineData("k3r4/9/9/9/9/9/4S4/9/4K4 b - 1")]
+    [InlineData("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b P 1")]
+    public void 合法手かどうかの判定は合法手の一覧と一致する(string sfen)
+    {
+        var position = ShogiBoard.FromSfen(sfen);
+        var legal = position.LegalMoves().ToHashSet();
+        var candidates = Enumerable.Range(0, 81)
+            .SelectMany(from => Enumerable.Range(0, 81).SelectMany(to => new[] { new ShogiMove(from, to, null, false), new ShogiMove(from, to, null, true) }))
+            .Concat(Enum.GetValues<PieceKind>().SelectMany(kind => Enumerable.Range(0, 81).Select(to => new ShogiMove(null, to, kind, false))));
+
+        Assert.All(candidates, move => Assert.Equal(legal.Contains(move), position.IsLegal(move)));
+    }
+
     [Fact]
     public void 手番でない側に王手がかかっている局面は手番として正しくない()
     {

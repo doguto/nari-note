@@ -221,18 +221,20 @@ public class ShogiBoard
         return next;
     }
 
-    public List<ShogiMove> LegalMoves()
+    public List<ShogiMove> LegalMoves() => this.PseudoLegalMoves().Where(this.KeepsRules).ToList();
+
+    public bool IsLegal(ShogiMove move)
     {
-        var result = new List<ShogiMove>();
-        foreach (var move in this.PseudoLegalMoves())
-        {
-            var next = this.Apply(move);
-            if (next.IsInCheck(this.Turn)) continue;
-            // 打ち歩詰め
-            if (move.Drop == PieceKind.Pawn && next.IsInCheck(next.Turn) && !next.HasEscape()) continue;
-            result.Add(move);
-        }
-        return result;
+        var candidates = move.Drop is { } kind ? this.DropMoves(kind) : this.BoardMoves(move.From!.Value);
+        return candidates.Contains(move) && this.KeepsRules(move);
+    }
+
+    // 王手放置と打ち歩詰め
+    bool KeepsRules(ShogiMove move)
+    {
+        var next = this.Apply(move);
+        if (next.IsInCheck(this.Turn)) return false;
+        return move.Drop != PieceKind.Pawn || !next.IsInCheck(next.Turn) || next.HasEscape();
     }
 
     // 応手側の打ち歩詰めは王手の回避にならないので判定を省く
@@ -244,8 +246,6 @@ public class ShogiBoard
         }
         return false;
     }
-
-    public bool IsLegal(ShogiMove move) => this.LegalMoves().Contains(move);
 
     public bool IsInCheck(Side side)
     {
@@ -279,28 +279,37 @@ public class ShogiBoard
     {
         for (var sq = 0; sq < 81; sq++)
         {
-            if (this.board[sq] is not { } piece || piece.Side != this.Turn) continue;
-            foreach (var to in this.Destinations(sq, piece))
-            {
-                if (this.board[to] is { } target && (target.Side == this.Turn || target.Kind == PieceKind.King)) continue;
-                var canPromote = piece.CanPromote && (InZone(sq, this.Turn) || InZone(to, this.Turn));
-                if (canPromote) yield return new ShogiMove(sq, to, null, true);
-                if (!MustPromote(piece, to)) yield return new ShogiMove(sq, to, null, false);
-            }
+            foreach (var move in this.BoardMoves(sq)) yield return move;
         }
-
         for (var k = 0; k < 7; k++)
         {
-            if (this.hands[(int)this.Turn, k] == 0) continue;
-            var kind = (PieceKind)k;
-            for (var to = 0; to < 81; to++)
-            {
-                if (this.board[to] is not null) continue;
-                var piece = new Piece(kind, this.Turn, false);
-                if (MustPromote(piece, to)) continue;
-                if (kind == PieceKind.Pawn && this.HasPawnOnFile(to / 9, this.Turn)) continue;
-                yield return new ShogiMove(null, to, kind, false);
-            }
+            foreach (var move in this.DropMoves((PieceKind)k)) yield return move;
+        }
+    }
+
+    IEnumerable<ShogiMove> BoardMoves(int from)
+    {
+        if (this.board[from] is not { } piece || piece.Side != this.Turn) yield break;
+        foreach (var to in this.Destinations(from, piece))
+        {
+            if (this.board[to] is { } target && (target.Side == this.Turn || target.Kind == PieceKind.King)) continue;
+            var canPromote = piece.CanPromote && (InZone(from, this.Turn) || InZone(to, this.Turn));
+            if (canPromote) yield return new ShogiMove(from, to, null, true);
+            if (!MustPromote(piece, to)) yield return new ShogiMove(from, to, null, false);
+        }
+    }
+
+    IEnumerable<ShogiMove> DropMoves(PieceKind kind)
+    {
+        // 玉は持駒にならない
+        if (kind == PieceKind.King || this.hands[(int)this.Turn, (int)kind] == 0) yield break;
+        var piece = new Piece(kind, this.Turn, false);
+        for (var to = 0; to < 81; to++)
+        {
+            if (this.board[to] is not null) continue;
+            if (MustPromote(piece, to)) continue;
+            if (kind == PieceKind.Pawn && this.HasPawnOnFile(to / 9, this.Turn)) continue;
+            yield return new ShogiMove(null, to, kind, false);
         }
     }
 

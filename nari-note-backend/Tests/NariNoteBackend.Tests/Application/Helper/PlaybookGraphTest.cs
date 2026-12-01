@@ -177,6 +177,18 @@ public class PlaybookGraphTest
     }
 
     [Fact]
+    public void 既にある手順の先で指せない手があれば何も足さない()
+    {
+        this.builder.Line("7g7f", "3c3d");
+
+        Assert.Throws<ArgumentException>(() => this.Graph().AddLine(["7g7f", "3c3d", "2g2f", "2f2d"]));
+
+        var playbook = this.builder.Build();
+        Assert.Equal(3, playbook.Boards.Count);
+        Assert.Equal(2, playbook.Transitions.Count);
+    }
+
+    [Fact]
     public void 局面が無ければ例外になる()
     {
         Assert.Throws<KeyNotFoundException>(() => this.Graph().FindForceBoard(ShogiBoard.Normalize(PlaybookBuilder.Play(this.Root, "2g2f"))));

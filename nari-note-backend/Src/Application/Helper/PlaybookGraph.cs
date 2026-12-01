@@ -44,18 +44,28 @@ public class PlaybookGraph
     // 開始局面からの手順を足す。指せない手が含まれていれば何も足さない。分岐点・合流点になった局面はノードにする
     public void AddLine(IReadOnlyList<string> usis)
     {
-        var shogi = ShogiBoard.FromSfen(this.playbook.RootSfen);
-        var played = new List<(string Usi, string To)>();
-        foreach (var raw in usis)
+        var moves = usis.Select(ShogiMove.Parse).ToList();
+
+        // 既にある遷移は足したときに確かめてあるので、辿れるところまでは確かめ直さない
+        var known = this.Root;
+        var depth = 0;
+        while (depth < moves.Count && this.Outgoing(known).FirstOrDefault(t => t.Usi == moves[depth].ToUsi()) is { } next)
         {
-            var move = ShogiMove.Parse(raw);
-            if (!shogi.IsLegal(move)) throw new ArgumentException($"この局面では指せない手です: {raw}");
-            shogi = shogi.Apply(move);
-            played.Add((move.ToUsi(), shogi.ToSfen()));
+            known = next.ToBoard;
+            depth++;
+        }
+
+        var shogi = ShogiBoard.FromSfen(known.Sfen);
+        var played = new List<(string Usi, string To)>();
+        for (var i = depth; i < moves.Count; i++)
+        {
+            if (!shogi.IsLegal(moves[i])) throw new ArgumentException($"この局面では指せない手です: {usis[i]}");
+            shogi = shogi.Apply(moves[i]);
+            played.Add((moves[i].ToUsi(), shogi.ToSfen()));
         }
 
         var touched = new List<PlaybookBoard> { this.Root };
-        var from = this.Root;
+        var from = known;
         foreach (var (usi, toSfen) in played)
         {
             var existing = this.Outgoing(from).FirstOrDefault(t => t.Usi == usi);
