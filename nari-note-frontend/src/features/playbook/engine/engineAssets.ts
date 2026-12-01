@@ -1,7 +1,7 @@
 import type { AnalysisEngineId } from '../utils/analysisEngine';
 
 // nari-note-engine/scripts/build-wasm.sh が出力し、deploy-engine.sh が画像 CDN の engine/<版>/ に置いた版
-export const ENGINE_VERSION = '20261201-c046f30';
+export const ENGINE_VERSION = '20261201-a572de4';
 
 // 手元でビルドした成果物を試すときは NEXT_PUBLIC_ENGINE_BASE_URL で配信元を差し替える
 function engineBaseUrl(): string {
