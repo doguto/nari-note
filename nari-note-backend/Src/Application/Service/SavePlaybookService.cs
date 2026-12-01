@@ -37,6 +37,10 @@ public class SavePlaybookService
             if (fields.Name != null) node.Name = fields.Name.Trim();
             if (fields.Memo != null) node.Memo = fields.Memo;
         }
+        foreach (var join in request.Joins)
+        {
+            graph.Merge(graph.FindForceBoard(ShogiBoard.Normalize(join.TargetSfen)), graph.FindForceBoard(ShogiBoard.Normalize(join.Sfen)));
+        }
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();
         await this.playbookRepository.SaveAsync();

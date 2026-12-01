@@ -152,6 +152,21 @@ public class PlaybookGraphTest
     }
 
     [Fact]
+    public void ノードでない局面もノードに加えられる()
+    {
+        this.builder.Line("7g7f", "3c3d", "2g2f");
+        var target = this.builder.Name(PlaybookBuilder.Play(this.Root, "7g7f"), "角道を開けた形");
+        var board = this.BoardAt("7g7f", "3c3d", "2g2f");
+
+        this.Graph().Merge(target, board);
+
+        Assert.Same(target.Node, board.Node);
+        Assert.Equal(2, target.Node!.Boards.Count);
+        Assert.Equal("角道を開けた形", target.Node.Name);
+        Assert.Equal(2, this.builder.Build().Nodes.Count);
+    }
+
+    [Fact]
     public void 指せない手を含む手順は何も足さない()
     {
         Assert.Throws<ArgumentException>(() => this.Graph().AddLine(["7g7f", "7g7e"]));

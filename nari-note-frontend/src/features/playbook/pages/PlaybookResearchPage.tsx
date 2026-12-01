@@ -11,7 +11,6 @@ import {
   useDeletePlaybookTransition,
   useGetPlaybook,
   useInspectPlaybookBoard,
-  useMergePlaybookNodes,
   useSplitPlaybookBoard,
   useUpdatePlaybookNode,
   useUpdatePlaybookTransition,
@@ -51,7 +50,10 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const playbook = useGetPlaybook({ id: playbookId });
   const tree = useMemo(() => (playbook.data ? buildPlaybookTree(playbook.data) : null), [playbook.data]);
-  const graphTree = useMemo(() => (tree ? withDraft(tree, draft.all, draft.shapes) : null), [tree, draft.all, draft.shapes]);
+  const graphTree = useMemo(
+    () => (tree ? withDraft(tree, draft.all, draft.shapes, draft.joins) : null),
+    [tree, draft.all, draft.shapes, draft.joins],
+  );
 
   const sfen = useMemo(() => {
     if (!tree) return null;
@@ -80,6 +82,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           usis: [...pathTo(tree, l.anchorSfen).map((p) => p.usi), ...l.nodes.map((n) => n.usi)],
         })),
         nodes: [...draft.shapes].map(([shapeSfen, fields]) => ({ sfen: shapeSfen, ...fields })),
+        joins: draft.joins,
       });
     },
     // 保存した局面が定跡の取得し直しで現れるまで、下書きを残して盤を保つ
@@ -92,19 +95,19 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   });
   const updateNode = useUpdatePlaybookNode({ onError: onError('保存できませんでした。') });
   const updateTransition = useUpdatePlaybookTransition({ onError: onError('保存できませんでした。') });
-  const merge = useMergePlaybookNodes({ onError: onError('まとめられませんでした。') });
   const split = useSplitPlaybookBoard({ onError: onError('分けられませんでした。') });
   const deleteNode = useDeletePlaybookNode({ ...closeDialog, onError: onError('ノードを削除できませんでした。') });
   const deleteTransition = useDeletePlaybookTransition({ ...closeDialog, onError: onError('辺を削除できませんでした。') });
 
   // 保存済みの手を消すと、その先に付けた手元の手はつながる先を失うので一緒に消す
-  const { lines: draftLines, removeFrom: removeDraft } = draft;
+  const { lines: draftLines, removeFrom: removeDraft, dropJoinsOf, get: getDraft } = draft;
   useEffect(() => {
     if (!tree) return;
     for (const line of draftLines) {
       if (!contains(tree, line.anchorSfen)) removeDraft(line.nodes[0].sfen);
     }
-  }, [tree, draftLines, removeDraft]);
+    dropJoinsOf((s) => !contains(tree, s) && !getDraft(s));
+  }, [tree, draftLines, removeDraft, dropJoinsOf, getDraft]);
 
   useEffect(() => {
     if (draft.count === 0) return;
@@ -156,34 +159,35 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     };
   }, [tree, sfen, nodeId, path, draft, inspection.data]);
 
-  const draftShape = sfen ? draft.shapeOf(sfen) : undefined;
+  // 保存していないノードへの追加も含めた、表示中の局面のノード
+  const graphNodeId = sfen ? graphTree?.boards.get(sfen)?.nodeId : undefined;
+  const graphNode = graphNodeId !== undefined ? graphTree?.nodes.get(graphNodeId) : undefined;
   const shape = useMemo((): ResearchShape => {
     if (!isSaved) {
       return {
-        isNode: !!draftShape,
+        isNode: !!graphNode,
         isRoot: false,
-        name: draftShape?.name ?? '',
-        memo: draftShape?.memo ?? '',
+        name: graphNode?.name ?? '',
+        memo: graphNode?.memo ?? '',
         nameSuggestions: [],
         members: [],
         similar: [],
         isInspecting: false,
       };
     }
-    const node = nodeId !== undefined ? tree?.nodes.get(nodeId) : undefined;
     const info = inspection.data?.boardId === board?.id ? inspection.data : undefined;
     return {
-      isNode: !!node,
+      isNode: nodeId !== undefined,
       isRoot: sfen === tree?.rootSfen,
-      name: node?.name ?? '',
-      memo: node?.memo ?? '',
+      name: graphNode?.name ?? '',
+      memo: graphNode?.memo ?? '',
       nameSuggestions: info?.nameSuggestions ?? [],
       members: info?.members ?? [],
       similar: info?.similar ?? [],
       isInspecting: !info && inspection.isFetching,
       boardId: board?.id,
     };
-  }, [tree, sfen, board, nodeId, inspection.data, inspection.isFetching, isSaved, draftShape]);
+  }, [tree, sfen, board, nodeId, inspection.data, inspection.isFetching, isSaved, graphNode]);
 
   const selectedIndex = selected && selected.sfen === sfen ? selected.index : -1;
 
@@ -238,7 +242,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   }
 
   const isBusy =
-    save.isPending || updateNode.isPending || merge.isPending || split.isPending || deleteNode.isPending || deleteTransition.isPending;
+    save.isPending || updateNode.isPending || split.isPending || deleteNode.isPending || deleteTransition.isPending;
   // 保存していない局面の名前・メモは手元に置き、保存のときに送る
   const updateNodeHere = (fields: { name?: string; memo?: string }) => {
     if (isSaved) updateNode.mutate({ id: playbookId, sfen, ...fields });
@@ -266,7 +270,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         view={view}
         shape={shape}
         draft={{
-          count: draft.count,
+          moveCount: draft.moveCount,
+          joinCount: draft.joins.length,
           isSaving: save.isPending,
           onSave: () => save.mutate(),
           onDiscard: () => {
@@ -314,8 +319,11 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         }}
         onRename={(name) => updateNodeHere({ name })}
         onSaveMemo={(memo) => updateNodeHere({ memo })}
-        onMerge={(otherBoardId) => shape.boardId && merge.mutate({ id: playbookId, boardId: shape.boardId, otherBoardId })}
-        onMergeInto={(boardId) => shape.boardId && merge.mutate({ id: playbookId, boardId, otherBoardId: shape.boardId })}
+        onMerge={(otherBoardId) => {
+          const other = tree.boardsById.get(otherBoardId);
+          if (other) draft.join(other.sfen, sfen);
+        }}
+        onMergeInto={(targetSfen) => draft.join(sfen, targetSfen)}
         onSplit={(boardId) => split.mutate({ id: playbookId, boardId })}
       />
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>

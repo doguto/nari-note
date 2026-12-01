@@ -56,7 +56,7 @@ interface PlaybookResearchTemplateProps {
   tree: PlaybookTree;
   view: ResearchView;
   shape: ResearchShape;
-  draft: { count: number; isSaving: boolean; onSave: () => void; onDiscard: () => void };
+  draft: { moveCount: number; joinCount: number; isSaving: boolean; onSave: () => void; onDiscard: () => void };
   analysis: {
     isLoading: boolean;
     isAnalyzing: boolean;
@@ -86,8 +86,8 @@ interface PlaybookResearchTemplateProps {
   onRename: (name: string) => void;
   onSaveMemo: (memo: string) => void;
   onMerge: (boardId: string) => void;
-  // 表示中の局面のノードを、指定した局面のノードへ統合する
-  onMergeInto: (boardId: string) => void;
+  // 表示中の局面を、指定した局面のノードへ加える
+  onMergeInto: (targetSfen: string) => void;
   onSplit: (boardId: string) => void;
 }
 
@@ -157,12 +157,12 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const highlightedNodeIds = isSimilarVisible
     ? new Set(shape.similar.flatMap((s) => tree.boardsById.get(s.boardId)?.nodeId ?? []))
     : undefined;
+  const hasDraft = draft.moveCount + draft.joinCount > 0;
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
-  // 統合先を選んでいる間に別の局面へ移ったら、選ぶのをやめる
+  // 追加先を選んでいる間に別の局面へ移ったら、選ぶのをやめる
   const [picking, setPicking] = useState<{ sfen: string; nodeId?: number } | null>(null);
   const pick = picking?.sfen === view.sfen ? picking : null;
-  const canMerge = shape.isNode && !!shape.boardId && !view.isDraft;
   const pickedBoards = pick?.nodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === pick.nodeId);
   const pickedNode = pick?.nodeId === undefined ? undefined : tree.nodes.get(pick.nodeId);
   const pickedName =
@@ -180,7 +180,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       onCancel={() => setPicking(null)}
       onConfirm={() => {
         if (pickedBoards.length === 0) return;
-        onMergeInto(pickedBoards[0].id);
+        onMergeInto(pickedBoards[0].sfen);
         setPicking(null);
       }}
     />
@@ -193,7 +193,6 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       nameSuggestions={shape.nameSuggestions}
       isDraft={view.isDraft}
       canDelete={!shape.isRoot}
-      canMerge={canMerge}
       isBusy={isBusy}
       similarCount={shape.similar.length}
       onRename={onRename}
@@ -202,8 +201,16 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       onStartMerge={startMerge}
     />
   );
+  const currentNodeId = tree.boards.get(view.sfen)?.nodeId;
+  const nodeBoards = currentNodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === currentNodeId);
+  const nodeBoardIndex = nodeBoards.findIndex((b) => b.sfen === view.sfen);
   const boardCard = (
     <BoardCard
+      nodeBoards={{
+        index: nodeBoardIndex,
+        count: nodeBoards.length,
+        onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
+      }}
       sfen={view.sfen}
       legalMoves={view.legalMoves}
       lastMoveUsi={view.lastMoveUsi}
@@ -282,14 +289,15 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             レイアウト初期化
           </Button>
         )}
-        {draft.count > 0 && (
+        {hasDraft && (
           <>
             <span
               className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-brand-secondary-text px-3 text-xs text-brand-secondary-text"
               aria-live="polite"
             >
               未保存の変更
-              <b className="text-brand-text">{draft.count}手</b>
+              {draft.moveCount > 0 && <b className="text-brand-text">{draft.moveCount}手</b>}
+              {draft.joinCount > 0 && <b className="text-brand-text">ノード追加 {draft.joinCount}</b>}
             </span>
             <Button variant="outline" size="sm" disabled={draft.isSaving} onClick={draft.onDiscard}>
               <Undo2 aria-hidden="true" />
@@ -297,7 +305,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             </Button>
           </>
         )}
-        <Button size="sm" disabled={draft.count === 0 || draft.isSaving} onClick={draft.onSave}>
+        <Button size="sm" disabled={!hasDraft || draft.isSaving} onClick={draft.onSave}>
           <Save aria-hidden="true" />
           {draft.isSaving ? '保存中' : '保存'}
         </Button>

@@ -17,6 +17,8 @@ interface BoardCardProps {
   disabled: boolean;
   canBack: boolean;
   canForward: boolean;
+  // 表示中の局面が属するノードにまとめた局面。2 つ以上あるときだけ切り替えを出す
+  nodeBoards?: { index: number; count: number; onSwitch: (offset: number) => void };
   onMove: (usi: string) => void;
   onFirst: () => void;
   onBack: () => void;
@@ -32,6 +34,7 @@ export function BoardCard({
   disabled,
   canBack,
   canForward,
+  nodeBoards,
   onMove,
   onFirst,
   onBack,
@@ -67,6 +70,19 @@ export function BoardCard({
         <Button variant="outline" size="icon" aria-label="1手後" disabled={!canForward} onClick={onForward}>
           <ChevronRight aria-hidden="true" />
         </Button>
+        {nodeBoards && nodeBoards.count > 1 && (
+          <div className="ml-2 flex items-center gap-1 border-l border-brand-border pl-3">
+            <Button variant="outline" size="icon" aria-label="前の統合局面" disabled={disabled} onClick={() => nodeBoards.onSwitch(-1)}>
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <span className="min-w-16 text-center text-xs text-brand-secondary-text">
+              統合局面 <b className="text-brand-text">{nodeBoards.index + 1}</b>/{nodeBoards.count}
+            </span>
+            <Button variant="outline" size="icon" aria-label="次の統合局面" disabled={disabled} onClick={() => nodeBoards.onSwitch(1)}>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );

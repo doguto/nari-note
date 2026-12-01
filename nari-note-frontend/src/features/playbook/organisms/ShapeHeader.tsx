@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { GitMerge, Sparkles, Trash2 } from 'lucide-react';
+import { CopyPlus, MoreHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface ShapeHeaderProps {
   // 表示中の局面を見分けるキー。局面が変わったら入力欄を作り直す
@@ -12,7 +12,6 @@ interface ShapeHeaderProps {
   nameSuggestions: string[];
   isDraft: boolean;
   canDelete: boolean;
-  canMerge: boolean;
   isBusy: boolean;
   similarCount: number;
   onRename: (name: string) => void;
@@ -28,36 +27,38 @@ interface NameFieldProps {
   onRename: (name: string) => void;
 }
 
-// 名前を付けるとノードになるので、入力途中では反映せず確定したときだけ送る
+// 名前を付けるとノードになるので、入力途中では反映せず、Enter かフォーカスを外したときだけ送る
 function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) {
   const [value, setValue] = useState(name);
   const [isFocused, setIsFocused] = useState(false);
-  const isDirty = value.trim() !== name;
   const confirm = () => {
-    if (isDirty && !isBusy) onRename(value.trim());
+    if (value.trim() !== name && !isBusy) onRename(value.trim());
   };
 
   return (
-    <div className="relative flex gap-2">
+    <div className="relative min-w-0 flex-1">
+      <label htmlFor="position-name" className="sr-only">
+        局面名
+      </label>
       <input
         id="position-name"
         type="text"
         value={value}
-        placeholder="未設定"
+        placeholder="名前なし"
         maxLength={100}
-        className="h-10 min-w-0 flex-1 rounded-lg border border-brand-border bg-white px-3 text-base font-bold text-brand-text placeholder:font-normal placeholder:text-brand-secondary-text focus:border-2 focus:border-brand-primary-dark focus:px-[11px] focus:outline-none"
+        className="h-8 w-full rounded-md border border-transparent bg-transparent px-1.5 text-[15px] font-bold text-brand-text placeholder:font-normal placeholder:text-brand-secondary-text hover:border-brand-border focus:border-brand-primary-dark focus:outline-none"
         onChange={(e) => setValue(e.target.value)}
         onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
+        onBlur={() => {
+          setIsFocused(false);
+          confirm();
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Enter') confirm();
+          if (e.key === 'Enter') e.currentTarget.blur();
           else if (e.key === 'Escape') setValue(name);
         }}
       />
-      <Button className="h-10 flex-none px-4" disabled={!isDirty || isBusy} onClick={confirm}>
-        確定
-      </Button>
       {/* 候補は重ねて出し、盤の位置を動かさない */}
       {isFocused && nameSuggestions.length > 0 && (
         <div className="absolute inset-x-0 top-full z-10 mt-2 rounded-xl border border-brand-border bg-white p-3 shadow-lg">
@@ -86,14 +87,12 @@ function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) 
   );
 }
 
-// 局面によって並びを変えず、中身と札だけを変える
 export function ShapeHeader({
   sfen,
   name,
   nameSuggestions,
   isDraft,
   canDelete,
-  canMerge,
   isBusy,
   similarCount,
   onRename,
@@ -102,45 +101,40 @@ export function ShapeHeader({
   onStartMerge,
 }: ShapeHeaderProps) {
   return (
-    <section aria-label="この局面" className="flex flex-col gap-1.5 rounded-xl border border-brand-border bg-white px-3 pb-3 pt-2.5 shadow-sm">
-      <div className="flex h-7 items-center gap-2">
-        <label htmlFor="position-name" className="text-xs font-bold text-brand-secondary-text">
-          局面名
-        </label>
-        {similarCount > 0 && (
-          <button
-            type="button"
-            className="ml-auto flex h-[22px] items-center rounded-full border border-orange-200 bg-orange-50 px-2.5 text-[11px] font-bold text-orange-800 hover:border-orange-700"
-            onClick={onShowSimilar}
-          >
-            類似 {similarCount}
-          </button>
-        )}
-        <span
-          className={cn(
-            'flex h-[22px] items-center rounded-full px-2.5 text-[11px] text-brand-secondary-text',
-            similarCount === 0 && 'ml-auto',
-            isDraft ? 'border border-dashed border-brand-secondary-text bg-white' : 'bg-brand-bg-light',
-          )}
-        >
-          {isDraft ? '未保存' : '保存済み'}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="ノードに統合"
-          title="ノードに統合"
-          className="h-7 w-7"
-          disabled={!canMerge || isBusy}
-          onClick={onStartMerge}
-        >
-          <GitMerge className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label="削除" className="h-7 w-7" disabled={!canDelete || isBusy} onClick={onDelete}>
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      </div>
+    <section aria-label="この局面" className="flex items-center gap-1.5 rounded-xl border border-brand-border bg-white p-1.5 shadow-sm">
       <NameField key={`${sfen}-${name}`} name={name} nameSuggestions={nameSuggestions} isBusy={isBusy} onRename={onRename} />
+      {similarCount > 0 && (
+        <button
+          type="button"
+          className="flex h-[22px] flex-none items-center rounded-full border border-orange-200 bg-orange-50 px-2 text-[11px] font-bold text-orange-800 hover:border-orange-700"
+          onClick={onShowSimilar}
+        >
+          類似 {similarCount}
+        </button>
+      )}
+      {isDraft && (
+        <span className="flex h-[22px] flex-none items-center rounded-full border border-dashed border-brand-secondary-text px-2 text-[11px] text-brand-secondary-text">
+          未保存
+        </span>
+      )}
+      {/* 削除の確認ダイアログを開くので、メニュー側でフォーカスとポインターを奪わない */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="その他の操作" className="h-8 w-8 flex-none" disabled={isBusy}>
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={onStartMerge}>
+            <CopyPlus aria-hidden="true" />
+            ノードに追加
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!canDelete} className="text-red-700 focus:text-red-700" onSelect={onDelete}>
+            <Trash2 aria-hidden="true" />
+            削除
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </section>
   );
 }

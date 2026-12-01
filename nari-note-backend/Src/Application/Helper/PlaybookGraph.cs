@@ -148,6 +148,28 @@ public class PlaybookGraph
         this.repository.RemoveNode(node);
     }
 
+    // board の局面をノードごと target のノードに加える
+    public void Merge(PlaybookBoard target, PlaybookBoard board)
+    {
+        var keep = this.EnsureNode(target);
+        var drop = this.EnsureNode(board);
+        if (keep == drop) return;
+
+        var memo = string.Join("\n", new[] { keep.Memo, drop.Memo }.Where(m => m.Length > 0));
+        if (memo.Length > PlaybookNode.MemoMaxLength) throw new ArgumentException("まとめると研究メモが2000文字を超えます。先にメモを短くしてください");
+
+        foreach (var b in drop.Boards.ToList())
+        {
+            b.Node = keep;
+            keep.Boards.Add(b);
+        }
+        drop.Boards.Clear();
+        keep.Memo = memo;
+        if (keep.Name.Length == 0) keep.Name = drop.Name;
+        this.playbook.Nodes.Remove(drop);
+        this.repository.RemoveNode(drop);
+    }
+
     // まとめたノードから局面を外し、別のノードにする
     public void Split(PlaybookBoard board)
     {

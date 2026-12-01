@@ -446,6 +446,11 @@ export interface PlaybookConditionSuggestionDto {
   suggestions: string[];
 }
 
+export interface PlaybookJoinDto {
+  sfen: string;
+  targetSfen: string;
+}
+
 export interface PlaybookLineDto {
   usis: string[];
 }
@@ -498,6 +503,7 @@ export interface SavePlaybookRequest {
   id?: string;
   lines: PlaybookLineDto[];
   nodes: PlaybookLineNodeDto[];
+  joins: PlaybookJoinDto[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

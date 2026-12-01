@@ -15,6 +15,12 @@ export interface DraftShape {
   memo: string;
 }
 
+// sfen の局面を、targetSfen の局面が属するノードに加える
+export interface DraftJoin {
+  sfen: string;
+  targetSfen: string;
+}
+
 export interface DraftLine {
   // 手元の手順がつながる、保存済みの局面
   anchorSfen: string;
@@ -25,6 +31,8 @@ export interface DraftLine {
 export function useResearchDraft() {
   const [nodes, setNodes] = useState<Map<string, DraftNode>>(() => new Map());
   const [shapes, setShapes] = useState<Map<string, DraftShape>>(() => new Map());
+  // 保存のときにこの順で加えるので、加えた先のノードごと別のノードに加わることもある
+  const [joins, setJoins] = useState<DraftJoin[]>([]);
 
   const add = useCallback((node: DraftNode) => {
     setNodes((prev) => {
@@ -65,6 +73,18 @@ export function useResearchDraft() {
     });
   }, []);
 
+  const join = useCallback((sfen: string, targetSfen: string) => {
+    setJoins((prev) => [...prev, { sfen, targetSfen }]);
+  }, []);
+
+  // 加えた局面か加えた先の局面が無くなった追加は捨てる
+  const dropJoinsOf = useCallback((isGone: (sfen: string) => boolean) => {
+    setJoins((prev) => {
+      const next = prev.filter((j) => !isGone(j.sfen) && !isGone(j.targetSfen));
+      return next.length === prev.length ? prev : next;
+    });
+  }, []);
+
   // 局面とその先の手元の手をまとめて消す。消した局面の SFEN を返す
   const removeFrom = useCallback(
     (sfen: string): Set<string> => {
@@ -77,14 +97,16 @@ export function useResearchDraft() {
       }
       setNodes((prev) => new Map([...prev].filter(([key]) => !removed.has(key))));
       setShapes((prev) => new Map([...prev].filter(([key]) => !removed.has(key))));
+      dropJoinsOf((s) => removed.has(s));
       return removed;
     },
-    [nodes],
+    [nodes, dropJoinsOf],
   );
 
   const clear = useCallback(() => {
     setNodes(new Map());
     setShapes(new Map());
+    setJoins([]);
   }, []);
 
   // 保存では、手元の木の葉ごとに、保存済みの局面からの手順として送る
@@ -100,5 +122,22 @@ export function useResearchDraft() {
   const get = useCallback((sfen: string) => nodes.get(sfen), [nodes]);
   const shapeOf = useCallback((sfen: string) => shapes.get(sfen), [shapes]);
 
-  return { count: nodes.size, all, add, get, childrenOf, lineTo, removeFrom, clear, lines, shapes, shapeOf, setShape };
+  return {
+    count: nodes.size + joins.length,
+    moveCount: nodes.size,
+    all,
+    add,
+    get,
+    childrenOf,
+    lineTo,
+    removeFrom,
+    clear,
+    lines,
+    shapes,
+    shapeOf,
+    setShape,
+    joins,
+    join,
+    dropJoinsOf,
+  };
 }

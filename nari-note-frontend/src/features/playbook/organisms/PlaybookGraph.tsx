@@ -181,7 +181,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
               const isCurrent = node.id === current;
               const isDraft = isDraftNodeId(node.id);
               const isPicked = pick?.selectedNodeId === node.id;
-              const isUnpickable = isPicking && (isCurrent || isDraft);
+              const isUnpickable = isPicking && isCurrent;
               const onClick = () => (pick ? pick.onPick(node.id) : onSelect(node.sfen));
               if (node.isJunction) {
                 return (
