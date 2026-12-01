@@ -34,7 +34,7 @@ HS256 署名。`sub`（UserId）、`name`（ユーザー名）、`jti`、`securi
 | `Authenticated` | 401 | 通過 |
 | `VerifiedEmail` | 401 | メール未認証なら 403（`code: EMAIL_NOT_VERIFIED`）、認証済みなら通過 |
 
-Controller は `ApplicationController` の `UserId` / `UserName` / `IsEmailVerified` で認証済みユーザーを参照する。使い捨てのアカウントで負荷をかけられないよう、ログインが要る API は原則 `VerifiedEmail` にする。記事・講座の作成/更新/削除、画像アップロード、いいね、コメント、フォローなどの書き込み系と、マイ定跡（将棋エンジンの解析を含む）がこれにあたる。メール未認証でも使えるべきもの（自分の記事・下書きの取得、確認メール再送、パスワード変更、退会など）は `Authenticated` にしている。
+Controller は `ApplicationController` の `UserId` / `UserName` / `IsEmailVerified` で認証済みユーザーを参照する。使い捨てのアカウントで負荷をかけられないよう、ログインが要る API は原則 `VerifiedEmail` にする。記事・講座の作成/更新/削除、画像アップロード、いいね、コメント、フォローなどの書き込み系と、マイ定跡がこれにあたる。メール未認証でも使えるべきもの（自分の記事・下書きの取得、確認メール再送、パスワード変更、退会など）は `Authenticated` にしている。
 
 ### ミドルウェアでの検証
 

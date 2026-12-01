@@ -2,19 +2,6 @@
 // Do not edit manually
 
 
-export interface AnalyzePlaybookBoardRequest {
-  id: string;
-  sfen: string;
-  engine: string;
-  lineCount: number;
-}
-
-export interface AnalyzePlaybookBoardResponse {
-  isAvailable: boolean;
-  depth: number;
-  lines: EngineLineDto[];
-}
-
 export interface ArticleDto {
   id: string;
   title: string;
@@ -157,13 +144,6 @@ export interface DeletePlaybookRequest {
 export interface DeletePlaybookTransitionRequest {
   id?: string;
   transitionId?: number;
-}
-
-export interface EngineLineDto {
-  usi: string;
-  label: string;
-  score: number;
-  pv: string[];
 }
 
 export interface ErrorResponse {

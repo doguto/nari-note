@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Dto.Response;
 using NariNoteBackend.Application.Service;
-using NariNoteBackend.Controller.Result;
 using NariNoteBackend.Domain.ValueObject;
 using NariNoteBackend.Filter;
 
@@ -12,7 +11,6 @@ namespace NariNoteBackend.Controller;
 [Route("api/[controller]")]
 public class PlaybooksController : ApplicationController
 {
-    readonly AnalyzePlaybookBoardService analyzePlaybookBoardService;
     readonly CreatePlaybookService createPlaybookService;
     readonly DeletePlaybookService deletePlaybookService;
     readonly GetMyPlaybooksService getMyPlaybooksService;
@@ -28,7 +26,6 @@ public class PlaybooksController : ApplicationController
     readonly UpdatePlaybookTransitionService updatePlaybookTransitionService;
 
     public PlaybooksController(
-        AnalyzePlaybookBoardService analyzePlaybookBoardService,
         CreatePlaybookService createPlaybookService,
         DeletePlaybookService deletePlaybookService,
         GetMyPlaybooksService getMyPlaybooksService,
@@ -44,7 +41,6 @@ public class PlaybooksController : ApplicationController
         UpdatePlaybookTransitionService updatePlaybookTransitionService
     )
     {
-        this.analyzePlaybookBoardService = analyzePlaybookBoardService;
         this.createPlaybookService = createPlaybookService;
         this.deletePlaybookService = deletePlaybookService;
         this.getMyPlaybooksService = getMyPlaybooksService;
@@ -102,18 +98,6 @@ public class PlaybooksController : ApplicationController
         var request = new InspectPlaybookBoardRequest { Id = id, Sfen = sfen };
         var response = await this.inspectPlaybookBoardService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
-    }
-
-    // エンジンが読み終えるまで数十秒流し続けるので、トランザクションを張らない
-    [HttpPost("{id}/analysis")]
-    [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
-    [NoTransaction]
-    public async Task<IActionResult> AnalyzePlaybookBoard(PlaybookId id, [FromBody] AnalyzePlaybookBoardRequest request)
-    {
-        request.Id = id;
-        var events = await this.analyzePlaybookBoardService.ExecuteAsync(UserId!.Value, request);
-        return new ServerSentEventsResult<AnalyzePlaybookBoardResponse>(events);
     }
 
     [HttpPost("{id}")]

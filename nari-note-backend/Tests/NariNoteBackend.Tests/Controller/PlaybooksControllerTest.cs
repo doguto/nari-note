@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NariNoteBackend.Application.Dto.Response;
 using NariNoteBackend.Domain.Entity;
-using NariNoteBackend.Domain.Gateway;
 using NariNoteBackend.Domain.Shogi;
 using NariNoteBackend.Domain.ValueObject;
 using NariNoteBackend.Tests.Support.Builder;
@@ -330,94 +328,18 @@ public class PlaybooksControllerTest : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    async Task<List<(string Event, string Data)>> ReadEventsAsync(HttpResponseMessage response)
-    {
-        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
-        var body = await response.Content.ReadAsStringAsync();
-        return body.Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
-            .Select(block =>
-            {
-                var fields = block.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(f => f[0], f => f[1]);
-                return (fields.GetValueOrDefault("event", "message"), fields["data"]);
-            })
-            .ToList();
-    }
-
     [Fact]
-    public async Task 解析はエンジンの読み筋を深くなるたびにイベントで記譜にして返し最後に_done_イベントを返す()
-    {
-        var (client, id) = await CreatePlaybookAsync();
-        Factory.ShogiEngineGateway.Analyses.Add(new EngineAnalysis { Depth = 1, Lines = [new EngineLine { Usi = "2g2f", Score = 30, Pv = ["2g2f"] }] });
-        Factory.ShogiEngineGateway.Analyses.Add(new EngineAnalysis { Depth = 2, Lines = [new EngineLine { Usi = "7g7f", Score = 40, Pv = ["7g7f", "3c3d"] }] });
-
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMicro, lineCount = 5 });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var all = await ReadEventsAsync(response);
-        Assert.Equal(["message", "message", "done"], all.Select(e => e.Event));
-        var events = all.Where(e => e.Event == "message").Select(e => JsonSerializer.Deserialize<AnalyzePlaybookBoardResponse>(e.Data, JsonOptions)!).ToList();
-        Assert.Equal([1, 2], events.Select(e => e.Depth));
-        var line = Assert.Single(events[^1].Lines);
-        Assert.Equal(["▲７六歩", "△３四歩"], line.Pv);
-        Assert.Equal(40, line.Score);
-        Assert.Equal([AnalysisEngine.TsuyouraouMicro], Factory.ShogiEngineGateway.AnalyzedEngines);
-        Assert.Equal([5], Factory.ShogiEngineGateway.AnalyzedLineCounts);
-    }
-
-    [Fact]
-    public async Task 解析が途中で失敗したらそれまでの結果の後に_error_イベントを返す()
-    {
-        var (client, id) = await CreatePlaybookAsync();
-        Factory.ShogiEngineGateway.Analyses.Add(new EngineAnalysis { Depth = 1, Lines = [new EngineLine { Usi = "2g2f", Score = 30, Pv = ["2g2f"] }] });
-        Factory.ShogiEngineGateway.FailureAfterAnalyses = new HttpRequestException("engine crashed");
-
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMini, lineCount = 1 });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(["message", "error"], (await ReadEventsAsync(response)).Select(e => e.Event));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(11)]
-    public async Task 範囲外の候補数での解析は400を返す(int lineCount)
-    {
-        var (client, id) = await CreatePlaybookAsync();
-
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMini, lineCount });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(Factory.ShogiEngineGateway.AnalyzedEngines);
-    }
-
-    [Fact]
-    public async Task メール未認証のユーザーは定跡を作ることも解析することもできない()
+    public async Task メール未認証のユーザーは定跡を作れない()
     {
         var user = new UserBuilder().EmailUnverified().Build();
         await SeedAsync(user);
         var client = CreateClientAs(user);
 
-        var create = await client.PostAsJsonAsync("/api/playbooks", new { name = "角換わり" });
-        var analyze = await client.PostAsJsonAsync($"/api/playbooks/{Guid.NewGuid()}/analysis", new { sfen = ShogiBoard.Hirate, engine = AnalysisEngine.TsuyouraouMini, lineCount = 3 });
+        var response = await client.PostAsJsonAsync("/api/playbooks", new { name = "角換わり" });
 
-        foreach (var response in new[] { create, analyze })
-        {
-            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-            Assert.Equal(ErrorCode.EmailNotVerified, (await ReadAsync<ErrorResponse>(response)).Code);
-        }
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(ErrorCode.EmailNotVerified, (await ReadAsync<ErrorResponse>(response)).Code);
         Assert.Equal(0, await QueryAsync(db => db.Playbooks.CountAsync()));
-        Assert.Empty(Factory.ShogiEngineGateway.AnalyzedEngines);
-    }
-
-    [Fact]
-    public async Task 未対応のエンジンでの解析は400を返す()
-    {
-        var (client, id) = await CreatePlaybookAsync();
-
-        var response = await client.PostAsJsonAsync($"/api/playbooks/{id}/analysis", new { sfen = ShogiBoard.Hirate, engine = "unknown", lineCount = 3 });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(Factory.ShogiEngineGateway.AnalyzedEngines);
     }
 
     [Fact]
