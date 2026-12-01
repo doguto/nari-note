@@ -1,7 +1,9 @@
+using System.Net;
 using System.Runtime.CompilerServices;
 using NariNoteBackend.Application.Dto;
 using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Dto.Response;
+using NariNoteBackend.Application.Exception;
 using NariNoteBackend.Application.Helper;
 using NariNoteBackend.Domain.Gateway;
 using NariNoteBackend.Domain.Repository;
@@ -42,8 +44,10 @@ public class AnalyzePlaybookBoardService
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-        await foreach (var analysis in this.shogiEngineGateway.AnalyzeAsync(sfen, request.Engine, request.LineCount, cancellationToken))
+        await using var analyses = this.shogiEngineGateway.AnalyzeAsync(sfen, request.Engine, request.LineCount, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        while (await MoveNextAsync(analyses))
         {
+            var analysis = analyses.Current;
             yield return new AnalyzePlaybookBoardResponse
             {
                 IsAvailable = true,
@@ -60,6 +64,19 @@ public class AnalyzePlaybookBoardService
                     };
                 }).ToList(),
             };
+        }
+    }
+
+    // エンジンの同時実行数の上限は混雑なので、障害の 500 ではなく 429 で返す
+    static async Task<bool> MoveNextAsync(IAsyncEnumerator<EngineAnalysis> analyses)
+    {
+        try
+        {
+            return await analyses.MoveNextAsync();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            throw new TooManyRequestsException("解析が混み合っています。しばらくしてから再度お試しください。");
         }
     }
 

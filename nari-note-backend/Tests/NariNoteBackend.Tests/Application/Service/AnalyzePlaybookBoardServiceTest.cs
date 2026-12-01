@@ -1,3 +1,4 @@
+using System.Net;
 using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Exception;
 using NariNoteBackend.Application.Service;
@@ -100,6 +101,40 @@ public class AnalyzePlaybookBoardServiceTest
 
         Assert.Equal("△３四歩", Assert.Single(Assert.Single(responses).Lines).Label);
     }
+
+    [Fact]
+    public async Task エンジンの同時実行数の上限で断られたらTooManyRequestsExceptionになる()
+    {
+        var sfen = this.builder.Root.Sfen;
+        this.shogiEngineGateway.AnalyzeAsync(sfen, AnalysisEngine.TsuyouraouMini, 3, Arg.Any<CancellationToken>())
+            .Returns(Throwing(new HttpRequestException("Rate exceeded", null, HttpStatusCode.TooManyRequests)));
+
+        var responses = await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 3 });
+
+        await Assert.ThrowsAsync<TooManyRequestsException>(() => responses.ToListAsync());
+    }
+
+    [Fact]
+    public async Task エンジンのその他の失敗はHttpRequestExceptionのまま()
+    {
+        var sfen = this.builder.Root.Sfen;
+        this.shogiEngineGateway.AnalyzeAsync(sfen, AnalysisEngine.TsuyouraouMini, 3, Arg.Any<CancellationToken>())
+            .Returns(Throwing(new HttpRequestException("engine crashed")));
+
+        var responses = await this.service.ExecuteAsync(this.owner.Id, new AnalyzePlaybookBoardRequest { Id = this.playbook.Id, Sfen = sfen, Engine = AnalysisEngine.TsuyouraouMini, LineCount = 3 });
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => responses.ToListAsync());
+    }
+
+#pragma warning disable CS1998
+    static async IAsyncEnumerable<EngineAnalysis> Throwing(System.Exception ex)
+    {
+        throw ex;
+#pragma warning disable CS0162
+        yield break;
+#pragma warning restore CS0162
+    }
+#pragma warning restore CS1998
 
     [Fact]
     public async Task 形式の正しくない局面はArgumentExceptionになる()
