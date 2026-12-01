@@ -14,9 +14,9 @@ import {
 } from 'dockview-react';
 import { cn } from '@/lib/utils';
 
-export type ResearchPanelId = 'graph' | 'board' | 'moves' | 'ai' | 'similar' | 'memo';
+export type ResearchPanelId = 'graph' | 'board' | 'moves' | 'ai' | 'similar' | 'memo' | 'kifu';
 
-export const RESEARCH_PANEL_IDS: readonly ResearchPanelId[] = ['graph', 'board', 'moves', 'ai', 'similar', 'memo'];
+export const RESEARCH_PANEL_IDS: readonly ResearchPanelId[] = ['graph', 'board', 'moves', 'ai', 'similar', 'memo', 'kifu'];
 
 export interface ResearchDockHandle {
   show: (id: ResearchPanelId) => void;
@@ -51,6 +51,7 @@ const components = { panel: PanelContent };
 function buildDefaultLayout(api: DockviewApi) {
   api.addPanel({ id: 'board', component: 'panel' });
   api.addPanel({ id: 'graph', component: 'panel', position: { referencePanel: 'board', direction: 'left' }, initialWidth: 400 });
+  api.addPanel({ id: 'kifu', component: 'panel', position: { referencePanel: 'graph' }, inactive: true });
   api.addPanel({ id: 'moves', component: 'panel', position: { referencePanel: 'board', direction: 'right' }, initialWidth: 440 });
   api.addPanel({ id: 'ai', component: 'panel', position: { referencePanel: 'moves' }, inactive: true });
   api.addPanel({ id: 'similar', component: 'panel', position: { referencePanel: 'moves' }, inactive: true });

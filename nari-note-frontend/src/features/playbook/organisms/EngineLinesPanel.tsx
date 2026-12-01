@@ -38,6 +38,8 @@ interface EngineLinesPanelProps {
   duration: AnalysisDuration;
   onDurationChange: (duration: AnalysisDuration) => void;
   registeredUsis: string[];
+  // 棋譜の全体解析にエンジンを譲っている
+  isPaused?: boolean;
   disabled?: boolean;
   onPlay: (usi: string) => void;
 }
@@ -153,6 +155,7 @@ function SettingMenu({ ariaLabel, triggerLabel, icon, value, options, className,
 function EngineLines({
   isLoading,
   isAvailable,
+  isPaused,
   hasError,
   lines,
   registeredUsis,
@@ -162,6 +165,7 @@ function EngineLines({
   EngineLinesPanelProps,
   'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange' | 'duration' | 'onDurationChange' | 'isAnalyzing' | 'depth'
 >) {
+  if (isPaused) return <p className="text-sm text-brand-secondary-text">棋譜の全体解析中は止まります。</p>;
   if (hasError && lines.length === 0) return <p className="text-sm text-red-600">解析に失敗しました。時間をおいて開き直してください。</p>;
   if (isLoading) return <p className="text-sm text-brand-secondary-text">解析中...</p>;
   if (!isAvailable) return <p className="text-sm text-brand-secondary-text">この環境ではAIを使えません。</p>;

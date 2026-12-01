@@ -1,8 +1,8 @@
 'use client';
 
-import { type ReactNode, useRef, useState } from 'react';
+import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, LayoutGrid, Network, Save, Undo2, Zap } from 'lucide-react';
+import { ChevronRight, LayoutGrid, Network, Save, ScrollText, Undo2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,6 +18,7 @@ import {
   BoardCard,
   PlaybookGraph,
   EngineLinesPanel,
+  KifuPanel,
   MergePickBar,
   NextMovesPanel,
   ResearchDock,
@@ -35,6 +36,7 @@ export interface ResearchView {
   ply: number;
   moves: ResearchMove[];
   isDraft: boolean;
+  canForward: boolean;
 }
 
 // 表示中の局面が属する形。辺の途中の局面ではノードが無い
@@ -65,6 +67,7 @@ interface PlaybookResearchTemplateProps {
     hasError: boolean;
     depth: number;
     lines: EngineLine[];
+    isPaused: boolean;
     engine: AnalysisEngineId;
     onEngineChange: (engine: AnalysisEngineId) => void;
     lineCount: AnalysisLineCount;
@@ -92,9 +95,10 @@ interface PlaybookResearchTemplateProps {
   // 表示中の局面を、指定した局面のノードへ加える
   onMergeInto: (targetSfen: string) => void;
   onSplit: (boardId: string) => void;
+  kifu: ComponentProps<typeof KifuPanel>;
 }
 
-type ResearchTab = 'moves' | 'graph' | 'ai' | 'similar' | 'memo';
+type ResearchTab = 'moves' | 'graph' | 'ai' | 'similar' | 'memo' | 'kifu';
 
 const cardClass = 'flex min-h-0 flex-col gap-2 rounded-xl border border-brand-border bg-white p-2.5 shadow-sm';
 const tabListClass = 'grid h-auto w-full rounded-lg bg-brand-bg-gradient-to p-1';
@@ -151,6 +155,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onMerge,
     onMergeInto,
     onSplit,
+    kifu,
   } = props;
   const isWide = useMediaQuery('(min-width: 1024px)');
   const [tab, setTab] = useState<ResearchTab>('moves');
@@ -221,7 +226,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       fit={isWide}
       disabled={isBusy}
       canBack={view.ply > 0}
-      canForward={view.moves.length > 0}
+      canForward={view.canForward}
       onMove={onMove}
       onFirst={onFirst}
       onBack={onBack}
@@ -247,6 +252,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       isAnalyzing={analysis.isAnalyzing}
       isAvailable={analysis.isAvailable}
       hasError={analysis.hasError}
+      isPaused={analysis.isPaused}
       depth={analysis.depth}
       lines={analysis.lines}
       engine={analysis.engine}
@@ -263,6 +269,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const memo = (
     <ResearchMemoPanel key={`${view.sfen}-${shape.memo}`} plain={isWide} memo={shape.memo} isBusy={isBusy} onSave={onSaveMemo} />
   );
+  const kifuPanel = <KifuPanel {...kifu} />;
   const hasRelated = shape.similar.length > 0 || shape.members.length > 1;
   const similarEmptyText = !shape.isNode ? '手順の途中（局面名を付けると表示）' : shape.isInspecting ? '読み込み中...' : '類似局面なし';
   const similar = hasRelated ? (
@@ -326,7 +333,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         {shapeHeader}
         {boardCard}
         <Tabs value={tab} onValueChange={(v) => setTab(v as ResearchTab)} className="flex flex-col gap-2">
-          <TabsList className={`${tabListClass} grid-cols-5`}>
+          <TabsList className={`${tabListClass} grid-cols-6`}>
             <TabsTrigger value="moves" className={`${tabTriggerClass} h-12 text-[11px]`}>
               {movesTabLabel}
             </TabsTrigger>
@@ -343,6 +350,10 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             </TabsTrigger>
             <TabsTrigger value="memo" className={`${tabTriggerClass} h-12 text-[11px]`}>
               メモ
+            </TabsTrigger>
+            <TabsTrigger value="kifu" className={`${tabTriggerClass} h-12 flex-col gap-0.5 text-[11px] [&_svg]:size-4`}>
+              <ScrollText className="h-4 w-4" aria-hidden="true" />
+              棋譜
             </TabsTrigger>
           </TabsList>
           <TabsContent value="moves" className="mt-0">
@@ -371,6 +382,9 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           <TabsContent value="memo" className="mt-0">
             {memo}
           </TabsContent>
+          <TabsContent value="kifu" className="mt-0">
+            <Card className="max-h-[70dvh]">{kifuPanel}</Card>
+          </TabsContent>
         </Tabs>
       </div>
     );
@@ -390,6 +404,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           ai: 'AI候補手',
           similar: similarTabLabel,
           memo: '研究メモ',
+          kifu: '棋譜',
         }}
         panels={{
           graph: (
@@ -417,6 +432,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           ai: engine,
           similar,
           memo,
+          kifu: kifuPanel,
         }}
         onVisibilityChange={setVisiblePanels}
       />

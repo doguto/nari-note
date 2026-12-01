@@ -12,6 +12,11 @@ const KANJI_TO_NUM: Record<string, number> = {
   '六': 6, '七': 7, '八': 8, '九': 9,
 };
 
+// 略記の駒名を、盤で使う駒名にそろえる
+const PIECE_ALIASES: Record<string, PieceType> = {
+  '竜': '龍', '全': '成銀', '圭': '成桂', '杏': '成香',
+};
+
 const TERMINAL_KEYWORDS = ['投了', '千日手', '中断', '持将棋', '時間切れ', '入玉'];
 
 // Groups:
@@ -25,7 +30,7 @@ const TERMINAL_KEYWORDS = ['投了', '千日手', '中断', '持将棋', '時間
 //   8: fromCol
 //   9: fromRow
 const MOVE_RE =
-  /^\s*(\d+)\s+(?:(同[　\s]?)|([１-９])([一二三四五六七八九]))(成[銀桂香]|[玉王飛角金銀桂香歩龍馬と])(成)?(打)?(?:\((\d)(\d)\))?/u;
+  /^\s*(\d+)\s+(?:(同[　\s]?)|([１-９])([一二三四五六七八九]))(成[銀桂香]|[玉王飛角金銀桂香歩龍竜馬と全圭杏])(成)?(打)?(?:\((\d)(\d)\))?/u;
 
 export function parseKif(kifText: string): KifGame {
   const lines = kifText.split('\n');
@@ -38,6 +43,8 @@ export function parseKif(kifText: string): KifGame {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('*')) continue;
+    // 変化の手順は本譜と同じ手数で続くので、混ざらないよう本譜だけを読む
+    if (trimmed.startsWith('変化：')) break;
 
     if (game.moves.length === 0 && !game.initialPosition) {
       if (bodLines === null && trimmed.startsWith('後手の持駒：')) {
@@ -82,7 +89,7 @@ export function parseKif(kifText: string): KifGame {
     const isSameSquare = !!m[2];
     const toCol = isSameSquare ? lastToCol : FULL_WIDTH_TO_NUM[m[3]] ?? 1;
     const toRow = isSameSquare ? lastToRow : KANJI_TO_NUM[m[4]] ?? 1;
-    const piece = m[5] as PieceType;
+    const piece = PIECE_ALIASES[m[5]] ?? (m[5] as PieceType);
     const isPromote = !!m[6];
     const isDrop = !!m[7];
     const fromCol = m[8] ? parseInt(m[8], 10) : undefined;

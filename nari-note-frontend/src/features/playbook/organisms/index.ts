@@ -11,4 +11,6 @@ export { DiffMiniBoard, DiffLegend } from './DiffMiniBoard';
 export { ResearchMemoPanel } from './ResearchMemoPanel';
 export { PlaybookGraph } from './PlaybookGraph';
 export { MergePickBar } from './MergePickBar';
+export { EvalGraph } from './EvalGraph';
+export { KifuPanel, type KifuMoveState } from './KifuPanel';
 export { ResearchDock, RESEARCH_PANEL_IDS, type ResearchDockHandle, type ResearchPanelId } from './ResearchDock';

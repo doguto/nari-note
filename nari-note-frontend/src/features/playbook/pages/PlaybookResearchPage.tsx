@@ -16,11 +16,13 @@ import {
   useUpdatePlaybookTransition,
 } from '@/lib/api';
 import { useAnalysisDuration, useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
+import { useKifuAnalysis } from '../hooks/useKifuAnalysis';
 import { usePlaybookAnalysis } from '../hooks/usePlaybookAnalysis';
 import { useResearchDraft } from '../hooks/useResearchDraft';
-import type { ResearchMove } from '../organisms';
+import type { KifuMoveState, ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
 import { withDraft } from '../utils/draftTree';
+import { type Kifu, decodeKifuFile, readKifu } from '../utils/kifu';
 import { buildPlaybookTree, contains, edgeThrough, pathTo } from '../utils/playbookTree';
 import { destinationOf, legalMoves, moveLabel, play as playOn } from '../utils/shogiRules';
 
@@ -48,6 +50,11 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const [engine, setEngine] = useAnalysisEngine();
   const [lineCount, setLineCount] = useAnalysisLineCount();
   const [duration, setDuration] = useAnalysisDuration();
+  // 取り込んだ棋譜は保存せず、研究盤を閉じると消える
+  const [kifu, setKifu] = useState<Kifu | null>(null);
+  const [kifuPly, setKifuPly] = useState(0);
+  const kifuPositions = useMemo(() => (kifu ? [kifu.startSfen, ...kifu.moves.map((m) => m.sfen)] : []), [kifu]);
+  const kifuAnalysis = useKifuAnalysis(kifu, engine);
 
   const playbook = useGetPlaybook({ id: playbookId });
   const tree = useMemo(() => (playbook.data ? buildPlaybookTree(playbook.data) : null), [playbook.data]);
@@ -58,13 +65,20 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const sfen = useMemo(() => {
     if (!tree) return null;
-    if (current && (contains(tree, current) || draft.get(current))) return current;
+    if (current && (contains(tree, current) || draft.get(current) || kifuPositions.includes(current))) return current;
     return tree.rootSfen;
-  }, [tree, current, draft]);
+  }, [tree, current, draft, kifuPositions]);
 
   const isSaved = !!tree && !!sfen && contains(tree, sfen);
   const inspection = useInspectPlaybookBoard({ id: playbookId, sfen: sfen ?? '' }, { enabled: isSaved, staleTime: 30_000 });
-  const analysis = usePlaybookAnalysis(sfen, engine, lineCount, duration);
+  const analysis = usePlaybookAnalysis(kifuAnalysis.isRunning ? null : sfen, engine, lineCount, duration);
+
+  const isFollowingKifu = !!sfen && kifuPositions[kifuPly] === sfen;
+  const kifuRootIndex = tree ? kifuPositions.indexOf(tree.rootSfen) : -1;
+  const isKifuOnly = !!tree && !!sfen && !contains(tree, sfen) && !draft.get(sfen) && kifuPositions.includes(sfen);
+  const sfenKifuPly = isFollowingKifu ? kifuPly : sfen ? kifuPositions.indexOf(sfen) : -1;
+  // 保存していない手は保存済みの局面からつながっていないと保存できないので、定跡の開始局面より後の棋譜の局面からだけ指せる
+  const canBranch = !isKifuOnly || (kifuRootIndex >= 0 && sfenKifuPly >= kifuRootIndex);
 
   const navigate = (next: string) => {
     setErrorMessage(undefined);
@@ -119,11 +133,14 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const path = useMemo(() => {
     if (!tree || !sfen) return [];
+    if (kifu && isFollowingKifu) {
+      return kifu.moves.slice(0, kifuPly).map((m, i) => ({ sfen: kifuPositions[i], usi: m.usi, label: m.label }));
+    }
     if (contains(tree, sfen)) return pathTo(tree, sfen);
     const line = draft.lineTo(sfen);
     if (!line) return [];
     return [...pathTo(tree, line.anchorSfen), ...line.nodes.map((n) => ({ sfen: n.parentSfen, usi: n.usi, label: n.label }))];
-  }, [tree, sfen, draft]);
+  }, [tree, sfen, draft, kifu, isFollowingKifu, kifuPly, kifuPositions]);
 
   const board = sfen ? tree?.boards.get(sfen) : undefined;
   const nodeId = board?.nodeId;
@@ -152,13 +169,14 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       .map((n) => ({ usi: n.usi, label: n.label, isDraft: true, condition: '', conditionSuggestions: [] }));
     return {
       sfen,
-      legalMoves: legalMoves(sfen),
+      legalMoves: canBranch ? legalMoves(sfen) : [],
       lastMoveUsi: last?.usi,
       ply: path.length,
       moves: [...saved, ...drafts],
       isDraft: !contains(tree, sfen),
+      canForward: saved.length + drafts.length > 0 || (isFollowingKifu && kifuPly < kifuPositions.length - 1),
     };
-  }, [tree, sfen, nodeId, path, draft, inspection.data]);
+  }, [tree, sfen, nodeId, path, draft, inspection.data, canBranch, isFollowingKifu, kifuPly, kifuPositions]);
 
   // 保存していないノードへの追加も含めた、表示中の局面のノード
   const graphNodeId = sfen ? graphTree?.boards.get(sfen)?.nodeId : undefined;
@@ -192,9 +210,33 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const selectedIndex = selected && selected.sfen === sfen ? selected.index : -1;
 
+  const selectKifuPly = (ply: number) => {
+    setKifuPly(ply);
+    navigate(kifuPositions[ply]);
+  };
+
+  // 定跡の開始局面から棋譜の手を順にたどり、ツリーに無い局面を保存していない手として加える
+  const addKifuLine = (toPly: number) => {
+    if (!tree || !kifu || kifuRootIndex < 0) return;
+    for (let ply = kifuRootIndex + 1; ply <= toPly; ply++) {
+      const move = kifu.moves[ply - 1];
+      if (!contains(tree, move.sfen)) {
+        draft.add({ sfen: move.sfen, parentSfen: kifuPositions[ply - 1], usi: move.usi, label: move.label });
+      }
+    }
+  };
+
   const play = (usi: string) => {
     if (!tree || !sfen || !view) return;
     setErrorMessage(undefined);
+    if (isFollowingKifu && kifu?.moves[kifuPly]?.usi === usi) {
+      selectKifuPly(kifuPly + 1);
+      return;
+    }
+    if (isKifuOnly) {
+      if (!canBranch) return;
+      addKifuLine(sfenKifuPly);
+    }
     const child = playOn(sfen, usi);
     if (!contains(tree, child)) {
       const previousTo = view.lastMoveUsi ? destinationOf(view.lastMoveUsi) : undefined;
@@ -203,14 +245,25 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     navigate(child);
   };
 
-  const goFirst = () => tree && navigate(tree.rootSfen);
+  const goFirst = () => {
+    if (isFollowingKifu) selectKifuPly(0);
+    else if (tree) navigate(tree.rootSfen);
+  };
   const goBack = () => {
+    if (isFollowingKifu) {
+      if (kifuPly > 0) selectKifuPly(kifuPly - 1);
+      return;
+    }
     const previous = path[path.length - 1];
     if (previous) navigate(previous.sfen);
   };
   // ノードでない局面では保存済みの手を一覧に出さないので、次の遷移で進む
   const goForward = () => {
     if (!tree || !sfen) return;
+    if (isFollowingKifu && selectedIndex < 0 && kifuPly < kifuPositions.length - 1) {
+      selectKifuPly(kifuPly + 1);
+      return;
+    }
     const move = view?.moves[selectedIndex] ?? tree.children.get(sfen)?.[0] ?? view?.moves[0];
     if (move) play(move.usi);
   };
@@ -256,6 +309,25 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     if (draft.removeFrom(target).has(sfen)) navigate(node.parentSfen);
     return true;
   };
+  const loadKifu = (text: string) => {
+    const result = readKifu(text);
+    if ('error' in result) return result.error;
+    setKifu(result.kifu);
+    setKifuPly(0);
+    navigate(result.kifu.startSfen);
+    return undefined;
+  };
+  const moveStates = (kifu?.moves ?? []).map((m): KifuMoveState | undefined =>
+    contains(tree, m.sfen) ? 'saved' : draft.get(m.sfen) ? 'draft' : undefined,
+  );
+  const deviationIndex = kifuRootIndex < 0 ? -1 : kifuPositions.findIndex((p, ply) => ply > kifuRootIndex && !contains(tree, p));
+  const deviationPly = deviationIndex > 0 ? deviationIndex : undefined;
+  const kifuAddBlockedReason =
+    kifuRootIndex < 0
+      ? '棋譜が定跡の開始局面を通らないため、定跡に追加できません。'
+      : isFollowingKifu && kifuPly < kifuRootIndex
+        ? '定跡の開始局面より前の局面です。'
+        : undefined;
   const confirmDeleteTransition = (transitionId: number, title = 'この辺を削除しますか？') =>
     setPendingDelete({
       title,
@@ -277,11 +349,12 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           onSave: () => save.mutate(),
           onDiscard: () => {
             draft.clear();
-            if (!contains(tree, sfen)) navigate(tree.rootSfen);
+            if (!contains(tree, sfen) && !kifuPositions.includes(sfen)) navigate(tree.rootSfen);
           },
         }}
         analysis={{
           ...analysis,
+          isPaused: kifuAnalysis.isRunning,
           engine,
           onEngineChange: setEngine,
           lineCount,
@@ -328,6 +401,32 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         }}
         onMergeInto={(targetSfen) => draft.join(sfen, targetSfen)}
         onSplit={(boardId) => split.mutate({ id: playbookId, boardId })}
+        kifu={{
+          kifu,
+          currentPly: isFollowingKifu ? kifuPly : null,
+          moveStates,
+          deviationPly,
+          addBlockedReason: kifu ? kifuAddBlockedReason : undefined,
+          analysis: {
+            isAvailable: analysis.isAvailable,
+            scores: kifuAnalysis.scores,
+            qualities: kifuAnalysis.qualities,
+            isRunning: kifuAnalysis.isRunning,
+            hasError: kifuAnalysis.hasError,
+            onStart: kifuAnalysis.start,
+            onStop: kifuAnalysis.stop,
+          },
+          disabled: isBusy,
+          onLoad: loadKifu,
+          onLoadFile: async (file) => loadKifu(decodeKifuFile(await file.arrayBuffer())),
+          onSelectPly: selectKifuPly,
+          onAddToTree: () => addKifuLine(kifuPly),
+          onClose: () => {
+            setKifu(null);
+            setKifuPly(0);
+            if (isKifuOnly) navigate(tree.rootSfen);
+          },
+        }}
       />
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <DialogContent>
