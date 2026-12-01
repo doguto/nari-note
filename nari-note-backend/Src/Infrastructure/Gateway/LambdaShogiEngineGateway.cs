@@ -73,7 +73,7 @@ public class LambdaShogiEngineGateway : IShogiEngineGateway
     )
     {
         var decoder = Encoding.UTF8.GetDecoder();
-        var buffer = new StringBuilder();
+        var pending = new StringBuilder();
         await foreach (var e in events.WithCancellation(cancellationToken))
         {
             if (e is InvokeWithResponseStreamCompleteEvent complete && !string.IsNullOrEmpty(complete.ErrorCode))
@@ -82,20 +82,29 @@ public class LambdaShogiEngineGateway : IShogiEngineGateway
             }
             if (e is not InvokeResponseStreamUpdate update) continue;
 
-            var bytes = update.Payload.ToArray();
-            var chars = new char[decoder.GetCharCount(bytes, 0, bytes.Length)];
-            decoder.GetChars(bytes, 0, bytes.Length, chars, 0);
-            buffer.Append(chars);
-
-            var text = buffer.ToString();
-            var end = text.LastIndexOf('\n');
-            if (end < 0) continue;
-            buffer.Clear().Append(text, end + 1, text.Length - end - 1);
-            foreach (var line in text[..end].Split('\n'))
+            // 改行は届いた分だけから探し、溜めた分を毎回走査し直さない
+            var chunk = Decode(decoder, update.Payload.ToArray(), flush: false);
+            var end = chunk.LastIndexOf('\n');
+            if (end < 0)
+            {
+                pending.Append(chunk);
+                continue;
+            }
+            var text = pending.Append(chunk, 0, end).ToString();
+            pending.Clear().Append(chunk, end + 1, chunk.Length - end - 1);
+            foreach (var line in text.Split('\n'))
             {
                 if (!string.IsNullOrWhiteSpace(line)) yield return line;
             }
         }
-        if (!string.IsNullOrWhiteSpace(buffer.ToString())) yield return buffer.ToString();
+        var rest = pending.Append(Decode(decoder, [], flush: true)).ToString();
+        if (!string.IsNullOrWhiteSpace(rest)) yield return rest;
+    }
+
+    static string Decode(Decoder decoder, byte[] bytes, bool flush)
+    {
+        var chars = new char[decoder.GetCharCount(bytes, 0, bytes.Length, flush)];
+        var count = decoder.GetChars(bytes, 0, bytes.Length, chars, 0, flush);
+        return new string(chars, 0, count);
     }
 }

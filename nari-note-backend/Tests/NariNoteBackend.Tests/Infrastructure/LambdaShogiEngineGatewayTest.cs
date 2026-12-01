@@ -70,6 +70,17 @@ public class LambdaShogiEngineGatewayTest
     }
 
     [Fact]
+    public async Task 改行で終わらない最後の行も返し途中で切れた文字は置換文字にする()
+    {
+        var truncated = Encoding.UTF8.GetBytes("{\"error\":\"終")[..^1];
+        var events = new[] { Chunk("{\"depth\":1,\"lines\":[]}\n{\"dep"), Chunk("th\":2}"), Chunk("\n"), Chunk(truncated) };
+
+        var lines = await LambdaShogiEngineGateway.ReadLinesAsync(events.ToAsyncEnumerable()).ToListAsync();
+
+        Assert.Equal(["{\"depth\":1,\"lines\":[]}", "{\"depth\":2}", "{\"error\":\"�"], lines);
+    }
+
+    [Fact]
     public async Task 関数がエラーで終わったら_HttpRequestException_にする()
     {
         var events = new[] { new InvokeWithResponseStreamCompleteEvent { ErrorCode = "Unhandled", ErrorDetails = "engine crashed" } };
