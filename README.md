@@ -29,7 +29,7 @@ docker compose up
 | API | http://localhost:5243 |
 | PostgreSQL | localhost:5432 |
 
-起動時にマイグレーションとシードデータの投入が自動で行われます。個別に起動する方法や設定は各ディレクトリの README を参照してください。
+起動時にマイグレーションとシードデータの投入が自動で行われます。マイ定跡の局面の解析はブラウザ内の将棋エンジンで行い、本番と同じ CDN からエンジンを読み込みます（[nari-note-engine/README.md](./nari-note-engine/README.md)）。個別に起動する方法や設定は各ディレクトリの README を参照してください。
 
 ## ドキュメント
 

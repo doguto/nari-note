@@ -60,6 +60,7 @@ public static class InfrastructureServiceInstaller
         services.AddScoped<IKifuRepository, KifuRepository>();
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IOutboxMessageRepository, OutboxMessageRepository>();
+        services.AddScoped<IPlaybookRepository, PlaybookRepository>();
 
         services.AddScoped<OutboxProcessor>();
         services.AddHostedService<OutboxWorker>();
@@ -82,6 +83,7 @@ public static class InfrastructureServiceInstaller
             ?? throw new InvalidOperationException("Frontend:BaseUrl が設定されていません");
         services.AddSingleton(new EmailMessageStore(frontendBaseUrl));
         services.AddHttpClient<IDiscordNotifier, DiscordWebhookNotifier>(client => client.Timeout = ExternalRequestTimeout);
+
         if (env.IsDevelopment())
             services.AddScoped<IImageStorageGateway, LocalImageStorageGateway>();
         else

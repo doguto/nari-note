@@ -11,6 +11,36 @@ resource "aws_cloudfront_origin_access_control" "images" {
   signing_protocol                  = "sigv4"
 }
 
+# 研究盤は COEP: require-corp でクロスオリジン分離するので、そこで読む画像とブラウザ内の将棋エンジン（engine/）に CORP と CORS を付ける。
+# どれも資格情報なしで誰でも読める公開資産なので、許可するオリジンは絞らない
+resource "aws_cloudfront_response_headers_policy" "images" {
+  name = "${var.app_name}-images-cross-origin"
+
+  cors_config {
+    access_control_allow_credentials = false
+    origin_override                  = true
+    access_control_max_age_sec       = 86400
+
+    access_control_allow_headers {
+      items = ["*"]
+    }
+    access_control_allow_methods {
+      items = ["GET", "HEAD"]
+    }
+    access_control_allow_origins {
+      items = ["*"]
+    }
+  }
+
+  custom_headers_config {
+    items {
+      header   = "Cross-Origin-Resource-Policy"
+      value    = "cross-origin"
+      override = true
+    }
+  }
+}
+
 resource "aws_cloudfront_distribution" "images" {
   enabled     = true
   price_class = "PriceClass_200"
@@ -24,11 +54,12 @@ resource "aws_cloudfront_distribution" "images" {
   }
 
   default_cache_behavior {
-    target_origin_id       = "S3-${local.storage_state.outputs.bucket_name}"
-    viewer_protocol_policy = "https-only"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    compress               = true
+    target_origin_id           = "S3-${local.storage_state.outputs.bucket_name}"
+    viewer_protocol_policy     = "https-only"
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.images.id
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
 
     forwarded_values {
       query_string = false

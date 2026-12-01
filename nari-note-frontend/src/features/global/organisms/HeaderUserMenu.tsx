@@ -17,7 +17,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { UserAvatar } from '@/components/ui';
-import { User, FileText, BookOpen, LogOut, Settings } from 'lucide-react';
+import { User, FileText, BookOpen, LogOut, Settings, Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeaderUserMenuProps {
@@ -74,10 +74,15 @@ export function HeaderUserMenu({ userId, userName, userIconImageUrl, onLogout, i
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="flex items-center gap-2 text-white hover:bg-white/10 hover:text-white transition-colors text-sm"
+            className="flex items-center gap-2 px-2 text-white hover:bg-white/10 hover:text-white transition-colors text-[13px]"
             style={{ fontFamily: 'serif' }}
           >
-            <UserAvatar username={userName} userIconImageUrl={userIconImageUrl} size="sm" />
+            <UserAvatar
+              username={userName}
+              userIconImageUrl={userIconImageUrl}
+              size="sm"
+              className="ring-2 ring-brand-primary-dark"
+            />
             <span>マイページ</span>
             <svg
               className="w-3 h-3"
@@ -122,6 +127,16 @@ export function HeaderUserMenu({ userId, userName, userIconImageUrl, onLogout, i
             >
               <BookOpen className="w-4 h-4" />
               <span>マイ講座一覧</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link
+              href="/playbooks"
+              className="cursor-pointer text-white hover:text-brand-primary hover:bg-brand-text-hover transition-colors flex items-center gap-2 text-sm"
+              style={{ fontFamily: 'serif' }}
+            >
+              <Network className="w-4 h-4" />
+              <span>マイ定跡</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-brand-text-dark" />

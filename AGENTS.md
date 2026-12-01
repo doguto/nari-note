@@ -12,6 +12,7 @@ nari-note は将棋記事の投稿・共有プラットフォームの Web ア�
 | --- | --- |
 | `nari-note-backend/` | ASP.NET Core Web API（`Src/` 本体、`Tests/`、`Migrations/`、`Documents/`） |
 | `nari-note-frontend/` | Next.js アプリ（`src/` 本体、`docs/`） |
+| `nari-note-engine/` | マイ定跡の研究盤がブラウザ内で動かす将棋エンジン（やねうら王の WebAssembly 版）のビルドと配布 |
 | `infrastruture/` | AWS インフラ（Terraform + Terragrunt）。ディレクトリ名の綴りはこのまま |
 | `spec/` | 画面・機能の仕様（`*.spec`） |
 | `scripts/` | API クライアント生成、デプロイ等のスクリプト |
@@ -38,6 +39,7 @@ nari-note は将棋記事の投稿・共有プラットフォームの Web ア�
 
 **インフラ**
 - AWS（Terraform + Terragrunt）。バックエンドと PostgreSQL は EC2 上、nginx で Blue/Green 切り替え
+- 将棋エンジンはブラウザ内で動かす（やねうら王を emscripten で WebAssembly にしたもの）。成果物は画像 CDN（CloudFront + S3）から配る
 - フロントエンドは Cloudflare Workers
 
 ## 全体構成
@@ -87,6 +89,7 @@ flowchart LR
 | 認証 | HttpOnly Cookie の JWT |
 | 画像 | API が S3 に保存し、ブラウザは CloudFront から取得する |
 | メール・通知 | API が Outbox に積み、バックグラウンドジョブが Resend / Discord に配送する |
+| 将棋エンジン | マイ定跡の局面の解析はブラウザ内で行い、サーバーは関わらない。研究盤（`/playbooks/[id]`）が Web Worker でやねうら王の WebAssembly 版を動かし、WASM と評価関数は CloudFront の `engine/<版>/` から取得する。探索スレッドが SharedArrayBuffer を使うので、研究盤だけ COOP / COEP でクロスオリジン分離する |
 
 EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果物の S3、DB 用 EBS）とデプロイフローは [infrastruture/docs/infra-design.md](infrastruture/docs/infra-design.md) を参照。
 
@@ -194,11 +197,12 @@ EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果�
 | `python scripts/api-generator.py` | バックエンドの Controller / DTO を解析し、`nari-note-frontend/src/lib/api/` の `types.ts` / `endpoints.ts` / `hooks.ts` / `server.ts` を上書き生成する。詳細: `.agents/skills/api-generator/SKILL.md` |
 | `python scripts/update-agent-docs.py --verbose` | `.github/agents/*.agent.md` のリンク切れ等を検証する（ファイルは書き換えない）。詳細: `.agents/skills/agent-doc-updater/SKILL.md` |
 | `scripts/deploy.sh` / `scripts/rollback.sh` | バックエンドの本番デプロイ / ロールバック（SSM Run Command）。詳細: `infrastruture/docs/infra-design.md` |
+| `scripts/deploy-engine.sh` | 将棋エンジンの WebAssembly 版を Docker でビルドし、画像 CDN のバケットの `engine/<版>/` に置く。詳細: `nari-note-engine/README.md` |
 
 ## ブランチ・コミット・PR
 
 - GitHub の Default Branch は `develop`。PR は基本的に `develop` をターゲットにする
-- `main` へのマージでフロントエンドが Cloudflare にデプロイされる（`.github/workflows/cloudflare-deploy.yml`）
+- `main` へのマージでフロントエンドが Cloudflare にデプロイされる（`.github/workflows/cloudflare-deploy.yml`）。`develop` へのマージでは本番に反映しない Preview としてデプロイされる
 - コミットメッセージ: `Prefix: {簡潔な変更内容（日本語で）}`
   - `Feat`: 新機能の追加
   - `Fix`: バグ修正

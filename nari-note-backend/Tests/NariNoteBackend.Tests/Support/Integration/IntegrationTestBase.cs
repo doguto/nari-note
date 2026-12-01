@@ -31,7 +31,7 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     protected TestTimeProvider TimeProvider => Factory.TimeProvider;
 
     // API と同じシリアライズ設定（camelCase・ValueObject 変換）でレスポンスを読む
-    JsonSerializerOptions JsonOptions =>
+    protected JsonSerializerOptions JsonOptions =>
         Factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions;
 
     public async ValueTask InitializeAsync()

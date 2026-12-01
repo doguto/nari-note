@@ -22,18 +22,25 @@ services:
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=mydatabase;Username=myuser;Password=mypassword"
     ports:
       - "5243:5243"
-    volumes:
-      - ./nari-note-backend:/app:cached
-      # ホスト側のテスト実行で生成される bin/obj を dotnet watch が監視して異常終了するため、コンテナからは隠す
-      - /app/Tests
-      - nuget:/root/.nuget/packages:cached
+    # Windows の bind mount ではファイル変更イベントがコンテナに届かず dotnet watch が反応しないため、sync でコンテナ内に書き込む
+    develop:
+      watch:
+        - action: rebuild
+          path: ./nari-note-backend/nari-note-backend.csproj
+        - action: sync
+          path: ./nari-note-backend
+          target: /app
+          ignore:
+            - bin/
+            - obj/
+            - Tests/
     tty: true
     stdin_open: true
   web:
     build:
       context: ./nari-note-frontend
       dockerfile: Dockerfile
-    command: sh -c "npm install && npm run dev"
+    command: npm run dev
     depends_on:
       - api
     environment:
@@ -41,13 +48,20 @@ services:
       - API_URL=http://api:5243
     ports:
       - "3000:3000"
-    volumes:
-      - ./nari-note-frontend:/app:cached
-      - node_modules:/app/node_modules:cached
+    develop:
+      watch:
+        - action: rebuild
+          path: ./nari-note-frontend/package-lock.json
+        - action: sync
+          path: ./nari-note-frontend
+          target: /app
+          ignore:
+            - node_modules/
+            - .next/
+            - .open-next/
+            - .wrangler/
     tty: true
     stdin_open: true
 
 volumes:
   postgres:
-  nuget:
-  node_modules:

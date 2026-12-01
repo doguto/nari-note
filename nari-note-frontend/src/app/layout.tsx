@@ -9,6 +9,7 @@ import { AuthProvider } from "@/lib/providers/AuthProvider";
 import { UnauthorizedProvider } from "@/lib/providers/UnauthorizedProvider";
 import { ForbiddenProvider } from "@/lib/providers/ForbiddenProvider";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { CrossOriginIsolationReloader } from "@/lib/crossOriginIsolation";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nari-note.com";
 
@@ -56,8 +57,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ja" className={shipporiMincho.variable}>
+    <html lang="ja" className={shipporiMincho.variable} suppressHydrationWarning>
       <body className="antialiased">
+        <CrossOriginIsolationReloader />
         <QueryProvider>
           <AuthProvider>
             <Suspense fallback={null}>
