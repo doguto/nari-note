@@ -2,11 +2,14 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import {
+  type AnalysisDuration,
   type AnalysisEngineId,
   type AnalysisLineCount,
+  DEFAULT_ANALYSIS_DURATION,
   DEFAULT_ANALYSIS_ENGINE,
   DEFAULT_ANALYSIS_LINE_COUNT,
   isAnalysisEngineId,
+  parseAnalysisDuration,
   parseAnalysisLineCount,
 } from '../utils/analysisEngine';
 
@@ -58,4 +61,10 @@ export const useAnalysisLineCount = createStoredSetting<AnalysisLineCount>(
   'nari-note:analysis-line-count',
   parseAnalysisLineCount,
   DEFAULT_ANALYSIS_LINE_COUNT,
+);
+
+export const useAnalysisDuration = createStoredSetting<AnalysisDuration>(
+  'nari-note:analysis-duration',
+  parseAnalysisDuration,
+  DEFAULT_ANALYSIS_DURATION,
 );

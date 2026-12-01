@@ -20,7 +20,6 @@ services:
       - db
     environment:
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=mydatabase;Username=myuser;Password=mypassword"
-      ShogiEngine__BaseUrl: "http://engine:8790"
     ports:
       - "5243:5243"
     # Windows の bind mount ではファイル変更イベントがコンテナに届かず dotnet watch が反応しないため、sync でコンテナ内に書き込む
@@ -37,21 +36,6 @@ services:
             - Tests/
     tty: true
     stdin_open: true
-  engine:
-    build:
-      context: ./nari-note-engine
-      dockerfile: Dockerfile
-    # 評価関数は Git 管理外で配布元から各自入手するので、イメージに焼かずホストから渡す
-    volumes:
-      - ./nari-note-engine/engine/tsuyouraou-mini/eval:/app/engine/tsuyouraou-mini/eval:ro
-      - ./nari-note-engine/engine/tsuyouraou-micro/eval:/app/engine/tsuyouraou-micro/eval:ro
-    ports:
-      - "8790:8790"
-    develop:
-      watch:
-        - action: sync+restart
-          path: ./nari-note-engine/src
-          target: /app/src
   web:
     build:
       context: ./nari-note-frontend

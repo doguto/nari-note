@@ -15,7 +15,7 @@ import {
   useUpdatePlaybookNode,
   useUpdatePlaybookTransition,
 } from '@/lib/api';
-import { useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
+import { useAnalysisDuration, useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
 import { usePlaybookAnalysis } from '../hooks/usePlaybookAnalysis';
 import { useResearchDraft } from '../hooks/useResearchDraft';
 import type { ResearchMove } from '../organisms';
@@ -47,6 +47,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const draft = useResearchDraft();
   const [engine, setEngine] = useAnalysisEngine();
   const [lineCount, setLineCount] = useAnalysisLineCount();
+  const [duration, setDuration] = useAnalysisDuration();
 
   const playbook = useGetPlaybook({ id: playbookId });
   const tree = useMemo(() => (playbook.data ? buildPlaybookTree(playbook.data) : null), [playbook.data]);
@@ -63,7 +64,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const isSaved = !!tree && !!sfen && contains(tree, sfen);
   const inspection = useInspectPlaybookBoard({ id: playbookId, sfen: sfen ?? '' }, { enabled: isSaved, staleTime: 30_000 });
-  const analysis = usePlaybookAnalysis(playbookId, sfen, engine, lineCount);
+  const analysis = usePlaybookAnalysis(sfen, engine, lineCount, duration);
 
   const navigate = (next: string) => {
     setErrorMessage(undefined);
@@ -285,6 +286,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           onEngineChange: setEngine,
           lineCount,
           onLineCountChange: setLineCount,
+          duration,
+          onDurationChange: setDuration,
         }}
         isBusy={isBusy}
         errorMessage={errorMessage}

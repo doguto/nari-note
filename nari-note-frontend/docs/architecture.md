@@ -168,3 +168,20 @@ Mutation フックは成功時に、同じ Controller の全クエリ（キー�
 
 - 同じ Controller 内の更新は自動で反映されるため、手動の `refetch()` や `invalidateQueries` は不要。ログイン・ログアウトも `auth` の Mutation なので現在ユーザーのクエリが invalidate される。
 - 別の Controller のデータに影響する更新は、呼び出し側の `onSuccess` で `useQueryClient().invalidateQueries({ queryKey: queryKeys.xxx.yyy })` を追加で呼ぶ。
+
+## ブラウザ内の将棋エンジン
+
+マイ定跡の研究盤（`/playbooks/[id]`）の局面解析は、サーバーを使わずブラウザ内で行う。
+
+| 部品 | 内容 |
+| --- | --- |
+| `public/engine/yaneuraou-host.js` | クラシック Worker。やねうら王の WebAssembly 版と評価関数を CDN から読み込み、USI のコマンドと出力の行を postMessage で中継する |
+| `features/playbook/engine/yaneuraouEngine.ts` | Worker を起動して USI で解析する。エンジンは 1 つだけ動かし、新しい解析は実行中の解析を止めてから始める |
+| `features/playbook/engine/engineAssets.ts` | 配信元（`ENGINE_VERSION`、`NEXT_PUBLIC_ENGINE_BASE_URL`）と、動かせる環境かの判定 |
+| `features/playbook/hooks/usePlaybookAnalysis.ts` | 局面・エンジン・候補数・解析時間から解析し、記譜と先手から見た評価値に直して返す |
+
+探索スレッドが SharedArrayBuffer を使うので、研究盤のページはクロスオリジン分離（COOP: same-origin / COEP: require-corp）する。
+
+- ヘッダは `next.config.ts` の `headers()` が研究盤と `/engine/*` に付け、本番の静的配信では `public/_headers` が `/engine/*` に付ける
+- ヘッダは文書を読み込んだときにだけ効くので、`src/lib/crossOriginIsolation.tsx` がクライアント遷移で研究盤に出入りしたときに読み込み直す
+- 研究盤で読む別オリジンの資産（アバター画像、エンジン）は、画像 CDN が付ける `Cross-Origin-Resource-Policy: cross-origin` で読み込める。付けていない外部のスクリプト（Google Analytics など）は研究盤では読み込まれない

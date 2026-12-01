@@ -9,13 +9,17 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { EngineLineDto } from '@/lib/api/types';
+import type { EngineLine } from '../hooks/usePlaybookAnalysis';
 import {
+  ANALYSIS_DURATIONS,
   ANALYSIS_ENGINES,
   ANALYSIS_LINE_COUNTS,
+  type AnalysisDuration,
   type AnalysisEngineId,
   type AnalysisLineCount,
+  analysisDurationLabel,
   isAnalysisEngineId,
+  parseAnalysisDuration,
   parseAnalysisLineCount,
 } from '../utils/analysisEngine';
 import { formatScore } from '../utils/score';
@@ -26,11 +30,13 @@ interface EngineLinesPanelProps {
   isAvailable: boolean;
   hasError: boolean;
   depth: number;
-  lines: EngineLineDto[];
+  lines: EngineLine[];
   engine: AnalysisEngineId;
   onEngineChange: (engine: AnalysisEngineId) => void;
   lineCount: AnalysisLineCount;
   onLineCountChange: (lineCount: AnalysisLineCount) => void;
+  duration: AnalysisDuration;
+  onDurationChange: (duration: AnalysisDuration) => void;
   registeredUsis: string[];
   disabled?: boolean;
   onPlay: (usi: string) => void;
@@ -38,8 +44,19 @@ interface EngineLinesPanelProps {
 
 const engineOptions = ANALYSIS_ENGINES.map((e) => ({ value: e.id, label: e.label, description: e.description }));
 const lineCountOptions = ANALYSIS_LINE_COUNTS.map((n) => ({ value: String(n), label: `${n}件` }));
+const durationOptions = ANALYSIS_DURATIONS.map((n) => ({ value: String(n), label: analysisDurationLabel(n) }));
 
-export function EngineLinesPanel({ engine, onEngineChange, lineCount, onLineCountChange, isAnalyzing, depth, ...rest }: EngineLinesPanelProps) {
+export function EngineLinesPanel({
+  engine,
+  onEngineChange,
+  lineCount,
+  onLineCountChange,
+  duration,
+  onDurationChange,
+  isAnalyzing,
+  depth,
+  ...rest
+}: EngineLinesPanelProps) {
   const unavailable = !rest.isLoading && !rest.hasError && !rest.isAvailable;
   const current = ANALYSIS_ENGINES.find((e) => e.id === engine) ?? ANALYSIS_ENGINES[0];
   return (
@@ -52,6 +69,17 @@ export function EngineLinesPanel({ engine, onEngineChange, lineCount, onLineCoun
             {isAnalyzing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="解析中" />}
           </span>
           <div className="flex items-center gap-1.5">
+            <SettingMenu
+              ariaLabel={`解析時間: ${analysisDurationLabel(duration)}`}
+              triggerLabel={analysisDurationLabel(duration)}
+              value={String(duration)}
+              options={durationOptions}
+              className="w-28"
+              onChange={(v) => {
+                const next = parseAnalysisDuration(v);
+                if (next !== null) onDurationChange(next);
+              }}
+            />
             <SettingMenu
               ariaLabel={`候補数: ${lineCount}件`}
               triggerLabel={`${lineCount}件`}
@@ -130,7 +158,10 @@ function EngineLines({
   registeredUsis,
   disabled,
   onPlay,
-}: Omit<EngineLinesPanelProps, 'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange' | 'isAnalyzing' | 'depth'>) {
+}: Omit<
+  EngineLinesPanelProps,
+  'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange' | 'duration' | 'onDurationChange' | 'isAnalyzing' | 'depth'
+>) {
   if (hasError && lines.length === 0) return <p className="text-sm text-red-600">解析に失敗しました。時間をおいて開き直してください。</p>;
   if (isLoading) return <p className="text-sm text-brand-secondary-text">解析中...</p>;
   if (!isAvailable) return <p className="text-sm text-brand-secondary-text">この環境ではAIを使えません。</p>;

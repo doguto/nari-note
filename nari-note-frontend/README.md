@@ -36,7 +36,8 @@ npm run dev                         # http://localhost:3000
 |---|---|
 | `API_URL` | バックエンドの URL。BFF プロキシ（`app/api/[...path]`）とサーバー側 fetch（`lib/api/server.ts`）の転送先 |
 | `INTERNAL_API_KEY` | バックエンド前段の nginx が検証する共有シークレット。`X-Narinote-Kf` ヘッダーで送る。ローカルでは空でよい |
-| `NEXT_PUBLIC_IMAGE_HOSTNAME` | 画像 CDN のホスト名（`next/image` の許可リスト） |
+| `NEXT_PUBLIC_IMAGE_HOSTNAME` | 画像 CDN のホスト名（`next/image` の許可リスト。将棋エンジンもここの `engine/<版>/` から読む） |
+| `NEXT_PUBLIC_ENGINE_BASE_URL` | 将棋エンジンの配信元を差し替える（手元でビルドした成果物を試すとき。未設定時は画像 CDN） |
 | `NEXT_PUBLIC_SITE_URL` | サイトの絶対 URL（metadata・sitemap・robots の基準。未設定時は本番 URL） |
 
 `wrangler.toml` の `WORKER_SELF_REFERENCE` はリンクプレビューで自サイトのページを取得するためのサービスバインディング。

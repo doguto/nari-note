@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/lib/hooks';
-import type { EngineLineDto, PlaybookMemberDto, PlaybookSimilarBoardDto } from '@/lib/api/types';
-import type { AnalysisEngineId, AnalysisLineCount } from '../utils/analysisEngine';
+import type { PlaybookMemberDto, PlaybookSimilarBoardDto } from '@/lib/api/types';
+import type { EngineLine } from '../hooks/usePlaybookAnalysis';
+import type { AnalysisDuration, AnalysisEngineId, AnalysisLineCount } from '../utils/analysisEngine';
 import type { PlaybookTree } from '../utils/playbookTree';
 import {
   type ResearchDockHandle,
@@ -63,11 +64,13 @@ interface PlaybookResearchTemplateProps {
     isAvailable: boolean;
     hasError: boolean;
     depth: number;
-    lines: EngineLineDto[];
+    lines: EngineLine[];
     engine: AnalysisEngineId;
     onEngineChange: (engine: AnalysisEngineId) => void;
     lineCount: AnalysisLineCount;
     onLineCountChange: (lineCount: AnalysisLineCount) => void;
+    duration: AnalysisDuration;
+    onDurationChange: (duration: AnalysisDuration) => void;
   };
   isBusy: boolean;
   errorMessage?: string;
@@ -250,6 +253,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       onEngineChange={analysis.onEngineChange}
       lineCount={analysis.lineCount}
       onLineCountChange={analysis.onLineCountChange}
+      duration={analysis.duration}
+      onDurationChange={analysis.onDurationChange}
       registeredUsis={view.moves.map((m) => m.usi)}
       disabled={isBusy}
       onPlay={onMove}

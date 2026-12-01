@@ -17,7 +17,7 @@ nari-note は、将棋の記事を投稿・共有するプラットフォーム�
 
 ## ローカル起動
 
-Docker Compose で DB・API・将棋エンジン・フロントエンドをまとめて起動します。
+Docker Compose で DB・API・フロントエンドをまとめて起動します。
 
 ```bash
 docker compose up
@@ -27,10 +27,9 @@ docker compose up
 | --- | --- |
 | フロントエンド | http://localhost:3000 |
 | API | http://localhost:5243 |
-| 将棋エンジン | http://localhost:8790 |
 | PostgreSQL | localhost:5432 |
 
-起動時にマイグレーションとシードデータの投入が自動で行われます。マイ定跡の局面の解析を使うには、先に評価関数を `nari-note-engine/engine/` に置いてください（[nari-note-engine/README.md](./nari-note-engine/README.md)）。個別に起動する方法や設定は各ディレクトリの README を参照してください。
+起動時にマイグレーションとシードデータの投入が自動で行われます。マイ定跡の局面の解析はブラウザ内の将棋エンジンで行い、本番と同じ CDN からエンジンを読み込みます（[nari-note-engine/README.md](./nari-note-engine/README.md)）。個別に起動する方法や設定は各ディレクトリの README を参照してください。
 
 ## ドキュメント
 

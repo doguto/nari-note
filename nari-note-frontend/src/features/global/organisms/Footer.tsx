@@ -18,6 +18,9 @@ export function Footer() {
             <Link href="/privacy-policy" className="text-gray-400 hover:text-brand-primary transition-colors">
               プライバシーポリシー
             </Link>
+            <Link href="/licenses" className="text-gray-400 hover:text-brand-primary transition-colors">
+              ライセンス
+            </Link>
             {/* TODO: お問い合わせフォームの作成 */}
             {/* <a href="#" className="text-gray-400 hover:text-brand-primary transition-colors">
               お問い合わせ

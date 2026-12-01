@@ -295,3 +295,23 @@ export function moveLabel(sfen: string, usi: string, previousTo?: number): strin
 export function destinationOf(usi: string): number {
   return parseSquare(usi.slice(2, 4));
 }
+
+// 手番でない側に王手がかかっている局面は、実戦では現れず次の一手で玉が取れてしまう
+export function isValidTurn(sfen: string): boolean {
+  const position = fromSfen(sfen);
+  return !isInCheck(position, opponent(position.turn));
+}
+
+// 指せない手が来たらそこで打ち切る
+export function sequenceLabels(sfen: string, usis: string[]): string[] {
+  const labels: string[] = [];
+  let current = sfen;
+  let previousTo: number | undefined;
+  for (const usi of usis) {
+    if (!legalMoves(current).includes(usi)) break;
+    labels.push(moveLabel(current, usi, previousTo));
+    previousTo = destinationOf(usi);
+    current = play(current, usi);
+  }
+  return labels;
+}

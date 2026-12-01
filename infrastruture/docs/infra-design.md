@@ -17,7 +17,7 @@
 - SSH は開けない。運用操作は SSM (Session Manager / Run Command) で行う
 - 秘匿値 (JWT・DB 接続・外部 API キー等) は SSM Parameter Store の `/<app_name>/...` に置き、Terraform で投入する
 - 画像は S3 (`<app_name>-images`) に保存し、CloudFront (OAC) で配信する
-- マイ定跡の研究盤が使う将棋エンジン (`nari-note-engine/`) は Lambda (`<app_name>-shogi-engine`、zip、Node.js、x86_64、1 vCPU、タイムアウト 45 秒) で動かす。API は EC2 の IAM ロールで InvokeWithResponseStream を呼び、関数名は SSM の `/<app_name>/app/ShogiEngine/FunctionName` から読む。解析は最長 15 秒で、深くなるたびに結果をストリーミングで返し、API はそれを Server-Sent Events でブラウザまで流す（nginx のバッファリングは API の `X-Accel-Buffering: no` で止める）。解析は呼び出しごとに並列に動く (`app/engine`)
+- マイ定跡の研究盤が使う将棋エンジン (`nari-note-engine/`) はブラウザ内で動かし、AWS では動かさない。WebAssembly 版と評価関数は画像と同じ S3 バケット (`<app_name>-images`) の `engine/<版>/` に置き、CloudFront から配る。研究盤は COEP: require-corp でクロスオリジン分離するので、CloudFront はレスポンスヘッダポリシーで全応答に `Cross-Origin-Resource-Policy: cross-origin` と CORS (`Access-Control-Allow-Origin: *`) を付ける (`image_delivery/edge`)
 - DB のバックアップは WAL-G による S3 への継続アーカイブ + DLM の EBS スナップショット。詳細は [db-backup-recovery.md](db-backup-recovery.md)
 - 監視は CloudWatch (ログ・アラーム) → SNS でメール通知 (`app/logger`, `app/observer`)。EC2 の CPU・メモリ使用率・ステータスチェックと、DB の項目 ([db-backup-recovery.md](db-backup-recovery.md#監視-appobserver)) をアラームにしている。コストは `budget` で月額予算アラートを設定している
 - CloudWatch Logs (保持 7 日) は、EventBridge Scheduler が毎日 00:30 UTC に起動する Lambda が 2 日前の 1 日分 (UTC) を S3 (`<app_name>-logs`) にエクスポートする。ログがエクスポート可能になるまで最大 12 時間かかるため前日分は対象にしない。S3 には `<ロググループ名>/YYYY/MM/DD/` に gzip で置かれ、90 日で Glacier Instant Retrieval に移し 365 日で削除する。リトライ後も失敗すると SNS でメール通知する。保持期間内の日なら Lambda を `{"date": "YYYY-MM-DD"}` で手動実行して再エクスポートできる (`app/logger`, `app/observer`)
@@ -64,7 +64,7 @@ sudo dnf -y upgrade 'postgresql17*' && sudo systemctl restart postgresql
 | フロント | `main` への PR マージ | `.github/workflows/cloudflare-deploy.yml` が Cloudflare の Deploy Hook を叩き、Cloudflare 側でビルド・デプロイする |
 | フロント (develop) | `develop` への PR マージ | 同ワークフローが `develop` ブランチ用の Deploy Hook を叩き、Workers Builds の Preview としてビルドする。本番には反映せず Preview URL で配信し、バックエンドは本番に繋がる |
 | バックエンド | 手動 | 手元からリリース対象のコミットで `scripts/deploy.sh` を実行する |
-| 将棋エンジン | 手動 | 手元から `scripts/deploy-engine.sh` を実行する。Docker で zip をビルドし、`<app_name>-deploy` の `engine/` に置いて Lambda のコードを差し替える。初回は先にこのスクリプトで zip を置いてから `app/engine` を apply する |
+| 将棋エンジン | 手動 | 手元から `scripts/deploy-engine.sh` を実行する。Docker で WebAssembly 版をビルドし、`<app_name>-images` の `engine/<版>/` に置く。フロントの `ENGINE_VERSION` をその版にしてデプロイすると切り替わる |
 | インフラ | 手動 | 対象ユニットで `terragrunt plan` / `apply` |
 
 GitHub Actions は PR 時のチェック (Backend Test, Frontend Check) とフロントのデプロイのみを行う。
