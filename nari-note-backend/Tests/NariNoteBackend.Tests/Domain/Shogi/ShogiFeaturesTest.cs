@@ -49,7 +49,7 @@ public class ShogiFeaturesTest
         Assert.Equal("居飛車", ShogiFeatures.Style(position, Side.Gote));
         Assert.Equal("本美濃", ShogiFeatures.Castle(position, Side.Sente));
         Assert.Equal("居飛車穴熊", ShogiFeatures.Castle(position, Side.Gote));
-        Assert.Contains("先手四間飛車", ShogiFeatures.NameSuggestions(position));
+        Assert.Contains("▲四間飛車", ShogiFeatures.NameSuggestions(position));
         Assert.Contains("本美濃 対 居飛車穴熊", ShogiFeatures.NameSuggestions(position));
     }
 
@@ -81,7 +81,7 @@ public class ShogiFeaturesTest
             [ShogiBoard.FromSfen(Koshikake), ShogiBoard.FromSfen(KoshikakeNineFile)]
         );
 
-        Assert.Equal("9筋を先手だけ突いている", suggestions[0]);
+        Assert.Equal("9筋を▲だけ突いている", suggestions[0]);
     }
 
     [Fact]

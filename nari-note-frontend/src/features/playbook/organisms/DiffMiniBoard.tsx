@@ -4,12 +4,15 @@ import { useMemo } from 'react';
 import type { PieceOwner } from '@/lib/kif-player';
 import { KOMA_LABEL_MAP, PROMOTED_PIECES } from '@/lib/kif-player/constants';
 import { cn } from '@/lib/utils';
+import { flipSfen } from '../utils/shogiRules';
 import { type DiffHand, type DiffMark, diffBoards } from '../utils/boardDiff';
 
 interface DiffMiniBoardProps {
   baseSfen: string;
   sfen: string;
   size?: 'sm' | 'md';
+  // 後手側から見る
+  isRotated?: boolean;
   className?: string;
 }
 
@@ -23,10 +26,10 @@ const sizeClass = {
   md: { cell: 'h-4 w-4 text-[10px]', hand: 'h-4 text-[10px]' },
 };
 
-function Hands({ hands, owner, size }: { hands: DiffHand[]; owner: PieceOwner; size: 'sm' | 'md' }) {
+function Hands({ hands, owner, mark, size }: { hands: DiffHand[]; owner: PieceOwner; mark: string; size: 'sm' | 'md' }) {
   return (
     <div className={cn('flex items-center gap-0.5 font-koma font-bold text-shogi-ink', sizeClass[size].hand, owner === 'gote' ? 'justify-start' : 'justify-end')}>
-      <span className="text-brand-secondary-text">{owner === 'sente' ? '▲' : '△'}</span>
+      <span className="text-brand-secondary-text">{mark}</span>
       {hands.map((h) => (
         <span
           key={`${h.type}-${h.mark ?? ''}`}
@@ -41,13 +44,16 @@ function Hands({ hands, owner, size }: { hands: DiffHand[]; owner: PieceOwner; s
 }
 
 // 差分は sfen の局面に、base の局面から増えた駒を緑、消えた駒を赤で重ねて描く
-export function DiffMiniBoard({ baseSfen, sfen, size = 'md', className }: DiffMiniBoardProps) {
-  const diff = useMemo(() => diffBoards(baseSfen, sfen), [baseSfen, sfen]);
+export function DiffMiniBoard({ baseSfen, sfen, size = 'md', isRotated = false, className }: DiffMiniBoardProps) {
+  const diff = useMemo(
+    () => (isRotated ? diffBoards(flipSfen(baseSfen), flipSfen(sfen)) : diffBoards(baseSfen, sfen)),
+    [baseSfen, sfen, isRotated],
+  );
   const { cell } = sizeClass[size];
 
   return (
     <div role="img" aria-label="差分の盤面" className={cn('inline-flex flex-col gap-0.5', className)}>
-      <Hands hands={diff.hands.gote} owner="gote" size={size} />
+      <Hands hands={diff.hands.gote} owner="gote" mark={isRotated ? '▲' : '△'} size={size} />
       <div className="grid grid-cols-9 gap-px border-[1.5px] border-shogi-line bg-shogi-line">
         {diff.cells.flat().map(({ piece, mark }, i) => (
           <div
@@ -72,7 +78,7 @@ export function DiffMiniBoard({ baseSfen, sfen, size = 'md', className }: DiffMi
           </div>
         ))}
       </div>
-      <Hands hands={diff.hands.sente} owner="sente" size={size} />
+      <Hands hands={diff.hands.sente} owner="sente" mark={isRotated ? '△' : '▲'} size={size} />
     </div>
   );
 }

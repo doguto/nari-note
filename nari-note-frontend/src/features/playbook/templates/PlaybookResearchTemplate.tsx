@@ -1,8 +1,8 @@
 'use client';
 
-import { type ReactNode, useRef, useState } from 'react';
+import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, LayoutGrid, Network, Save, Undo2, Zap } from 'lucide-react';
+import { ChevronRight, LayoutGrid, Network, Save, ScrollText, Undo2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,6 +18,7 @@ import {
   BoardCard,
   PlaybookGraph,
   EngineLinesPanel,
+  KifuPanel,
   MergePickBar,
   NextMovesPanel,
   ResearchDock,
@@ -30,11 +31,19 @@ import {
 // 盤と登録手に出す内容。保存していない局面を見ているときは手元で作る
 export interface ResearchView {
   sfen: string;
+  // 盤に描く局面。反転してノードに加わった局面をノードの向きで見ているときは sfen を反転したもの。手もこの向きで持つ
+  boardSfen: string;
+  // 後手側から見るか。局面や手の表記は変わらない
+  isRotated: boolean;
+  isFlipped: boolean;
+  // 反転してノードに加わっているか
+  isFlippedInNode: boolean;
   legalMoves: string[];
   lastMoveUsi?: string;
   ply: number;
   moves: ResearchMove[];
   isDraft: boolean;
+  canForward: boolean;
 }
 
 // 表示中の局面が属する形。辺の途中の局面ではノードが無い
@@ -65,6 +74,7 @@ interface PlaybookResearchTemplateProps {
     hasError: boolean;
     depth: number;
     lines: EngineLine[];
+    isPaused: boolean;
     engine: AnalysisEngineId;
     onEngineChange: (engine: AnalysisEngineId) => void;
     lineCount: AnalysisLineCount;
@@ -90,11 +100,13 @@ interface PlaybookResearchTemplateProps {
   onSaveMemo: (memo: string) => void;
   onMerge: (boardId: string) => void;
   // 表示中の局面を、指定した局面のノードへ加える
-  onMergeInto: (targetSfen: string) => void;
+  onMergeInto: (targetSfen: string, flipped: boolean) => void;
   onSplit: (boardId: string) => void;
+  kifu: ComponentProps<typeof KifuPanel>;
+  onFlip: () => void;
 }
 
-type ResearchTab = 'moves' | 'graph' | 'ai' | 'similar' | 'memo';
+type ResearchTab = 'moves' | 'graph' | 'ai' | 'similar' | 'memo' | 'kifu';
 
 const cardClass = 'flex min-h-0 flex-col gap-2 rounded-xl border border-brand-border bg-white p-2.5 shadow-sm';
 const tabListClass = 'grid h-auto w-full rounded-lg bg-brand-bg-gradient-to p-1';
@@ -151,6 +163,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onMerge,
     onMergeInto,
     onSplit,
+    kifu,
+    onFlip,
   } = props;
   const isWide = useMediaQuery('(min-width: 1024px)');
   const [tab, setTab] = useState<ResearchTab>('moves');
@@ -164,31 +178,38 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
   // 追加先を選んでいる間に別の局面へ移ったら、選ぶのをやめる
-  const [picking, setPicking] = useState<{ sfen: string; nodeId?: number } | null>(null);
+  const [picking, setPicking] = useState<{ sfen: string; nodeId?: number; isFlipped?: boolean } | null>(null);
   const pick = picking?.sfen === view.sfen ? picking : null;
   const pickedBoards = pick?.nodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === pick.nodeId);
   const pickedNode = pick?.nodeId === undefined ? undefined : tree.nodes.get(pick.nodeId);
   const pickedName =
     pickedBoards.length === 0 ? undefined : pickedNode?.name || (pickedBoards.some((b) => b.sfen === tree.rootSfen) ? '開始' : '名前なし');
   const startMerge = () => {
-    setPicking({ sfen: view.sfen });
+    setPicking({ sfen: view.sfen, isFlipped: view.isFlippedInNode });
     if (isWide) dockRef.current?.show('graph');
     else setTab('graph');
   };
-  const graphPick = pick ? { selectedNodeId: pick.nodeId, onPick: (nodeId: number) => setPicking({ sfen: view.sfen, nodeId }) } : undefined;
+  const graphPick = pick
+    ? { selectedNodeId: pick.nodeId, onPick: (nodeId: number) => setPicking({ ...pick, sfen: view.sfen, nodeId }) }
+    : undefined;
   const mergeBar = pick && (
     <MergePickBar
       targetName={pickedName}
+      isFlipped={pick.isFlipped ?? false}
       isBusy={isBusy}
+      onToggleFlip={() => setPicking({ ...pick, isFlipped: !pick.isFlipped })}
       onCancel={() => setPicking(null)}
       onConfirm={() => {
         if (pickedBoards.length === 0) return;
-        onMergeInto(pickedBoards[0].sfen);
+        onMergeInto(pickedBoards[0].sfen, pick.isFlipped ?? false);
         setPicking(null);
       }}
     />
   );
 
+  const currentNodeId = tree.boards.get(view.sfen)?.nodeId;
+  const nodeBoards = currentNodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === currentNodeId);
+  const nodeBoardIndex = nodeBoards.findIndex((b) => b.sfen === view.sfen);
   const shapeHeader = (
     <ShapeHeader
       sfen={view.sfen}
@@ -198,34 +219,35 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       canDelete={!shape.isRoot}
       isBusy={isBusy}
       similarCount={shape.similar.length}
+      nodeBoards={{
+        index: nodeBoardIndex,
+        count: nodeBoards.length,
+        onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
+      }}
       onRename={onRename}
       onDelete={onDeletePosition}
       onShowSimilar={() => (isWide ? dockRef.current?.show('similar') : setTab('similar'))}
       onStartMerge={startMerge}
     />
   );
-  const currentNodeId = tree.boards.get(view.sfen)?.nodeId;
-  const nodeBoards = currentNodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === currentNodeId);
-  const nodeBoardIndex = nodeBoards.findIndex((b) => b.sfen === view.sfen);
   const boardCard = (
     <BoardCard
-      nodeBoards={{
-        index: nodeBoardIndex,
-        count: nodeBoards.length,
-        onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
-      }}
-      sfen={view.sfen}
+      sfen={view.boardSfen}
       legalMoves={view.legalMoves}
       lastMoveUsi={view.lastMoveUsi}
       size={isWide ? 'lg' : 'md'}
       fit={isWide}
       disabled={isBusy}
       canBack={view.ply > 0}
-      canForward={view.moves.length > 0}
+      canForward={view.canForward}
+      movesByNode={kifu.currentPly === null}
+      isRotated={view.isRotated}
+      isFlipped={view.isFlipped}
       onMove={onMove}
       onFirst={onFirst}
       onBack={onBack}
       onForward={onForward}
+      onFlip={onFlip}
     />
   );
   const nextMoves = (
@@ -247,6 +269,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       isAnalyzing={analysis.isAnalyzing}
       isAvailable={analysis.isAvailable}
       hasError={analysis.hasError}
+      isPaused={analysis.isPaused}
       depth={analysis.depth}
       lines={analysis.lines}
       engine={analysis.engine}
@@ -263,12 +286,13 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const memo = (
     <ResearchMemoPanel key={`${view.sfen}-${shape.memo}`} plain={isWide} memo={shape.memo} isBusy={isBusy} onSave={onSaveMemo} />
   );
+  const kifuPanel = <KifuPanel {...kifu} />;
   const hasRelated = shape.similar.length > 0 || shape.members.length > 1;
   const similarEmptyText = !shape.isNode ? '手順の途中（局面名を付けると表示）' : shape.isInspecting ? '読み込み中...' : '類似局面なし';
   const similar = hasRelated ? (
     <div className="flex flex-col gap-4">
-      <SimilarBoardsPanel plain currentSfen={view.sfen} similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
-      <ShapeMembersPanel plain currentSfen={view.sfen} members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
+      <SimilarBoardsPanel plain isRotated={view.isRotated} currentSfen={view.boardSfen} similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
+      <ShapeMembersPanel plain isRotated={view.isRotated} currentSfen={view.boardSfen} members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
     </div>
   ) : (
     <p className="text-sm text-brand-secondary-text">{similarEmptyText}</p>
@@ -326,7 +350,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         {shapeHeader}
         {boardCard}
         <Tabs value={tab} onValueChange={(v) => setTab(v as ResearchTab)} className="flex flex-col gap-2">
-          <TabsList className={`${tabListClass} grid-cols-5`}>
+          <TabsList className={`${tabListClass} grid-cols-6`}>
             <TabsTrigger value="moves" className={`${tabTriggerClass} h-12 text-[11px]`}>
               {movesTabLabel}
             </TabsTrigger>
@@ -343,6 +367,10 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
             </TabsTrigger>
             <TabsTrigger value="memo" className={`${tabTriggerClass} h-12 text-[11px]`}>
               メモ
+            </TabsTrigger>
+            <TabsTrigger value="kifu" className={`${tabTriggerClass} h-12 flex-col gap-0.5 text-[11px] [&_svg]:size-4`}>
+              <ScrollText className="h-4 w-4" aria-hidden="true" />
+              棋譜
             </TabsTrigger>
           </TabsList>
           <TabsContent value="moves" className="mt-0">
@@ -371,6 +399,9 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           <TabsContent value="memo" className="mt-0">
             {memo}
           </TabsContent>
+          <TabsContent value="kifu" className="mt-0">
+            <Card className="max-h-[70dvh]">{kifuPanel}</Card>
+          </TabsContent>
         </Tabs>
       </div>
     );
@@ -390,6 +421,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           ai: 'AI候補手',
           similar: similarTabLabel,
           memo: '研究メモ',
+          kifu: '棋譜',
         }}
         panels={{
           graph: (
@@ -417,6 +449,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           ai: engine,
           similar,
           memo,
+          kifu: kifuPanel,
         }}
         onVisibilityChange={setVisiblePanels}
       />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CopyPlus, MoreHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CopyPlus, MoreHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -14,6 +14,8 @@ interface ShapeHeaderProps {
   canDelete: boolean;
   isBusy: boolean;
   similarCount: number;
+  // 表示中の局面が属するノードにまとめた局面。2 つ以上あるときだけ切り替えを出す
+  nodeBoards: { index: number; count: number; onSwitch: (offset: number) => void };
   onRename: (name: string) => void;
   onDelete: () => void;
   onShowSimilar: () => void;
@@ -95,6 +97,7 @@ export function ShapeHeader({
   canDelete,
   isBusy,
   similarCount,
+  nodeBoards,
   onRename,
   onDelete,
   onShowSimilar,
@@ -103,6 +106,37 @@ export function ShapeHeader({
   return (
     <section aria-label="この局面" className="flex items-center gap-1.5 rounded-xl border border-brand-border bg-white p-1.5 shadow-sm">
       <NameField key={`${sfen}-${name}`} name={name} nameSuggestions={nameSuggestions} isBusy={isBusy} onRename={onRename} />
+      {nodeBoards.count > 1 && (
+        <div
+          role="group"
+          aria-label="統合局面"
+          className="flex h-[30px] flex-none items-center rounded-full border border-brand-primary-muted bg-brand-primary-light px-0.5 text-brand-text"
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="前の統合局面"
+            className="h-[26px] w-[26px] rounded-full hover:bg-white/60"
+            disabled={isBusy}
+            onClick={() => nodeBoards.onSwitch(-1)}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <span className="whitespace-nowrap text-xs font-bold">
+            統合 {nodeBoards.index + 1}/{nodeBoards.count}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="次の統合局面"
+            className="h-[26px] w-[26px] rounded-full hover:bg-white/60"
+            disabled={isBusy}
+            onClick={() => nodeBoards.onSwitch(1)}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       {similarCount > 0 && (
         <button
           type="button"

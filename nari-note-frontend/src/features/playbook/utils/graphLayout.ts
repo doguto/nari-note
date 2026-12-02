@@ -2,12 +2,15 @@ export interface LayoutNode {
   id: number;
   label: string;
   positionCount: number;
+  // 行き止まりの手順の先。ノードとしては描かない
+  isStub: boolean;
 }
 
 export interface LayoutEdge {
   from: number;
   to: number;
   labelWidth: number;
+  labelHeight: number;
 }
 
 export interface PlacedNode<N extends LayoutNode> {
@@ -34,133 +37,228 @@ export interface GraphLayout<N extends LayoutNode, E extends LayoutEdge> {
 export const NODE_HEIGHT = 30;
 const CHAR_WIDTH = 13;
 const COUNT_WIDTH = 26;
-const MIN_SLOT = 120;
-const SLOT_GAP = 24;
-const LAYER_HEIGHT = 168;
+const MIN_WIDTH = 72;
+const COLUMN_GAP = 28;
 const PADDING = 24;
-const ELBOW = 22;
+// ノードとラベルの間で、線が横に走る帯の高さ
+const BAND = 24;
+const TRACK = 8;
+const RADIUS = 8;
+
+// 段 l のノードは行 2l、段 l へ入る辺のラベルは行 2l-1 を占める
+interface Box {
+  row: number;
+  left: number;
+  right: number;
+}
+
+interface Subtree {
+  boxes: Box[];
+  // 部分木の根を 0 としたときの、中の要素の横位置
+  xs: Map<string, number>;
+}
+
+type Point = [number, number];
 
 function nodeWidth(node: LayoutNode): number {
   if (!node.label) return 0;
   return node.label.length * CHAR_WIDTH + 24 + (node.positionCount > 1 ? COUNT_WIDTH : 0);
 }
 
-// 開始からのつながりの段数で上から下へ並べる。段の中は親の並び順の平均で決める
-export function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(nodes: N[], edges: E[], rootId: number): GraphLayout<N, E> {
-  const outgoing = new Map<number, number[]>();
-  for (const e of edges) {
-    const list = outgoing.get(e.from) ?? [];
-    list.push(e.to);
-    outgoing.set(e.from, list);
-  }
-
-  const layer = new Map<number, number>([[rootId, 0]]);
-  const queue = [rootId];
-  while (queue.length > 0) {
-    const id = queue.shift()!;
-    for (const to of outgoing.get(id) ?? []) {
-      if (layer.has(to)) continue;
-      layer.set(to, layer.get(id)! + 1);
-      queue.push(to);
+function roundedPath(points: Point[]): string {
+  const corners = points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
+  let d = `M ${corners[0][0]} ${corners[0][1]}`;
+  for (let i = 1; i < corners.length; i++) {
+    const [x, y] = corners[i];
+    const next = corners[i + 1];
+    if (!next) {
+      d += ` L ${x} ${y}`;
+      continue;
     }
+    const [px, py] = corners[i - 1];
+    const before = Math.hypot(x - px, y - py);
+    const after = Math.hypot(next[0] - x, next[1] - y);
+    const r = Math.min(RADIUS, before / 2, after / 2);
+    d += ` L ${x - ((x - px) / before) * r} ${y - ((y - py) / before) * r}`;
+    d += ` Q ${x} ${y}, ${x + ((next[0] - x) / after) * r} ${y + ((next[1] - y) / after) * r}`;
   }
+  return d;
+}
 
-  const rows: N[][] = [];
-  for (const node of nodes) {
-    const l = layer.get(node.id);
-    if (l === undefined) continue;
-    (rows[l] ??= []).push(node);
-  }
-
-  const order = new Map<number, number>();
-  rows.forEach((row, l) => {
-    if (l > 0) {
-      const parentOrder = (id: number) => {
-        const parents = edges.filter((e) => e.to === id && (layer.get(e.from) ?? Infinity) < l).map((e) => order.get(e.from) ?? 0);
-        return parents.length ? parents.reduce((a, b) => a + b, 0) / parents.length : 0;
-      };
-      row.sort((a, b) => parentOrder(a.id) - parentOrder(b.id));
+// 開始から最も長い道のりを段にする。合流する辺が必ず下へ向かい、上へ戻るのは循環する辺だけになる
+function assignLayers<E extends LayoutEdge>(outgoing: Map<number, E[]>, rootId: number) {
+  const backEdges = new Set<E>();
+  const visiting = new Set<number>();
+  const seen = new Set<number>();
+  const done: number[] = [];
+  const visit = (id: number) => {
+    seen.add(id);
+    visiting.add(id);
+    for (const e of outgoing.get(id) ?? []) {
+      if (visiting.has(e.to)) backEdges.add(e);
+      else if (!seen.has(e.to)) visit(e.to);
     }
-    row.forEach((n, i) => order.set(n.id, i));
-  });
-
-  // 辺のラベル（もし＋手順）が隣と重ならないよう、行き先のノードの横幅に含める
-  const incomingLabel = new Map<number, number>();
-  // 手のラベルは出元の真下か行き先の真上に来るので、両方の横幅に含める
-  for (const e of edges) {
-    incomingLabel.set(e.to, Math.max(incomingLabel.get(e.to) ?? 0, e.labelWidth));
-    incomingLabel.set(e.from, Math.max(incomingLabel.get(e.from) ?? 0, e.labelWidth));
-  }
-  const slotOf = (n: N) => Math.max(MIN_SLOT, nodeWidth(n), incomingLabel.get(n.id) ?? 0);
-  const rowWidths = rows.map((row) => row.reduce((sum, n) => sum + slotOf(n) + SLOT_GAP, -SLOT_GAP));
-  const contentWidth = Math.max(MIN_SLOT, ...rowWidths);
-
-  const placed: PlacedNode<N>[] = [];
-  rows.forEach((row, l) => {
-    let cursor = PADDING + (contentWidth - rowWidths[l]) / 2;
-    for (const node of row) {
-      const slot = slotOf(node);
-      placed.push({ node, width: nodeWidth(node), x: cursor + slot / 2, y: PADDING + NODE_HEIGHT / 2 + l * LAYER_HEIGHT });
-      cursor += slot + SLOT_GAP;
-    }
-  });
-
-  const byId = new Map(placed.map((p) => [p.node.id, p]));
-  const siblings = new Map<string, E[]>();
-  const fanOut = new Map<number, number>();
-  const fanIn = new Map<number, number>();
-  for (const e of edges) {
-    const key = `${e.from}-${e.to}`;
-    siblings.set(key, [...(siblings.get(key) ?? []), e]);
-    fanOut.set(e.from, (fanOut.get(e.from) ?? 0) + 1);
-    fanIn.set(e.to, (fanIn.get(e.to) ?? 0) + 1);
-  }
-
-  const placedEdges: PlacedEdge<E>[] = [];
-  for (const edge of edges) {
-    const a = byId.get(edge.from);
-    const b = byId.get(edge.to);
-    if (!a || !b) continue;
-    const group = siblings.get(`${edge.from}-${edge.to}`)!;
-    const offset = group.indexOf(edge) - (group.length - 1) / 2;
-    const spread = Math.max(...group.map((e) => e.labelWidth)) + SLOT_GAP;
-    const x1 = a.x;
-    const y1 = a.width > 0 ? a.y + NODE_HEIGHT / 2 : a.y;
-    const x2 = b.x;
-    const y2 = b.width > 0 ? b.y - NODE_HEIGHT / 2 : b.y;
-
-    if (b.y > a.y) {
-      // 辺ごとに縦の通り道を 1 本持たせ、手のラベルはその上に並べる。
-      // 枝分かれする辺は行き先の真上、合流する辺は出元の真下を通ると互いに重ならない
-      const merging = (fanIn.get(edge.to) ?? 0) > 1 && group.length === 1;
-      const lane = (merging ? x1 : x2) + (group.length > 1 ? offset * spread + (x1 + x2) / 2 - x2 : 0);
-      const top = y1 + ELBOW;
-      const bottom = y2 - ELBOW;
-      placedEdges.push({
-        edge,
-        path: `M ${x1} ${y1} C ${x1} ${y1 + ELBOW * 0.6}, ${lane} ${top - ELBOW * 0.6}, ${lane} ${top} L ${lane} ${bottom} C ${lane} ${bottom + ELBOW * 0.6}, ${x2} ${y2 - ELBOW * 0.6}, ${x2} ${y2}`,
-        lane: { x: lane, top, bottom },
-      });
-    } else {
-      // 手順前後で浅い段へ合流する辺は、横に膨らませて描く
-      const right = Math.max(a.x + a.width / 2, b.x + b.width / 2) + 48 + offset * spread;
-      placedEdges.push({
-        edge,
-        path: `M ${a.x + a.width / 2} ${a.y} L ${right} ${a.y} L ${right} ${b.y} L ${b.x + b.width / 2} ${b.y}`,
-        lane: { x: right, top: a.y, bottom: b.y },
-      });
-    }
-  }
-
-  const maxRight = Math.max(
-    0,
-    ...placed.map((p) => p.x + p.width / 2),
-    ...placedEdges.map((e) => e.lane.x + e.edge.labelWidth / 2),
-  );
-  return {
-    nodes: placed,
-    edges: placedEdges,
-    width: Math.max(PADDING * 2 + contentWidth, maxRight + PADDING),
-    height: PADDING * 2 + NODE_HEIGHT + Math.max(0, rows.length - 1) * LAYER_HEIGHT,
+    visiting.delete(id);
+    done.push(id);
   };
+  visit(rootId);
+
+  const layer = new Map<number, number>(done.map((id) => [id, 0]));
+  for (const id of done.reverse()) {
+    for (const e of outgoing.get(id) ?? []) {
+      if (!backEdges.has(e)) layer.set(e.to, Math.max(layer.get(e.to)!, layer.get(id)! + 1));
+    }
+  }
+  return { layer, backEdges };
+}
+
+// 部分木を重ならないところまで寄せて並べ、親を子の中央に置く。
+// 木に含めない合流の辺も、線とラベルの通り道として葉の場所を取る
+export function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(nodes: N[], edges: E[], rootId: number): GraphLayout<N, E> {
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const outgoing = new Map<number, E[]>();
+  for (const e of edges) outgoing.set(e.from, [...(outgoing.get(e.from) ?? []), e]);
+
+  const { layer, backEdges } = assignLayers(outgoing, rootId);
+  const reachable = edges.filter((e) => layer.has(e.from));
+  const treeEdge = new Map<number, E>();
+  for (const e of reachable) {
+    if (!backEdges.has(e) && !treeEdge.has(e.to) && layer.get(e.to) === layer.get(e.from)! + 1) treeEdge.set(e.to, e);
+  }
+  const isTree = (e: E) => treeEdge.get(e.to) === e;
+  const edgeKey = new Map(edges.map((e, i) => [e, `e${i}`]));
+
+  const pathFromRoot = (id: number) => {
+    const path = [id];
+    for (let e = treeEdge.get(id); e; e = treeEdge.get(e.from)) path.unshift(e.from);
+    return path;
+  };
+  const preorder = new Map<number, number>();
+  const assignPreorder = (id: number) => {
+    preorder.set(id, preorder.size);
+    for (const e of outgoing.get(id) ?? []) if (isTree(e)) assignPreorder(e.to);
+  };
+  assignPreorder(rootId);
+
+  // 合流の辺は、行き先のある側に寄せて線の交差を減らす
+  const childrenOf = (id: number): E[] => {
+    const all = (outgoing.get(id) ?? []).filter((e) => !backEdges.has(e));
+    const result = all.filter(isTree);
+    for (const e of all.filter((edge) => !isTree(edge))) {
+      const via = pathFromRoot(e.to);
+      const index = result.findIndex((c) => isTree(c) && via.includes(c.to));
+      if (index >= 0) result.splice(index + 1, 0, e);
+      else if (preorder.get(e.to)! < preorder.get(id)!) result.unshift(e);
+      else result.push(e);
+    }
+    return result;
+  };
+
+  const build = (id: number): Subtree => {
+    const l = layer.get(id)!;
+    const boxes: Box[] = [];
+    const xs = new Map<string, number>();
+    const placed: number[] = [];
+    for (const e of childrenOf(id)) {
+      const half = Math.max(MIN_WIDTH, e.labelWidth) / 2;
+      const child: Subtree = isTree(e) ? build(e.to) : { boxes: [], xs: new Map([[edgeKey.get(e)!, 0]]) };
+      const lastRow = isTree(e) ? 2 * l + 1 : 2 * layer.get(e.to)! - 1;
+      for (let row = 2 * l + 1; row <= lastRow; row++) child.boxes.push({ row, left: -half, right: half });
+
+      let shift = placed.length ? -Infinity : 0;
+      for (const b of child.boxes) {
+        for (const other of boxes) if (other.row === b.row) shift = Math.max(shift, other.right + COLUMN_GAP - b.left);
+      }
+      placed.push(shift);
+      for (const b of child.boxes) boxes.push({ row: b.row, left: b.left + shift, right: b.right + shift });
+      child.xs.forEach((x, key) => xs.set(key, x + shift));
+    }
+    const center = placed.length ? (placed[0] + placed[placed.length - 1]) / 2 : 0;
+    for (const b of boxes) {
+      b.left -= center;
+      b.right -= center;
+    }
+    xs.forEach((x, key) => xs.set(key, x - center));
+    xs.set(`n${id}`, 0);
+    const node = nodeById.get(id)!;
+    if (!node.isStub) {
+      const half = Math.max(MIN_WIDTH, nodeWidth(node)) / 2;
+      boxes.push({ row: 2 * l, left: -half, right: half });
+    }
+    return { boxes, xs };
+  };
+  const tree = build(rootId);
+  const offset = PADDING - Math.min(...tree.boxes.map((b) => b.left));
+  const contentRight = Math.max(...tree.boxes.map((b) => b.right)) + offset;
+  const xOf = (key: string) => tree.xs.get(key)! + offset;
+
+  // 行き先や出元の違う横線が同じ高さに重ならないよう、段の間ごとに高さを割り当てる。
+  // 段の間 g は段 g の真上で、入る横線は下の帯、戻る辺が出る横線は上の帯を通る
+  const layerCount = Math.max(...layer.values()) + 1;
+  const entries: number[][] = Array.from({ length: layerCount + 1 }, () => []);
+  const exits: E[][] = Array.from({ length: layerCount + 1 }, () => []);
+  const labelHeights = new Array<number>(layerCount + 1).fill(0);
+  for (const e of reachable) {
+    const from = layer.get(e.from)!;
+    const to = layer.get(e.to)!;
+    if (backEdges.has(e)) exits[from + 1].push(e);
+    else labelHeights[from + 1] = Math.max(labelHeights[from + 1], e.labelHeight);
+    if (!isTree(e) && !entries[to].includes(e.to)) entries[to].push(e.to);
+  }
+  const bandTop = exits.map((list) => BAND + list.length * TRACK);
+  const bandBottom = entries.map((list) => BAND + Math.max(0, list.length - 1) * TRACK);
+
+  const layerY: number[] = [];
+  let y = PADDING + (entries[0].length ? bandBottom[0] : 0);
+  for (let l = 0; l < layerCount; l++) {
+    if (l > 0) y += bandTop[l] + labelHeights[l] + bandBottom[l];
+    layerY.push(y + NODE_HEIGHT / 2);
+    y += NODE_HEIGHT;
+  }
+  const bottom = y + (exits[layerCount].length ? bandTop[layerCount] : 0);
+  const gapTop = (g: number) => layerY[g - 1] + NODE_HEIGHT / 2;
+  const gapBottom = (g: number) => layerY[g] - NODE_HEIGHT / 2;
+  const entryY = (id: number) => {
+    const g = layer.get(id)!;
+    return gapBottom(g) - BAND / 2 - entries[g].indexOf(id) * TRACK;
+  };
+
+  const placedNodes = nodes
+    .filter((n) => layer.has(n.id))
+    .map((node): PlacedNode<N> => ({ node, x: xOf(`n${node.id}`), y: layerY[layer.get(node.id)!], width: nodeWidth(node) }));
+  const byId = new Map(placedNodes.map((p) => [p.node.id, p]));
+
+  let right = contentRight;
+  const placedEdges = reachable.map((edge): PlacedEdge<E> => {
+    const a = byId.get(edge.from)!;
+    const b = byId.get(edge.to)!;
+    const g = layer.get(edge.from)! + 1;
+    const start: Point = [a.x, a.width > 0 ? a.y + NODE_HEIGHT / 2 : a.y];
+    const end: Point = [b.x, b.width > 0 ? b.y - NODE_HEIGHT / 2 : b.y];
+
+    if (backEdges.has(edge)) {
+      const exit = gapTop(g) + BAND / 2 + (exits[g].indexOf(edge) + 1) * TRACK;
+      const entry = entryY(edge.to);
+      const x = right + COLUMN_GAP + edge.labelWidth / 2;
+      right = x + edge.labelWidth / 2;
+      const middle = (exit + entry) / 2;
+      const half = Math.max(edge.labelHeight, exit - entry - BAND * 2) / 2;
+      return {
+        edge,
+        path: roundedPath([start, [a.x, exit], [x, exit], [x, entry], [b.x, entry], end]),
+        lane: { x, top: middle - half, bottom: middle + half },
+      };
+    }
+
+    const x = isTree(edge) ? b.x : xOf(edgeKey.get(edge)!);
+    const top = gapTop(g) + bandTop[g];
+    const last = layer.get(edge.to)!;
+    const lane = { x, top, bottom: gapBottom(last) - bandBottom[last] };
+    const branch: Point[] = [start, [a.x, gapTop(g) + BAND / 2], [x, gapTop(g) + BAND / 2]];
+    if (b.node.isStub) return { edge, path: roundedPath([...branch, [x, top + edge.labelHeight]]), lane };
+    const merge: Point[] = isTree(edge) ? [] : [[x, entryY(edge.to)], [b.x, entryY(edge.to)]];
+    return { edge, path: roundedPath([...branch, ...merge, end]), lane };
+  });
+
+  return { nodes: placedNodes, edges: placedEdges, width: right + PADDING, height: bottom + PADDING };
 }

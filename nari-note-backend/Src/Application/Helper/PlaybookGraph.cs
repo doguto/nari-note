@@ -151,6 +151,7 @@ public class PlaybookGraph
         {
             board.Node = null;
             board.NodeId = null;
+            board.IsFlipped = false;
             foreach (var transition in this.Outgoing(board)) transition.Condition = "";
         }
         node.Boards.Clear();
@@ -158,12 +159,14 @@ public class PlaybookGraph
         this.repository.RemoveNode(node);
     }
 
-    // board の局面をノードごと target のノードに加える
-    public void Merge(PlaybookBoard target, PlaybookBoard board)
+    // board の局面をノードごと target のノードに加える。flipped なら、board の局面を反転すると target の局面に似ている。
+    // 向きは target のノードのものを保ち、加わる側の局面だけ向きを付け直す
+    public void Merge(PlaybookBoard target, PlaybookBoard board, bool flipped = false)
     {
         var keep = this.EnsureNode(target);
         var drop = this.EnsureNode(board);
         if (keep == drop) return;
+        var toggle = board.IsFlipped ^ target.IsFlipped ^ flipped;
 
         var memo = string.Join("\n", new[] { keep.Memo, drop.Memo }.Where(m => m.Length > 0));
         if (memo.Length > PlaybookNode.MemoMaxLength) throw new ArgumentException("まとめると研究メモが2000文字を超えます。先にメモを短くしてください");
@@ -171,6 +174,7 @@ public class PlaybookGraph
         foreach (var b in drop.Boards.ToList())
         {
             b.Node = keep;
+            b.IsFlipped ^= toggle;
             keep.Boards.Add(b);
         }
         drop.Boards.Clear();
@@ -189,7 +193,16 @@ public class PlaybookGraph
         node.Boards.Remove(board);
         board.Node = null;
         board.NodeId = null;
+        board.IsFlipped = false;
+        ResetOrientation(node);
         this.EnsureNode(board);
+    }
+
+    // 反転していない局面が無くなったら、残った局面の向きを基準にし直す
+    static void ResetOrientation(PlaybookNode node)
+    {
+        if (node.Boards.Count == 0 || node.Boards.Any(b => !b.IsFlipped)) return;
+        foreach (var b in node.Boards) b.IsFlipped = false;
     }
 
     PlaybookBoard AddBoard(string sfen)
@@ -226,6 +239,8 @@ public class PlaybookGraph
             node.Boards.Remove(board);
             board.Node = null;
             board.NodeId = null;
+            board.IsFlipped = false;
+            ResetOrientation(node);
             if (node.Boards.Count > 0) continue;
             this.playbook.Nodes.Remove(node);
             this.repository.RemoveNode(node);

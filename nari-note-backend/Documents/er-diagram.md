@@ -143,6 +143,7 @@ erDiagram
         uuid PlaybookId FK
         int NodeId FK "nullable。ノードでない局面は null"
         string Sfen "手数を 1 に正規化, (PlaybookId, Sfen) で一意"
+        boolean IsFlipped "ノードに先後を反転して加わっているか"
     }
     PlaybookBoardTransitions {
         int Id PK
@@ -161,4 +162,4 @@ erDiagram
 - 外部キーは `PlaybookBoards.NodeId`（`NO ACTION`。ノードを消すときはアプリ側で null にする）以外すべて `ON DELETE CASCADE`。ユーザー削除（退会・未認証ユーザー削除）で記事・講座・いいね・コメント・フォロー・通知・各種トークンがまとめて消え、講座を削除すると所属する記事も消える
 - 一意制約: `Users.Email`（`lower(Email)`）、`Users.Name`、`Tags.Name`、`EmailVerifications.Token`、`PasswordResetTokens.Token`、`(ArticleId, TagId)`、`(UserId, ArticleId)` の Likes、`(UserId, CourseId)` の CourseLikes、`(FollowerId, FollowingId)` の Follows
 - `OutboxMessages` は他テーブルと関連を持たない配送キュー（[architecture.md](./architecture.md#バックグラウンドジョブ)）
-- マイ定跡: 指した局面はすべて局面（`PlaybookBoards`）の行になり、1 手ごとの前後の局面を遷移（`PlaybookBoardTransitions`）でつなぐ。手順前後で同じ局面に着けば同じ行に合流する。開始局面・分岐点・合流点と、ユーザーがノードにした局面だけがノード（`PlaybookNodes`）に属し、ノードでない局面は入る遷移も出る遷移も 1 本以下になる。ノードから次のノードまでの遷移の並びがグラフの辺で、条件はその 1 本目の遷移に書く。似た局面をまとめると 1 つのノードに複数の局面が属し、名前と研究メモを共有する。ノードの代表は最小 ID（最初に登録した）の局面
+- マイ定跡: 指した局面はすべて局面（`PlaybookBoards`）の行になり、1 手ごとの前後の局面を遷移（`PlaybookBoardTransitions`）でつなぐ。手順前後で同じ局面に着けば同じ行に合流する。開始局面・分岐点・合流点と、ユーザーがノードにした局面だけがノード（`PlaybookNodes`）に属し、ノードでない局面は入る遷移も出る遷移も 1 本以下になる。ノードから次のノードまでの遷移の並びがグラフの辺で、条件はその 1 本目の遷移に書く。似た局面をまとめると 1 つのノードに複数の局面が属し、名前と研究メモを共有する。ノードの代表は最小 ID（最初に登録した）の局面。先後を反転した局面も同じノードにまとめられ、反転して加わった局面は `IsFlipped` が true になる。ノードの向きは `IsFlipped` が false の局面の向き

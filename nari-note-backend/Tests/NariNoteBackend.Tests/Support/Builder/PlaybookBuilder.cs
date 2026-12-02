@@ -55,13 +55,15 @@ public class PlaybookBuilder
         return board;
     }
 
-    public void Merge(PlaybookBoard keep, PlaybookBoard drop)
+    public void Merge(PlaybookBoard keep, PlaybookBoard drop, bool flipped = false)
     {
         var dropNode = drop.Node!;
+        var toggle = keep.IsFlipped ^ drop.IsFlipped ^ flipped;
         foreach (var board in dropNode.Boards.ToList())
         {
             board.Node = keep.Node;
             board.NodeId = keep.NodeId;
+            board.IsFlipped ^= toggle;
             keep.Node!.Boards.Add(board);
         }
         this.playbook.Nodes.Remove(dropNode);

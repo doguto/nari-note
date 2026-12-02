@@ -26,7 +26,7 @@ export function withDraft(
   const transitions = [...tree.transitions];
 
   for (const n of draftNodes) {
-    boards.set(n.sfen, { id: `${DRAFT_BOARD_PREFIX}${n.sfen}`, sfen: n.sfen });
+    boards.set(n.sfen, { id: `${DRAFT_BOARD_PREFIX}${n.sfen}`, sfen: n.sfen, isFlipped: false });
   }
   for (const n of draftNodes) {
     const from = boards.get(n.parentSfen);
@@ -65,6 +65,9 @@ export function withDraft(
     const keep = nodeOf(target);
     const drop = nodeOf(board);
     if (keep.id === drop.id) continue;
+    // 保存のときと同じく、まとめる先の向きを保ち、加わる側の局面だけ向きを付け直す
+    const toggle = board.isFlipped !== target.isFlipped !== join.isFlipped;
+    for (const b of boards.values()) if (b.nodeId === drop.id && toggle) b.isFlipped = !b.isFlipped;
     const memo = [keep.memo, drop.memo].filter((m) => m.length > 0).join('\n');
     nodes.set(keep.id, { ...keep, name: keep.name || drop.name, memo });
     nodes.delete(drop.id);

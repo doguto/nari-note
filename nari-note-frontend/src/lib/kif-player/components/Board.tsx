@@ -14,6 +14,8 @@ interface BoardProps {
   selectedCell?: { row: number; col: number } | null;
   markedCells?: { row: number; col: number }[];
   onCellClick?: (row: number, col: number) => void;
+  // 後手側から見た盤として、筋と段の表示を逆順にする。駒の並びは呼び出し側で回しておく
+  isRotated?: boolean;
 }
 
 function getSizeClasses(size: BoardSize = 'md') {
@@ -24,14 +26,16 @@ function getSizeClasses(size: BoardSize = 'md') {
   }
 }
 
-export function Board({ board, size = 'md', className, highlightCell, selectedCell, markedCells, onCellClick }: BoardProps) {
+export function Board({ board, size = 'md', className, highlightCell, selectedCell, markedCells, onCellClick, isRotated = false }: BoardProps) {
+  const columnLabels = isRotated ? [...COLUMN_LABELS].reverse() : COLUMN_LABELS;
+  const rowLabels = isRotated ? [...ROW_LABELS].reverse() : ROW_LABELS;
   const { cellW, cellH, labelW, text, pieceSize } = getSizeClasses(size);
 
   return (
     <div className={cn('inline-block', className)}>
       {/* 列ラベル */}
       <div className="flex">
-        {COLUMN_LABELS.map((l) => (
+        {columnLabels.map((l) => (
           <div key={l} className={cn('flex items-center justify-center font-koma text-shogi-line', cellW, cellH, text)}>
             {l}
           </div>
@@ -100,7 +104,7 @@ export function Board({ board, size = 'md', className, highlightCell, selectedCe
 
         {/* 段ラベル */}
         <div className="flex flex-col">
-          {ROW_LABELS.map((l) => (
+          {rowLabels.map((l) => (
             <div key={l} className={cn('flex items-center justify-center font-koma text-shogi-line', cellH, labelW, text)}>
               {l}
             </div>

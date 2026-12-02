@@ -13,4 +13,7 @@ public class PlaybookJoinDto
     [Required(ErrorMessage = "追加先の局面は必須です")]
     [MaxLength(PlaybookBoard.SfenMaxLength)]
     public required string TargetSfen { get; set; }
+
+    // Sfen の局面を反転すると TargetSfen の局面に似ている
+    public bool IsFlipped { get; set; }
 }

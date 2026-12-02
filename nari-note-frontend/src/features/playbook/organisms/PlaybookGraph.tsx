@@ -22,11 +22,25 @@ interface PlaybookGraphProps {
 }
 
 const MOVE_CHAR_WIDTH = 12;
-// 形を出る手は形のすぐ下、形に入る手は形のすぐ上に置く
+const CHIP_HEIGHT = 22;
+const CONDITION_HEIGHT = 20;
+const OMISSION_HEIGHT = 20;
 function labelWidth(chain: Chain): number {
-  const moveWidth = Math.max(...chain.moves.map((m) => m.label.length * MOVE_CHAR_WIDTH + 16));
+  const moveWidth = chain.first ? chain.first.label.length * MOVE_CHAR_WIDTH + 16 : 0;
   const conditionWidth = chain.condition ? chain.condition.length * 11 + 34 : 0;
   return Math.max(moveWidth, conditionWidth) + 8;
+}
+
+function hiddenMoves(chain: Chain): ChainMove[] {
+  return chain.moves.filter((m) => m.sfen !== chain.first?.sfen);
+}
+
+function headHeight(chain: Chain): number {
+  return (chain.first ? CHIP_HEIGHT : 0) + (chain.condition ? CONDITION_HEIGHT : 0);
+}
+
+function labelHeight(chain: Chain): number {
+  return headHeight(chain) + (chain.isOmitted ? OMISSION_HEIGHT : 0);
 }
 
 interface MoveChipProps {
@@ -58,16 +72,17 @@ function MoveChip({ move, isCurrent, isDraft, disabled, onSelect }: MoveChipProp
 }
 
 export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, pick, onSelect, onDeleteEdge }: PlaybookGraphProps) {
+  const isPicking = !!pick;
   const layout = useMemo(() => {
-    const collapsed = collapseGraph(tree);
-    const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c) }));
+    // まとめる先には、ふだん線に畳んでいるノードも選べる
+    const collapsed = collapseGraph(tree, isPicking);
+    const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
     return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
-  }, [tree]);
+  }, [tree, isPicking]);
   const { containerRef, view, animating, centerOn, resetOn, zoomBy, fit, handlers } = usePanZoom();
   const hasCentered = useRef(false);
   const current = tree.boards.get(currentSfen)?.nodeId;
-  const isDraftMove = (m: ChainMove) => isDraftBoard(tree, m.sfen);
-  const isPicking = !!pick;
+  const isDraftSfen = (sfen: string) => isDraftBoard(tree, sfen);
 
   const resetToRoot = () => {
     const root = layout.nodes.find((p) => p.node.id === layout.rootId);
@@ -91,13 +106,12 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
         >
           <svg width={layout.width} height={layout.height} className="absolute inset-0" aria-hidden="true">
-            {layout.edges.map(({ edge, path, lane }, i) => {
-              const isDraft = isDraftMove(edge.moves[edge.moves.length - 1]);
+            {layout.edges.map(({ edge, path }, i) => {
+              const isDraft = edge.lastSfens.every(isDraftSfen);
               return (
                 <path
                   key={i}
-                  // ノードにたどり着かない手順は、省略記号のところで線を止める
-                  d={edge.to < 0 ? `${path.split(' L ')[0]} L ${lane.x} ${(lane.top + lane.bottom) / 2}` : path}
+                  d={path}
                   fill="none"
                   strokeWidth={edge.isConditional ? 2 : 1.5}
                   strokeDasharray={edge.isConditional ? '6 5' : isDraft ? '3 4' : undefined}
@@ -109,19 +123,15 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
 
           {layout.edges.map(({ edge, lane }, i) => {
             const open = edge.to < 0;
-            const first = edge.moves[0];
-            const last = edge.moves[edge.moves.length - 1];
-            const hidden = open ? edge.moves.slice(1) : edge.moves.slice(1, -1);
-            const hiddenCurrent = hidden.find((m) => m.sfen === currentSfen);
-            const single = edge.moves.length === 1 && !open;
-            const middle = (lane.top + lane.bottom) / 2;
-            // ノードの行き先は札の方を強調するので、手順の中では強調しない
-            const isCurrentMove = (m: ChainMove) => m.sfen === currentSfen && !(edge.to >= 0 && m === last);
+            const { first } = edge;
+            const headBottom = lane.top + headHeight(edge);
+            const hiddenCurrent = hiddenMoves(edge).find((m) => m.sfen === currentSfen);
+            const showsOmission = first ? edge.isOmitted : open || !!hiddenCurrent;
             return (
               <div key={`labels-${i}`}>
                 <div
-                  className={cn('group absolute flex -translate-x-1/2 flex-col items-center gap-0.5', single && '-translate-y-1/2')}
-                  style={{ left: lane.x, top: single ? middle : lane.top }}
+                  className="group absolute flex -translate-x-1/2 flex-col items-center gap-0.5"
+                  style={{ left: lane.x, top: lane.top }}
                 >
                   {edge.condition && (
                     <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-orange-200 bg-orange-50 px-1.5 text-[11px] leading-4 text-orange-800">
@@ -129,54 +139,51 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                       {edge.condition}
                     </span>
                   )}
-                  <div className="relative">
-                    <MoveChip
-                      move={first}
-                      isCurrent={isCurrentMove(first)}
-                      isDraft={isDraftMove(first)}
-                      disabled={isPicking}
-                      onSelect={onSelect}
-                    />
-                    {/* 辺の 1 手目から先をまとめて消す。普段は隠して、手にカーソルを合わせたときだけ出す */}
-                    {!isPicking && (
-                      <button
-                        type="button"
-                        aria-label={`${first.label}以降を削除`}
-                        title="以降を削除"
-                        className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-red-700 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100"
-                        onClick={() => onDeleteEdge(first.sfen, edge.transitionId)}
-                      >
-                        <X className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
+                  {first && (
+                    <div className="relative">
+                      <MoveChip
+                        move={first}
+                        isCurrent={edge.moves.some((m) => m.sfen === first.sfen && m.sfen === currentSfen)}
+                        isDraft={isDraftSfen(first.sfen)}
+                        disabled={isPicking}
+                        onSelect={onSelect}
+                      />
+                      {/* 辺の 1 手目から先をまとめて消す。普段は隠して、手にカーソルを合わせたときだけ出す */}
+                      {!isPicking && (
+                        <button
+                          type="button"
+                          aria-label={`${first.label}以降を削除`}
+                          title="以降を削除"
+                          className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-red-700 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100"
+                          onClick={() => onDeleteEdge(first.sfen, edge.transitionId)}
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
-                {hidden.length > 0 && (
+                {showsOmission && (
                   <span
-                    title={hiddenCurrent ? `${hidden.length}手省略（今は${hiddenCurrent.label}）` : `${hidden.length}手省略`}
+                    title={hiddenCurrent ? `省略（今は${hiddenCurrent.label}）` : '省略'}
                     className={cn(
                       'absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-1 text-sm font-bold leading-4',
                       hiddenCurrent ? 'bg-brand-primary-dark text-white' : 'bg-brand-bg-light text-brand-secondary-text',
                     )}
                     style={{
                       left: lane.x,
-                      top: open ? middle + 8 : middle + 6,
+                      top: open ? headBottom + OMISSION_HEIGHT / 2 : (headBottom + lane.bottom) / 2,
                     }}
                   >
                     ⋮
                   </span>
-                )}
-                {!single && !open && (
-                  <div className="absolute -translate-x-1/2 -translate-y-full" style={{ left: lane.x, top: lane.bottom }}>
-                    <MoveChip move={last} isCurrent={isCurrentMove(last)} isDraft={isDraftMove(last)} disabled={isPicking} onSelect={onSelect} />
-                  </div>
                 )}
               </div>
             );
           })}
 
           {layout.nodes
-            .filter(({ node }) => !node.isStub)
+            .filter(({ node }) => !node.isStub && !node.isFork)
             .map(({ node, x, y, width }) => {
               const isCurrent = node.id === current;
               const isDraft = isDraftNodeId(node.id);
@@ -198,7 +205,9 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                         ? 'h-4 w-4 border-2 border-brand-primary-dark bg-brand-primary-light'
                         : isPicked
                           ? 'h-4 w-4 border-2 border-orange-700 bg-orange-50'
-                          : 'h-2.5 w-2.5 bg-shogi-koma-edge hover:scale-150',
+                          : isPicking
+                            ? 'h-2.5 w-2.5 bg-shogi-koma-edge hover:scale-150'
+                            : 'h-4 w-4 bg-shogi-koma-edge opacity-0 hover:opacity-100 focus-visible:opacity-100',
                       isDraft && !isCurrent && 'border border-dashed border-brand-secondary-text bg-white',
                       // 分岐点は小さいので、選ぶ間は指でも押せるよう当たり判定を広げる
                       isPicking && !isUnpickable && 'before:absolute before:-inset-3 before:content-[""]',

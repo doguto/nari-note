@@ -44,6 +44,35 @@ public class InspectPlaybookBoardServiceTest
     }
 
     [Fact]
+    public async Task 反転すると似ているノードを反転の印付きで返す()
+    {
+        var sente = this.builder.Name(this.builder.Line("7g7f", "3c3d", "6g6f"), "四間飛車");
+        var gote = this.builder.Name(this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d"), "後手四間飛車");
+
+        var response = await this.Inspect(sente.Sfen);
+
+        var similar = Assert.Single(response.Similar, s => s.BoardId == gote.Id);
+        Assert.True(similar.IsFlipped);
+    }
+
+    [Fact]
+    public async Task 反転してまとめた局面があれば先後の違いを条件の候補に出す()
+    {
+        this.builder.Line("7g7f", "3c3d", "6g6f", "8c8d");
+        this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d", "2f2e");
+        var root = this.builder.Build().RootSfen;
+        var sente = this.builder.Name(PlaybookBuilder.Play(root, "7g7f", "3c3d", "6g6f"), "四間飛車");
+        var gote = this.builder.Name(PlaybookBuilder.Play(root, "2g2f", "3c3d", "7g7f", "4c4d"), "後手四間飛車");
+        this.builder.Merge(sente, gote, flipped: true);
+
+        var response = await this.Inspect(gote.Sfen);
+
+        Assert.Contains(response.Members, m => m.BoardId == gote.Id && m.IsFlipped);
+        var suggestions = Assert.Single(response.ConditionSuggestions).Suggestions;
+        Assert.Equal("▲側が後手", suggestions[0]);
+    }
+
+    [Fact]
     public async Task ノードに属さない局面は名前の候補だけを返す()
     {
         this.builder.Line("7g7f", "3c3d", "2g2f");

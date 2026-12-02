@@ -8,4 +8,7 @@ public class PlaybookMemberDto
     public bool IsCurrent { get; set; }
     public bool IsRepresentative { get; set; }
     public required string Sfen { get; set; }
+
+    // ノードに反転して加わっているか
+    public bool IsFlipped { get; set; }
 }

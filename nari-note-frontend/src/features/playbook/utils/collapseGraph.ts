@@ -1,5 +1,5 @@
 import { type PlaybookTree, type TreeMove, nodeIdOf } from './playbookTree';
-import { destinationOf, moveLabel } from './shogiRules';
+import { destinationOf, flipSfen, flipUsi, moveLabel } from './shogiRules';
 
 export interface ChainMove {
   usi: string;
@@ -11,7 +11,13 @@ export interface Chain {
   transitionId: number;
   from: number;
   to: number;
+  // 札として描く手。開始局面と点を描かないノードから出る辺には無い
+  first?: ChainMove;
+  // 辺に畳んだ局面に着く手。行き先のノードに着く手は含まない
   moves: ChainMove[];
+  // 行き先に着く局面。まとめた手順の数だけある
+  lastSfens: string[];
+  isOmitted: boolean;
   condition: string;
   isConditional: boolean;
 }
@@ -22,8 +28,10 @@ export interface CollapsedNode {
   positionCount: number;
   sfen: string;
   isStub: boolean;
-  // 名前もメモも無いノードは、分岐・合流のために置いた点として描く
+  // 名前もメモも無いノードは、分岐・合流のためのもので本質ではないので点を描かない
   isJunction: boolean;
+  // 札の先で行き先が分かれるところ。線の分かれ目としてだけ使う
+  isFork: boolean;
 }
 
 export interface CollapsedGraph {
@@ -34,12 +42,21 @@ export interface CollapsedGraph {
 
 const ROOT_LABEL = '開始';
 const UNNAMED_LABEL = '名前なし';
+// 保存済みの ID・手元の ID と重ならない値にする
+const FORK_ID_BASE = 2 ** 41;
 
 interface Edge {
-  fromSfen: string;
-  first: TreeMove;
-  moves: TreeMove[];
+  from: number;
+  moves: ChainMove[];
+  transitionId: number;
+  condition: string;
   endNodeId?: number;
+}
+
+// 同じ行き先に着く手順をまとめたもの。行き止まりは 1 つにまとめる
+interface Line {
+  edges: Edge[];
+  end?: number;
 }
 
 // ノードから出る遷移を、次のノードか行き止まりまで辿って 1 本の辺にする。ノードでない局面は出る遷移が 1 本以下
@@ -48,7 +65,7 @@ function edgesOf(tree: PlaybookTree): Edge[] {
   for (const board of tree.boards.values()) {
     if (board.nodeId === undefined) continue;
     for (const first of tree.children.get(board.sfen) ?? []) {
-      const moves = [first];
+      const moves: TreeMove[] = [first];
       let cursor = first.child;
       const visited = new Set([board.sfen]);
       while (nodeIdOf(tree, cursor) === undefined && !visited.has(cursor)) {
@@ -58,18 +75,64 @@ function edgesOf(tree: PlaybookTree): Edge[] {
         moves.push(next);
         cursor = next.child;
       }
-      edges.push({ fromSfen: board.sfen, first, moves, endNodeId: nodeIdOf(tree, cursor) });
+      edges.push({
+        from: board.nodeId,
+        moves: labelMoves(board.sfen, moves, board.isFlipped),
+        transitionId: first.transition.id,
+        condition: first.transition.condition,
+        endNodeId: nodeIdOf(tree, cursor),
+      });
     }
   }
   return edges;
 }
 
-// ノードを点、ノードからノードへの遷移の並びを辺として描く。辺の手は「出る手 ⋮ 入る手」に畳む
-export function collapseGraph(tree: PlaybookTree): CollapsedGraph {
+// 出発の局面がノードに反転して加わっていれば、手もノードの向きに反転して扱う
+function labelMoves(fromSfen: string, moves: TreeMove[], isFlipped: boolean): ChainMove[] {
+  let sfen = fromSfen;
+  let previousTo: number | undefined;
+  return moves.map((m) => {
+    const usi = isFlipped ? flipUsi(m.usi) : m.usi;
+    const label = moveLabel(isFlipped ? flipSfen(sfen) : sfen, usi, previousTo);
+    previousTo = destinationOf(usi);
+    sfen = m.child;
+    return { usi, label, sfen: m.child };
+  });
+}
+
+// 残すノードか行き止まりに着くまで、畳むノードを通り抜けて辿る
+function linesFrom(starts: Edge[], outgoing: Map<number, Edge[]>, isKept: (nodeId: number) => boolean): Line[] {
+  const reached = new Set(starts);
+  const incoming = new Map<number, Edge[]>();
+  const lasts = new Map<number | undefined, Edge[]>();
+  for (const e of reached) {
+    if (e.endNodeId === undefined || isKept(e.endNodeId)) {
+      lasts.set(e.endNodeId, [...(lasts.get(e.endNodeId) ?? []), e]);
+      continue;
+    }
+    incoming.set(e.endNodeId, [...(incoming.get(e.endNodeId) ?? []), e]);
+    for (const next of outgoing.get(e.endNodeId) ?? []) reached.add(next);
+  }
+  // 行き先の無い循環は行き止まりとして扱う
+  if (lasts.size === 0) return [{ edges: [...reached] }];
+  return [...lasts].map(([end, edges]) => {
+    const members = new Set(edges);
+    for (const e of members) for (const previous of incoming.get(e.from) ?? []) members.add(previous);
+    return { edges: [...members], end };
+  });
+}
+
+// 名前かメモのあるノード・まとめたノード・開始局面を点として描き、その間を線で結ぶ。
+// 点を描かないノードは線に畳み、同じ行き先に着く線は 1 本にする。keepsAll では点を描かないノードも畳まずに残す
+export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGraph {
   const rootId = nodeIdOf(tree, tree.rootSfen)!;
   const boardsOf = (nodeId: number) => [...tree.boards.values()].filter((b) => b.nodeId === nodeId);
 
-  const nodes: CollapsedNode[] = [...tree.nodes.values()].map((n) => {
+  const edges = edgesOf(tree);
+  const outgoing = new Map<number, Edge[]>();
+  for (const e of edges) outgoing.set(e.from, [...(outgoing.get(e.from) ?? []), e]);
+
+  const allNodes = [...tree.nodes.values()].map((n): CollapsedNode => {
     const boards = boardsOf(n.id);
     const isJunction = n.id !== rootId && !n.name && !n.memo && boards.length === 1;
     return {
@@ -79,51 +142,104 @@ export function collapseGraph(tree: PlaybookTree): CollapsedGraph {
       sfen: n.id === rootId ? tree.rootSfen : boards[0].sfen,
       isStub: false,
       isJunction,
+      isFork: false,
     };
   });
+  // 条件を書いた辺の出るノードは、条件を描くために残す
+  const nodes = allNodes.filter((n) => keepsAll || !n.isJunction || (outgoing.get(n.id) ?? []).some((e) => e.condition));
+  const keptIds = new Set(nodes.map((n) => n.id));
+  const isKept = (nodeId: number) => keptIds.has(nodeId);
+  const conditional = conditionalTransitions(
+    edges.filter((e) => isKept(e.from)),
+    outgoing,
+    isKept,
+  );
 
-  let stubId = 0;
-  const stub = (sfen: string) => {
-    stubId -= 1;
-    nodes.push({ id: stubId, label: '', positionCount: 1, sfen, isStub: true, isJunction: false });
-    return stubId;
+  let extraCount = 0;
+  const addNode = (kind: 'isStub' | 'isFork', sfen: string) => {
+    extraCount += 1;
+    const id = kind === 'isStub' ? -extraCount : FORK_ID_BASE + extraCount;
+    nodes.push({ id, label: '', positionCount: 1, sfen, isStub: false, isJunction: false, isFork: false, [kind]: true });
+    return id;
+  };
+  const chainOf = (start: Edge, from: number, line: Line, first?: ChainMove): Chain => {
+    const lastSfens = line.edges.filter((e) => e.endNodeId === line.end).map((e) => e.moves[e.moves.length - 1].sfen);
+    const moves = new Map(line.edges.flatMap((e) => e.moves).map((m) => [m.sfen, m]));
+    if (line.end !== undefined) lastSfens.forEach((s) => moves.delete(s));
+    return {
+      transitionId: start.transitionId,
+      from,
+      to: line.end ?? addNode('isStub', start.moves[0].sfen),
+      first,
+      moves: [...moves.values()],
+      lastSfens,
+      isOmitted: line.edges.length > 1 || line.edges[0].moves.length > 1,
+      condition: start.condition,
+      isConditional: conditional.has(start.transitionId),
+    };
   };
 
-  const edges = edgesOf(tree);
-  const conditional = conditionalTransitions(tree, edges);
-  const chains: Chain[] = edges.map((e) => {
-    const moves: ChainMove[] = [];
-    let sfen = e.fromSfen;
-    let previousTo: number | undefined;
-    for (const m of e.moves) {
-      moves.push({ usi: m.usi, label: moveLabel(sfen, m.usi, previousTo), sfen: m.child });
-      previousTo = destinationOf(m.usi);
-      sfen = m.child;
+  const chains: Chain[] = [];
+  for (const node of [...nodes]) {
+    const out = outgoing.get(node.id) ?? [];
+    if (node.isJunction || node.id === rootId) {
+      const isSeparate = (e: Edge) => e.condition !== '' || conditional.has(e.transitionId);
+      const plain = out.filter((e) => !isSeparate(e));
+      const groups = [...(plain.length > 0 ? [plain] : []), ...out.filter(isSeparate).map((e) => [e])];
+      for (const group of groups) {
+        for (const line of linesFrom(group, outgoing, isKept)) chains.push(chainOf(group[0], node.id, line));
+      }
+      continue;
     }
-    return {
-      transitionId: e.first.transition.id,
-      from: nodeIdOf(tree, e.fromSfen)!,
-      to: e.endNodeId ?? stub(sfen),
-      moves,
-      condition: e.first.transition.condition,
-      isConditional: conditional.has(e.first.transition.id),
-    };
-  });
+    for (const start of out) {
+      const first = start.moves[0];
+      const lines = linesFrom([start], outgoing, isKept);
+      if (lines.length === 1) {
+        chains.push(chainOf(start, node.id, lines[0], first));
+        continue;
+      }
+      const last = start.moves[start.moves.length - 1];
+      const fork = addNode('isFork', last.sfen);
+      chains.push({
+        transitionId: start.transitionId,
+        from: node.id,
+        to: fork,
+        first,
+        moves: start.moves,
+        lastSfens: [last.sfen],
+        isOmitted: start.moves.length > 1,
+        condition: start.condition,
+        isConditional: conditional.has(start.transitionId),
+      });
+      for (const line of lines) {
+        const rest = { ...line, edges: line.edges.filter((e) => e !== start) };
+        chains.push({ ...chainOf(start, fork, rest), condition: '', isConditional: false });
+      }
+    }
+  }
 
   return { nodes, chains, rootId };
 }
 
 // まとめた局面から同じ手を指して行き先が分かれるのは、局面の違いで手の意味が変わるところ
-function conditionalTransitions(tree: PlaybookTree, edges: Edge[]): Set<number> {
+function conditionalTransitions(edges: Edge[], outgoing: Map<number, Edge[]>, isKept: (nodeId: number) => boolean): Set<number> {
   const groups = new Map<string, Edge[]>();
   for (const e of edges) {
-    const key = `${nodeIdOf(tree, e.fromSfen)}:${e.first.usi}`;
+    const key = `${e.from}:${e.moves[0].usi}`;
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
   const result = new Set<number>();
   for (const group of groups.values()) {
-    const destinations = new Set(group.map((e) => (e.endNodeId !== undefined ? `node:${e.endNodeId}` : `open:${e.first.transition.id}`)));
-    if (destinations.size > 1) group.forEach((e) => result.add(e.first.transition.id));
+    if (group.length === 1) continue;
+    const destinations = new Set(
+      group.map((e) =>
+        linesFrom([e], outgoing, isKept)
+          .map((l) => (l.end !== undefined ? `node:${l.end}` : `open:${e.transitionId}`))
+          .sort()
+          .join(),
+      ),
+    );
+    if (destinations.size > 1) group.forEach((e) => result.add(e.transitionId));
   }
   return result;
 }

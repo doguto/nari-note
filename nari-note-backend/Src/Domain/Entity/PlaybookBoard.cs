@@ -26,6 +26,9 @@ public class PlaybookBoard : EntityBase
     [MaxLength(SfenMaxLength)]
     public required string Sfen { get; set; }
 
+    // ノードに反転して加わっているか。グラフや盤は、反転していない局面の向きにそろえて表示する。ノードに属さなければ false
+    public bool IsFlipped { get; set; }
+
     // Navigation Properties
     public Playbook Playbook { get; set; } = null!;
     public PlaybookNode? Node { get; set; }

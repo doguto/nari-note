@@ -315,3 +315,19 @@ export function sequenceLabels(sfen: string, usis: string[]): string[] {
   }
   return labels;
 }
+
+// 盤を 180° 回し、駒・持駒・手番の先後を入れ替える。バックエンドの ShogiBoard.Flip と同じ
+export function flipSfen(sfen: string): string {
+  const position = fromSfen(sfen);
+  const board = position.board.map((_, sq) => {
+    const piece = position.board[80 - sq];
+    return piece ? { ...piece, side: opponent(piece.side) } : null;
+  });
+  return toSfen({ board, hands: { b: position.hands.w, w: position.hands.b }, turn: opponent(position.turn) });
+}
+
+export function flipUsi(usi: string): string {
+  const flipSquare = (name: string) => squareName(80 - parseSquare(name));
+  if (usi[1] === '*') return `${usi.slice(0, 2)}${flipSquare(usi.slice(2, 4))}`;
+  return `${flipSquare(usi.slice(0, 2))}${flipSquare(usi.slice(2, 4))}${usi.slice(4)}`;
+}
