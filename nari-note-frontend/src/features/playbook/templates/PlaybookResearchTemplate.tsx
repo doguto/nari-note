@@ -207,6 +207,9 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     />
   );
 
+  const currentNodeId = tree.boards.get(view.sfen)?.nodeId;
+  const nodeBoards = currentNodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === currentNodeId);
+  const nodeBoardIndex = nodeBoards.findIndex((b) => b.sfen === view.sfen);
   const shapeHeader = (
     <ShapeHeader
       sfen={view.sfen}
@@ -216,22 +219,19 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       canDelete={!shape.isRoot}
       isBusy={isBusy}
       similarCount={shape.similar.length}
+      nodeBoards={{
+        index: nodeBoardIndex,
+        count: nodeBoards.length,
+        onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
+      }}
       onRename={onRename}
       onDelete={onDeletePosition}
       onShowSimilar={() => (isWide ? dockRef.current?.show('similar') : setTab('similar'))}
       onStartMerge={startMerge}
     />
   );
-  const currentNodeId = tree.boards.get(view.sfen)?.nodeId;
-  const nodeBoards = currentNodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === currentNodeId);
-  const nodeBoardIndex = nodeBoards.findIndex((b) => b.sfen === view.sfen);
   const boardCard = (
     <BoardCard
-      nodeBoards={{
-        index: nodeBoardIndex,
-        count: nodeBoards.length,
-        onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
-      }}
       sfen={view.boardSfen}
       legalMoves={view.legalMoves}
       lastMoveUsi={view.lastMoveUsi}
@@ -240,6 +240,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       disabled={isBusy}
       canBack={view.ply > 0}
       canForward={view.canForward}
+      movesByNode={kifu.currentPly === null}
       isRotated={view.isRotated}
       isFlipped={view.isFlipped}
       onMove={onMove}

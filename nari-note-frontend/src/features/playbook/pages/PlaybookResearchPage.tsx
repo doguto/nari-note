@@ -23,7 +23,8 @@ import type { KifuMoveState, ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
 import { withDraft } from '../utils/draftTree';
 import { type Kifu, decodeKifuFile, readKifu } from '../utils/kifu';
-import { buildPlaybookTree, contains, edgeThrough, isFlippedAt, pathTo } from '../utils/playbookTree';
+import { buildPlaybookTree, contains, edgeThrough, isFlippedAt, nodeIdOf, pathTo } from '../utils/playbookTree';
+import { type RouteStep, movesFrom, routeTo } from '../utils/route';
 import { destinationOf, flipSfen, flipUsi, legalMoves, moveLabel, play as playOn } from '../utils/shogiRules';
 
 interface PlaybookResearchPageProps {
@@ -45,6 +46,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const [errorMessage, setErrorMessage] = useState<string>();
   const [selected, setSelected] = useState<{ sfen: string; index: number } | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
+  const [route, setRoute] = useState<RouteStep[] | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const draft = useResearchDraft();
   const [engine, setEngine] = useAnalysisEngine();
@@ -89,10 +91,6 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   // 保存していない手は保存済みの局面からつながっていないと保存できないので、定跡の開始局面より後の棋譜の局面からだけ指せる
   const canBranch = !isKifuOnly || (kifuRootIndex >= 0 && sfenKifuPly >= kifuRootIndex);
 
-  const navigate = (next: string) => {
-    setErrorMessage(undefined);
-    setCurrent(next);
-  };
   const onError = (message: string) => () => setErrorMessage(message);
   const closeDialog = { onSettled: () => setPendingDelete(null) };
 
@@ -140,16 +138,44 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     return () => window.removeEventListener('beforeunload', warn);
   }, [draft.count]);
 
-  const path = useMemo(() => {
+  // 棋譜をたどっている間を除き、来た道を戻れるよう、たどった手順があれば最短の手順より優先する
+  const walked = useMemo(() => {
+    if (!tree || !sfen || !route || isFollowingKifu) return null;
+    const steps = routeTo(route, sfen);
+    return steps?.every((s) => contains(tree, s.from) || draft.get(s.from)) ? steps : null;
+  }, [tree, sfen, route, isFollowingKifu, draft]);
+
+  const path = useMemo((): RouteStep[] => {
     if (!tree || !sfen) return [];
     if (kifu && isFollowingKifu) {
-      return kifu.moves.slice(0, kifuPly).map((m, i) => ({ sfen: kifuPositions[i], usi: m.usi, label: m.label }));
+      return kifu.moves.slice(0, kifuPly).map((m, i) => ({ from: kifuPositions[i], usi: m.usi, to: m.sfen }));
     }
-    if (contains(tree, sfen)) return pathTo(tree, sfen);
-    const line = draft.lineTo(sfen);
-    if (!line) return [];
-    return [...pathTo(tree, line.anchorSfen), ...line.nodes.map((n) => ({ sfen: n.parentSfen, usi: n.usi, label: n.label }))];
-  }, [tree, sfen, draft, kifu, isFollowingKifu, kifuPly, kifuPositions]);
+    if (walked) return walked;
+    const line = contains(tree, sfen) ? null : draft.lineTo(sfen);
+    if (!contains(tree, sfen) && !line) return [];
+    const steps = [
+      ...pathTo(tree, line?.anchorSfen ?? sfen),
+      ...(line?.nodes ?? []).map((n) => ({ sfen: n.parentSfen, usi: n.usi })),
+    ];
+    return steps.map((s, i) => ({ from: s.sfen, usi: s.usi, to: steps[i + 1]?.sfen ?? sfen }));
+  }, [tree, sfen, draft, kifu, isFollowingKifu, kifuPly, kifuPositions, walked]);
+
+  const navigate = (next: string) => {
+    setErrorMessage(undefined);
+    setCurrent(next);
+    const line = walked ? route : path;
+    setRoute(!isFollowingKifu && line && routeTo(line, next) ? line : null);
+  };
+  const advance = (steps: RouteStep[]) => {
+    const next = steps[steps.length - 1].to;
+    navigate(next);
+    if (isFollowingKifu || isKifuOnly) return;
+    const line = walked ? route : path;
+    const isOnLine = steps.every((step) => line?.some((s) => s.from === step.from && s.to === step.to)) || routeTo(path, next);
+    setRoute(isOnLine ? line : [...path, ...steps]);
+  };
+
+  const forwardMoves = useMemo(() => (graphTree && sfen ? movesFrom(graphTree, sfen) : []), [graphTree, sfen]);
 
   const board = sfen ? tree?.boards.get(sfen) : undefined;
   const nodeId = board?.nodeId;
@@ -161,7 +187,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     const shown = isFlippedView ? flipSfen(sfen) : sfen;
     const previousTo = last ? destinationOf(flip(last.usi)) : undefined;
     const suggestions = new Map((inspection.data?.conditionSuggestions ?? []).map((c) => [c.transitionId, c.suggestions]));
-    // ノードでない局面では保存済みの手を出さない。辺を進むのは → キーで行う
+    // ノードでない局面では保存済みの手を出さない。辺を進むのは → キーか「次のノード」で行う
     const saved: ResearchMove[] =
       nodeId !== undefined
         ? (tree.children.get(sfen) ?? []).map((m) => ({
@@ -189,9 +215,9 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       ply: path.length,
       moves: [...saved, ...drafts],
       isDraft: !contains(tree, sfen),
-      canForward: saved.length + drafts.length > 0 || (isFollowingKifu && kifuPly < kifuPositions.length - 1),
+      canForward: forwardMoves.length > 0 || (isFollowingKifu && kifuPly < kifuPositions.length - 1),
     };
-  }, [tree, sfen, nodeId, path, draft, inspection.data, canBranch, isFollowingKifu, kifuPly, kifuPositions, isFlippedView, isRotated, isFlippedInNode]);
+  }, [tree, sfen, nodeId, path, draft, forwardMoves, inspection.data, canBranch, isFollowingKifu, kifuPly, kifuPositions, isFlippedView, isRotated, isFlippedInNode]);
 
   // 保存していないノードへの追加も含めた、表示中の局面のノード
   const graphNodeId = sfen ? graphTree?.boards.get(sfen)?.nodeId : undefined;
@@ -265,7 +291,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       const previousTo = last ? destinationOf(last.usi) : undefined;
       draft.add({ sfen: child, parentSfen: sfen, usi, label: moveLabel(sfen, usi, previousTo) });
     }
-    navigate(child);
+    advance([{ from: sfen, usi, to: child }]);
   };
 
   const goFirst = () => {
@@ -278,7 +304,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       return;
     }
     const previous = path[path.length - 1];
-    if (previous) navigate(previous.sfen);
+    if (previous) navigate(previous.from);
   };
   // ノードでない局面では保存済みの手を一覧に出さないので、次の遷移で進む
   const goForward = () => {
@@ -289,9 +315,36 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     }
     const shownMove = view?.moves[selectedIndex];
     if (shownMove) return playShown(shownMove.usi);
-    const saved = tree.children.get(sfen)?.[0];
-    if (saved) return play(saved.usi);
-    if (view?.moves[0]) playShown(view.moves[0].usi);
+    const step = nextStep(sfen);
+    if (step) advance([step]);
+  };
+  const nextStep = (from: string): RouteStep | undefined => {
+    if (!graphTree) return undefined;
+    const moves = movesFrom(graphTree, from);
+    const visited = (walked ? route : null)?.find((s) => s.from === from);
+    const move = moves.find((m) => m.usi === visited?.usi && m.child === visited.to) ?? moves[0];
+    return move && { from, usi: move.usi, to: move.child };
+  };
+  // 先にノードが無ければ手順の最後で止まる
+  const goNextNode = () => {
+    if (!graphTree || !sfen) return;
+    if (isFollowingKifu) return goForward();
+    const shownMove = view?.moves[selectedIndex];
+    const chosen = shownMove && forwardMoves.find((m) => m.usi === toView(shownMove.usi));
+    let step = chosen ? { from: sfen, usi: chosen.usi, to: chosen.child } : nextStep(sfen);
+    const steps: RouteStep[] = [];
+    while (step) {
+      steps.push(step);
+      if (nodeIdOf(graphTree, step.to) !== undefined) break;
+      step = nextStep(step.to);
+    }
+    if (steps.length > 0) advance(steps);
+  };
+  const goPreviousNode = () => {
+    if (!graphTree) return;
+    if (isFollowingKifu) return goBack();
+    const previous = path.findLast((s) => nodeIdOf(graphTree, s.from) !== undefined) ?? path[0];
+    if (previous) navigate(previous.from);
   };
 
   useEffect(() => {
@@ -409,8 +462,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           if (target) navigate(target.sfen);
         }}
         onFirst={goFirst}
-        onBack={goBack}
-        onForward={goForward}
+        onBack={goPreviousNode}
+        onForward={goNextNode}
         onMove={playShown}
         onChangeCondition={(transitionId, condition) => updateTransition.mutate({ id: playbookId, transitionId, condition })}
         onDeleteTransition={confirmDeleteTransition}
