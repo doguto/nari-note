@@ -28,7 +28,8 @@ public class MergePlaybookNodesService
 
         new PlaybookGraph(playbook, this.playbookRepository).Merge(
             PlaybookAccess.FindBoard(playbook, request.BoardId),
-            PlaybookAccess.FindBoard(playbook, request.OtherBoardId)
+            PlaybookAccess.FindBoard(playbook, request.OtherBoardId),
+            request.IsFlipped
         );
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();

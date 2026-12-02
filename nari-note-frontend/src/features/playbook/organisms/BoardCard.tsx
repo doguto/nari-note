@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, ChevronsLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, FlipVertical2 } from 'lucide-react';
 import type { BoardSize } from '@/lib/kif-player';
 import { Button } from '@/components/ui/button';
 import { ScaleToFit } from '@/components/molecules';
@@ -17,12 +17,17 @@ interface BoardCardProps {
   disabled: boolean;
   canBack: boolean;
   canForward: boolean;
+  // 後手側から見るか
+  isRotated: boolean;
+  // 反転ボタンが押されているか
+  isFlipped: boolean;
   // 表示中の局面が属するノードにまとめた局面。2 つ以上あるときだけ切り替えを出す
   nodeBoards?: { index: number; count: number; onSwitch: (offset: number) => void };
   onMove: (usi: string) => void;
   onFirst: () => void;
   onBack: () => void;
   onForward: () => void;
+  onFlip: () => void;
 }
 
 export function BoardCard({
@@ -34,20 +39,24 @@ export function BoardCard({
   disabled,
   canBack,
   canForward,
+  isRotated,
+  isFlipped,
   nodeBoards,
   onMove,
   onFirst,
   onBack,
   onForward,
+  onFlip,
 }: BoardCardProps) {
   const board = (
     <ResearchBoard
-      key={sfen}
+      key={`${sfen}-${isRotated}`}
       sfen={sfen}
       legalMoves={legalMoves}
       lastMoveUsi={lastMoveUsi ?? undefined}
       size={size}
       disabled={disabled}
+      isRotated={isRotated}
       onMove={onMove}
     />
   );
@@ -69,6 +78,10 @@ export function BoardCard({
         </Button>
         <Button variant="outline" size="icon" aria-label="1手後" disabled={!canForward} onClick={onForward}>
           <ChevronRight aria-hidden="true" />
+        </Button>
+        <Button variant={isFlipped ? 'default' : 'outline'} aria-pressed={isFlipped} title="盤の上下の入れ替え" onClick={onFlip}>
+          <FlipVertical2 aria-hidden="true" />
+          反転
         </Button>
         {nodeBoards && nodeBoards.count > 1 && (
           <div className="ml-2 flex items-center gap-1 border-l border-brand-border pl-3">

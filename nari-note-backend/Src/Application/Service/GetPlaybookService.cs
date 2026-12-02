@@ -34,7 +34,7 @@ public class GetPlaybookService
                 .ToList(),
             Boards = playbook.Boards
                 .OrderBy(b => b.Id.Value)
-                .Select(b => new PlaybookBoardDto { Id = b.Id, NodeId = b.NodeId, Sfen = b.Node != null ? b.Sfen : null })
+                .Select(b => new PlaybookBoardDto { Id = b.Id, NodeId = b.NodeId, Sfen = b.Node != null ? b.Sfen : null, IsFlipped = b.IsFlipped })
                 .ToList(),
             Transitions = playbook.Transitions
                 .OrderBy(t => t.Id.Value)

@@ -1,5 +1,5 @@
 import { type PlaybookTree, type TreeMove, nodeIdOf } from './playbookTree';
-import { destinationOf, moveLabel } from './shogiRules';
+import { destinationOf, flipSfen, flipUsi, moveLabel } from './shogiRules';
 
 export interface ChainMove {
   usi: string;
@@ -37,6 +37,8 @@ const UNNAMED_LABEL = '名前なし';
 
 interface Edge {
   fromSfen: string;
+  // 出発の局面がノードに反転して加わっていれば、手もノードの向きに反転して扱う
+  isFlipped: boolean;
   first: TreeMove;
   moves: TreeMove[];
   endNodeId?: number;
@@ -58,7 +60,7 @@ function edgesOf(tree: PlaybookTree): Edge[] {
         moves.push(next);
         cursor = next.child;
       }
-      edges.push({ fromSfen: board.sfen, first, moves, endNodeId: nodeIdOf(tree, cursor) });
+      edges.push({ fromSfen: board.sfen, isFlipped: board.isFlipped, first, moves, endNodeId: nodeIdOf(tree, cursor) });
     }
   }
   return edges;
@@ -93,11 +95,14 @@ export function collapseGraph(tree: PlaybookTree): CollapsedGraph {
   const conditional = conditionalTransitions(tree, edges);
   const chains: Chain[] = edges.map((e) => {
     const moves: ChainMove[] = [];
+    const view = (s: string) => (e.isFlipped ? flipSfen(s) : s);
+    const viewUsi = (u: string) => (e.isFlipped ? flipUsi(u) : u);
     let sfen = e.fromSfen;
     let previousTo: number | undefined;
     for (const m of e.moves) {
-      moves.push({ usi: m.usi, label: moveLabel(sfen, m.usi, previousTo), sfen: m.child });
-      previousTo = destinationOf(m.usi);
+      const usi = viewUsi(m.usi);
+      moves.push({ usi, label: moveLabel(view(sfen), usi, previousTo), sfen: m.child });
+      previousTo = destinationOf(usi);
       sfen = m.child;
     }
     return {
@@ -117,7 +122,7 @@ export function collapseGraph(tree: PlaybookTree): CollapsedGraph {
 function conditionalTransitions(tree: PlaybookTree, edges: Edge[]): Set<number> {
   const groups = new Map<string, Edge[]>();
   for (const e of edges) {
-    const key = `${nodeIdOf(tree, e.fromSfen)}:${e.first.usi}`;
+    const key = `${nodeIdOf(tree, e.fromSfen)}:${e.isFlipped ? flipUsi(e.first.usi) : e.first.usi}`;
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
   const result = new Set<number>();

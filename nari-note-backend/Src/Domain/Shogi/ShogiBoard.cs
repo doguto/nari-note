@@ -52,6 +52,11 @@ public readonly record struct ShogiMove(int? From, int To, PieceKind? Drop, bool
         if (this.Drop.HasValue) return $"{ShogiBoard.LetterOf(this.Drop.Value)}*{to}";
         return ShogiBoard.SquareName(this.From!.Value) + to + (this.Promote ? "+" : "");
     }
+
+    // 反転した局面で同じ意味になる手
+    public ShogiMove Flip() => this with { From = this.From is { } from ? ShogiBoard.FlipSquare(from) : null, To = ShogiBoard.FlipSquare(this.To) };
+
+    public static string FlipUsi(string usi) => Parse(usi).Flip().ToUsi();
 }
 
 // マスの番号は (筋 - 1) * 9 + 段（一段目が 0）。USI の 7g は 7 筋 7 段目
@@ -189,6 +194,27 @@ public class ShogiBoard
     }
 
     public static string Normalize(string sfen) => FromSfen(sfen).ToSfen();
+
+    // 盤を 180° 回し、駒・持駒・手番の先後を入れ替える。将棋としては同じ形を逆の側から見たものになる
+    public ShogiBoard Flip()
+    {
+        var flipped = new ShogiBoard { Turn = Opponent(this.Turn) };
+        for (var sq = 0; sq < 81; sq++)
+        {
+            if (this.board[sq] is { } piece) flipped.board[FlipSquare(sq)] = piece with { Side = Opponent(piece.Side) };
+        }
+        foreach (var side in new[] { Side.Sente, Side.Gote })
+        {
+            foreach (var kind in Enum.GetValues<PieceKind>())
+            {
+                if (kind == PieceKind.King) continue;
+                flipped.hands[(int)Opponent(side), (int)kind] = this.hands[(int)side, (int)kind];
+            }
+        }
+        return flipped;
+    }
+
+    public static int FlipSquare(int square) => 80 - square;
 
     // 手番でない側に王手がかかっている局面は、実戦では現れず次の一手で玉が取れてしまう
     public bool IsValidTurn() => !this.IsInCheck(Opponent(this.Turn));

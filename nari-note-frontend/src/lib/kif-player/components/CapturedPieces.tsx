@@ -8,6 +8,8 @@ interface CapturedPiecesProps {
   pieces: CapturedPiece[];
   owner: PieceOwner;
   playerName?: string;
+  // 「〜の持駒」の代わりに出す見出し
+  label?: string;
   size?: BoardSize;
   onPieceClick?: (owner: PieceOwner, type: PieceType) => void;
   isSelected?: (owner: PieceOwner, type: PieceType) => boolean;
@@ -23,7 +25,7 @@ function getSizeClasses(size: BoardSize = 'md') {
 }
 
 export function CapturedPieces({
-  pieces, owner, playerName, size = 'md',
+  pieces, owner, playerName, label, size = 'md',
   onPieceClick, isSelected, onHandZoneClick,
 }: CapturedPiecesProps) {
   const { text, pieceSize } = getSizeClasses(size);
@@ -35,7 +37,7 @@ export function CapturedPieces({
       className={cn('flex items-center gap-2 py-2 font-serif', text)}
       onClick={() => onHandZoneClick?.(owner)}
     >
-      <span className="font-bold text-black">{displayName}の持駒：</span>
+      <span className="font-bold text-black">{label ?? `${displayName}の持駒`}：</span>
       {pieces.length === 0 ? (
         <span className="text-gray-600">なし</span>
       ) : (

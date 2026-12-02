@@ -39,7 +39,7 @@ public class SavePlaybookService
         }
         foreach (var join in request.Joins)
         {
-            graph.Merge(graph.FindForceBoard(ShogiBoard.Normalize(join.TargetSfen)), graph.FindForceBoard(ShogiBoard.Normalize(join.Sfen)));
+            graph.Merge(graph.FindForceBoard(ShogiBoard.Normalize(join.TargetSfen)), graph.FindForceBoard(ShogiBoard.Normalize(join.Sfen)), join.IsFlipped);
         }
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();

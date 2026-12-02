@@ -36,6 +36,39 @@ public class ShogiBoardTest
     }
 
     [Fact]
+    public void 反転すると盤が180度回り駒と持駒と手番の先後が入れ替わる()
+    {
+        var position = ShogiBoard.FromSfen("lnsgkgsnl/1r5+B1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/7R1/LNSGKGSNL w B 1");
+
+        Assert.Equal("lnsgkgsnl/1r7/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1+b5R1/LNSGKGSNL b b 1", position.Flip().ToSfen());
+        Assert.Equal(position.ToSfen(), position.Flip().Flip().ToSfen());
+    }
+
+    [Fact]
+    public void 平手の初期局面を反転すると後手番の平手になる()
+    {
+        Assert.Equal(ShogiBoard.Hirate.Replace(" b ", " w "), ShogiBoard.FromSfen(ShogiBoard.Hirate).Flip().ToSfen());
+    }
+
+    [Theory]
+    [InlineData("7g7f", "3c3d")]
+    [InlineData("8h2b+", "2b8h+")]
+    [InlineData("B*4e", "B*6e")]
+    public void 手を反転すると反転した局面で同じ意味の手になる(string usi, string expected)
+    {
+        Assert.Equal(expected, ShogiMove.FlipUsi(usi));
+    }
+
+    [Fact]
+    public void 反転した局面で反転した手を指すと指した後の局面を反転したものになる()
+    {
+        var position = ShogiBoard.FromSfen(ShogiBoard.Hirate).Apply(ShogiMove.Parse("7g7f")).Apply(ShogiMove.Parse("3c3d"));
+        var move = ShogiMove.Parse("8h2b+");
+
+        Assert.Equal(position.Apply(move).Flip().ToSfen(), position.Flip().Apply(move.Flip()).ToSfen());
+    }
+
+    [Fact]
     public void 二歩になる歩は打てない()
     {
         var position = ShogiBoard.FromSfen("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b P 1");

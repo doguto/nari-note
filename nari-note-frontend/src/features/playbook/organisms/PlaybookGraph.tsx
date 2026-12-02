@@ -22,11 +22,28 @@ interface PlaybookGraphProps {
 }
 
 const MOVE_CHAR_WIDTH = 12;
+const CHIP_HEIGHT = 22;
+const CONDITION_HEIGHT = 20;
+const OMISSION_HEIGHT = 20;
 // 形を出る手は形のすぐ下、形に入る手は形のすぐ上に置く
 function labelWidth(chain: Chain): number {
   const moveWidth = Math.max(...chain.moves.map((m) => m.label.length * MOVE_CHAR_WIDTH + 16));
   const conditionWidth = chain.condition ? chain.condition.length * 11 + 34 : 0;
   return Math.max(moveWidth, conditionWidth) + 8;
+}
+
+function hiddenMoves(chain: Chain): ChainMove[] {
+  return chain.to < 0 ? chain.moves.slice(1) : chain.moves.slice(1, -1);
+}
+
+function headHeight(chain: Chain): number {
+  return CHIP_HEIGHT + (chain.condition ? CONDITION_HEIGHT : 0);
+}
+
+function labelHeight(chain: Chain): number {
+  const omission = hiddenMoves(chain).length > 0 ? OMISSION_HEIGHT : 6;
+  if (chain.to < 0) return headHeight(chain) + (chain.moves.length > 1 ? omission : 0);
+  return headHeight(chain) + (chain.moves.length > 1 ? omission + CHIP_HEIGHT : 0);
 }
 
 interface MoveChipProps {
@@ -60,7 +77,7 @@ function MoveChip({ move, isCurrent, isDraft, disabled, onSelect }: MoveChipProp
 export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, pick, onSelect, onDeleteEdge }: PlaybookGraphProps) {
   const layout = useMemo(() => {
     const collapsed = collapseGraph(tree);
-    const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c) }));
+    const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
     return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
   }, [tree]);
   const { containerRef, view, animating, centerOn, resetOn, zoomBy, fit, handlers } = usePanZoom();
@@ -91,13 +108,12 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
         >
           <svg width={layout.width} height={layout.height} className="absolute inset-0" aria-hidden="true">
-            {layout.edges.map(({ edge, path, lane }, i) => {
+            {layout.edges.map(({ edge, path }, i) => {
               const isDraft = isDraftMove(edge.moves[edge.moves.length - 1]);
               return (
                 <path
                   key={i}
-                  // ノードにたどり着かない手順は、省略記号のところで線を止める
-                  d={edge.to < 0 ? `${path.split(' L ')[0]} L ${lane.x} ${(lane.top + lane.bottom) / 2}` : path}
+                  d={path}
                   fill="none"
                   strokeWidth={edge.isConditional ? 2 : 1.5}
                   strokeDasharray={edge.isConditional ? '6 5' : isDraft ? '3 4' : undefined}
@@ -111,17 +127,17 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
             const open = edge.to < 0;
             const first = edge.moves[0];
             const last = edge.moves[edge.moves.length - 1];
-            const hidden = open ? edge.moves.slice(1) : edge.moves.slice(1, -1);
+            const hidden = hiddenMoves(edge);
             const hiddenCurrent = hidden.find((m) => m.sfen === currentSfen);
             const single = edge.moves.length === 1 && !open;
-            const middle = (lane.top + lane.bottom) / 2;
+            const headBottom = lane.top + headHeight(edge);
             // ノードの行き先は札の方を強調するので、手順の中では強調しない
             const isCurrentMove = (m: ChainMove) => m.sfen === currentSfen && !(edge.to >= 0 && m === last);
             return (
               <div key={`labels-${i}`}>
                 <div
-                  className={cn('group absolute flex -translate-x-1/2 flex-col items-center gap-0.5', single && '-translate-y-1/2')}
-                  style={{ left: lane.x, top: single ? middle : lane.top }}
+                  className="group absolute flex -translate-x-1/2 flex-col items-center gap-0.5"
+                  style={{ left: lane.x, top: lane.top }}
                 >
                   {edge.condition && (
                     <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-orange-200 bg-orange-50 px-1.5 text-[11px] leading-4 text-orange-800">
@@ -160,7 +176,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                     )}
                     style={{
                       left: lane.x,
-                      top: open ? middle + 8 : middle + 6,
+                      top: open ? headBottom + OMISSION_HEIGHT / 2 : (headBottom + lane.bottom - CHIP_HEIGHT) / 2,
                     }}
                   >
                     ⋮

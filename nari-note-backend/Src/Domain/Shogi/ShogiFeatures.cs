@@ -39,7 +39,7 @@ public static class ShogiFeatures
         var gote = Castle(position, Side.Gote);
         if (sente is not null || gote is not null)
         {
-            suggestions.Add($"{sente ?? Style(position, Side.Sente) ?? "先手"} 対 {gote ?? Style(position, Side.Gote) ?? "後手"}");
+            suggestions.Add($"{sente ?? Style(position, Side.Sente) ?? "▲"} 対 {gote ?? Style(position, Side.Gote) ?? "△"}");
         }
         return suggestions.Distinct().Take(MaxSuggestions).ToList();
     }
@@ -97,7 +97,7 @@ public static class ShogiFeatures
         var goteStatic = gote is null or "居飛車" or "右四間飛車";
         if (senteStatic && goteStatic) return IsBishopExchanged(position) ? "角換わり" : "相居飛車";
         if (!senteStatic && !goteStatic) return "相振り飛車";
-        return senteStatic ? $"後手{gote}" : $"先手{sente}";
+        return senteStatic ? $"△{gote}" : $"▲{sente}";
     }
 
     static string Formation(ShogiBoard position)
@@ -117,16 +117,16 @@ public static class ShogiFeatures
     static string? EdgeLabel(ShogiBoard position, int file) => EdgeState(position, file) switch
     {
         (true, true) => $"{file}筋突き合い",
-        (true, false) => $"{file}筋先手だけ",
-        (false, true) => $"{file}筋後手だけ",
+        (true, false) => $"{file}筋▲だけ",
+        (false, true) => $"{file}筋△だけ",
         _ => null,
     };
 
     static string EdgeCondition(ShogiBoard position, int file) => EdgeState(position, file) switch
     {
         (true, true) => $"{file}筋を突き合っている",
-        (true, false) => $"{file}筋を先手だけ突いている",
-        (false, true) => $"{file}筋を後手だけ突いている",
+        (true, false) => $"{file}筋を▲だけ突いている",
+        (false, true) => $"{file}筋を△だけ突いている",
         _ => $"{file}筋を突いていない",
     };
 

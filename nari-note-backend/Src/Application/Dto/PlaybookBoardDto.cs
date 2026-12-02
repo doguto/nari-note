@@ -9,4 +9,7 @@ public class PlaybookBoardDto
 
     // 応答を小さくするため、ノードの局面だけに入れる。ほかの局面は開始局面から遷移を指して求める
     public string? Sfen { get; set; }
+
+    // ノードに反転して加わっているか
+    public bool IsFlipped { get; set; }
 }

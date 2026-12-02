@@ -5,6 +5,8 @@ export interface TreeBoard {
   id: string;
   nodeId?: number;
   sfen: string;
+  // ノードに反転して加わっているか
+  isFlipped: boolean;
 }
 
 export interface TreeMove {
@@ -57,7 +59,7 @@ export function buildPlaybookTree(data: GetPlaybookResponse): PlaybookTree {
 
   const boards = data.boards.flatMap((b) => {
     const sfen = sfenById.get(b.id);
-    return sfen ? [{ id: b.id, nodeId: b.nodeId ?? undefined, sfen }] : [];
+    return sfen ? [{ id: b.id, nodeId: b.nodeId ?? undefined, sfen, isFlipped: b.isFlipped }] : [];
   });
   return {
     rootSfen: data.rootSfen,
@@ -94,6 +96,19 @@ export function pathTo(tree: PlaybookTree, sfen: string): PathStep[] {
     previousTo = destinationOf(m.usi);
     return { ...m, label };
   });
+}
+
+// 局面をノードの向きで見るときに反転するか。辺の途中の局面は、辺を出たノードの局面の向きを引き継ぐ
+export function isFlippedAt(tree: PlaybookTree, sfen: string): boolean {
+  let cursor = sfen;
+  for (;;) {
+    const board = tree.boards.get(cursor);
+    if (!board) return false;
+    if (board.nodeId !== undefined) return board.isFlipped;
+    const parent = tree.parents.get(cursor);
+    if (!parent) return false;
+    cursor = parent.sfen;
+  }
 }
 
 // ノードでない局面が載っている辺の、ノードから出る 1 本目の遷移

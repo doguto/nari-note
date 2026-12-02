@@ -5,6 +5,7 @@ import { Board, CapturedPieces } from '@/lib/kif-player';
 import type { BoardSize, PieceOwner, PieceType } from '@/lib/kif-player';
 import { Button } from '@/components/ui/button';
 import { cellOfUsiSquare, dropLetter, parseSfen, usiSquare } from '../utils/sfen';
+import { flipSfen, flipUsi } from '../utils/shogiRules';
 
 type Selection = { kind: 'board'; square: string; row: number; col: number } | { kind: 'hand'; letter: string; type: PieceType };
 
@@ -14,12 +15,17 @@ interface ResearchBoardProps {
   lastMoveUsi?: string;
   size?: BoardSize;
   disabled?: boolean;
+  // △の側から見る。▲△と手は変わらない
+  isRotated?: boolean;
   onMove: (usi: string) => void;
 }
 
 // 盤上の駒か持駒を選び、移動先を押すと手を指す。成れる手は成るかどうかを選ばせる
-export function ResearchBoard({ sfen, legalMoves, lastMoveUsi, size = 'lg', disabled = false, onMove }: ResearchBoardProps) {
-  const parsed = useMemo(() => parseSfen(sfen), [sfen]);
+export function ResearchBoard({ sfen, legalMoves: actualMoves, lastMoveUsi: actualLastMove, size = 'lg', disabled = false, isRotated = false, onMove }: ResearchBoardProps) {
+  // 盤の部品は▲の側を下に描くので、回すときは▲△を入れ替えた局面を描き、持駒の見出しと座標を元のものにする
+  const parsed = useMemo(() => parseSfen(isRotated ? flipSfen(sfen) : sfen), [sfen, isRotated]);
+  const legalMoves = useMemo(() => (isRotated ? actualMoves.map(flipUsi) : actualMoves), [actualMoves, isRotated]);
+  const lastMoveUsi = actualLastMove && isRotated ? flipUsi(actualLastMove) : actualLastMove;
   const [selection, setSelection] = useState<Selection | null>(null);
   const [promotionChoices, setPromotionChoices] = useState<string[] | null>(null);
 
@@ -37,7 +43,7 @@ export function ResearchBoard({ sfen, legalMoves, lastMoveUsi, size = 'lg', disa
   const play = (usi: string) => {
     setSelection(null);
     setPromotionChoices(null);
-    onMove(usi);
+    onMove(isRotated ? flipUsi(usi) : usi);
   };
 
   const handleCellClick = (row: number, col: number) => {
@@ -74,6 +80,7 @@ export function ResearchBoard({ sfen, legalMoves, lastMoveUsi, size = 'lg', disa
       <CapturedPieces
         pieces={parsed.captured.gote}
         owner="gote"
+        label={isRotated ? '▲持駒' : '△持駒'}
         size={size}
         onPieceClick={handleHandClick}
         isSelected={isHandSelected}
@@ -85,10 +92,12 @@ export function ResearchBoard({ sfen, legalMoves, lastMoveUsi, size = 'lg', disa
         selectedCell={selection?.kind === 'board' ? { row: selection.row, col: selection.col } : null}
         markedCells={markedCells}
         onCellClick={handleCellClick}
+        isRotated={isRotated}
       />
       <CapturedPieces
         pieces={parsed.captured.sente}
         owner="sente"
+        label={isRotated ? '△持駒' : '▲持駒'}
         size={size}
         onPieceClick={handleHandClick}
         isSelected={isHandSelected}

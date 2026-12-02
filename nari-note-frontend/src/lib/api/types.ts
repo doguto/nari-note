@@ -401,6 +401,7 @@ export interface MergePlaybookNodesRequest {
   id?: string;
   boardId: string;
   otherBoardId: string;
+  isFlipped: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -411,6 +412,7 @@ export interface PlaybookBoardDto {
   id: string;
   nodeId?: number;
   sfen?: string;
+  isFlipped: boolean;
 }
 
 export interface PlaybookBoardTransitionDto {
@@ -429,6 +431,7 @@ export interface PlaybookConditionSuggestionDto {
 export interface PlaybookJoinDto {
   sfen: string;
   targetSfen: string;
+  isFlipped: boolean;
 }
 
 export interface PlaybookLineDto {
@@ -446,6 +449,7 @@ export interface PlaybookMemberDto {
   isCurrent: boolean;
   isRepresentative: boolean;
   sfen: string;
+  isFlipped: boolean;
 }
 
 export interface PlaybookNodeDto {
@@ -458,6 +462,7 @@ export interface PlaybookSimilarBoardDto {
   boardId: string;
   nodeName: string;
   sfen: string;
+  isFlipped: boolean;
 }
 
 export interface PlaybookSummaryDto {

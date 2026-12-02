@@ -8,4 +8,7 @@ public class MergePlaybookNodesRequest
     public PlaybookId Id { get; set; }
     public PlaybookBoardId BoardId { get; set; }
     public PlaybookBoardId OtherBoardId { get; set; }
+
+    // OtherBoardId の局面を反転すると BoardId の局面に似ている
+    public bool IsFlipped { get; set; }
 }

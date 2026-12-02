@@ -167,6 +167,63 @@ public class PlaybookGraphTest
     }
 
     [Fact]
+    public void 反転してまとめると加わる側の局面だけ反転した向きになる()
+    {
+        var target = this.builder.Name(this.builder.Line("7g7f", "3c3d", "6g6f"), "四間飛車");
+        var board = this.builder.Name(this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d"), "後手四間飛車");
+
+        this.Graph().Merge(target, board, flipped: true);
+
+        Assert.Same(target.Node, board.Node);
+        Assert.False(target.IsFlipped);
+        Assert.True(board.IsFlipped);
+    }
+
+    [Fact]
+    public void 反転して加わった局面のノードにまとめるとまとめる先のノードの向きにそろう()
+    {
+        var a = this.builder.Name(this.builder.Line("7g7f", "3c3d", "6g6f"), "四間飛車");
+        var b = this.builder.Name(this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d"), "後手四間飛車");
+        var c = this.builder.Name(this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d", "2f2e"), "後手四間飛車（飛車先）");
+        var graph = this.Graph();
+        graph.Merge(a, b, flipped: true);
+
+        // c は b と同じ向きなので、b に対しては反転していない
+        graph.Merge(b, c);
+
+        Assert.Same(a.Node, c.Node);
+        Assert.True(c.IsFlipped);
+    }
+
+    [Fact]
+    public void 反転していない局面を分けると残った局面の向きを基準にし直す()
+    {
+        var a = this.builder.Name(this.builder.Line("7g7f", "3c3d", "6g6f"), "四間飛車");
+        var b = this.builder.Name(this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d"), "後手四間飛車");
+        var graph = this.Graph();
+        graph.Merge(a, b, flipped: true);
+
+        graph.Split(a);
+
+        Assert.False(a.IsFlipped);
+        Assert.False(b.IsFlipped);
+        Assert.NotSame(a.Node, b.Node);
+    }
+
+    [Fact]
+    public void ノードを解除すると局面の向きも戻る()
+    {
+        var a = this.builder.Name(this.builder.Line("7g7f", "3c3d", "6g6f"), "四間飛車");
+        var b = this.builder.Name(this.builder.Line("2g2f", "3c3d", "7g7f", "4c4d"), "後手四間飛車");
+        var graph = this.Graph();
+        graph.Merge(a, b, flipped: true);
+
+        graph.Unlink(a.Node!);
+
+        Assert.False(b.IsFlipped);
+    }
+
+    [Fact]
     public void 指せない手を含む手順は何も足さない()
     {
         Assert.Throws<ArgumentException>(() => this.Graph().AddLine(["7g7f", "7g7e"]));

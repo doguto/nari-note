@@ -15,10 +15,11 @@ export interface DraftShape {
   memo: string;
 }
 
-// sfen の局面を、targetSfen の局面が属するノードに加える
+// sfen の局面を、targetSfen の局面が属するノードに加える。isFlipped なら、sfen の局面を反転すると targetSfen の局面に似ている
 export interface DraftJoin {
   sfen: string;
   targetSfen: string;
+  isFlipped: boolean;
 }
 
 export interface DraftLine {
@@ -73,8 +74,8 @@ export function useResearchDraft() {
     });
   }, []);
 
-  const join = useCallback((sfen: string, targetSfen: string) => {
-    setJoins((prev) => [...prev, { sfen, targetSfen }]);
+  const join = useCallback((sfen: string, targetSfen: string, isFlipped = false) => {
+    setJoins((prev) => [...prev, { sfen, targetSfen, isFlipped }]);
   }, []);
 
   // 加えた局面か加えた先の局面が無くなった追加は捨てる

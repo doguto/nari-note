@@ -31,6 +31,13 @@ import {
 // 盤と登録手に出す内容。保存していない局面を見ているときは手元で作る
 export interface ResearchView {
   sfen: string;
+  // 盤に描く局面。反転してノードに加わった局面をノードの向きで見ているときは sfen を反転したもの。手もこの向きで持つ
+  boardSfen: string;
+  // 後手側から見るか。局面や手の表記は変わらない
+  isRotated: boolean;
+  isFlipped: boolean;
+  // 反転してノードに加わっているか
+  isFlippedInNode: boolean;
   legalMoves: string[];
   lastMoveUsi?: string;
   ply: number;
@@ -93,9 +100,10 @@ interface PlaybookResearchTemplateProps {
   onSaveMemo: (memo: string) => void;
   onMerge: (boardId: string) => void;
   // 表示中の局面を、指定した局面のノードへ加える
-  onMergeInto: (targetSfen: string) => void;
+  onMergeInto: (targetSfen: string, flipped: boolean) => void;
   onSplit: (boardId: string) => void;
   kifu: ComponentProps<typeof KifuPanel>;
+  onFlip: () => void;
 }
 
 type ResearchTab = 'moves' | 'graph' | 'ai' | 'similar' | 'memo' | 'kifu';
@@ -156,6 +164,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onMergeInto,
     onSplit,
     kifu,
+    onFlip,
   } = props;
   const isWide = useMediaQuery('(min-width: 1024px)');
   const [tab, setTab] = useState<ResearchTab>('moves');
@@ -169,26 +178,30 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
   // 追加先を選んでいる間に別の局面へ移ったら、選ぶのをやめる
-  const [picking, setPicking] = useState<{ sfen: string; nodeId?: number } | null>(null);
+  const [picking, setPicking] = useState<{ sfen: string; nodeId?: number; isFlipped?: boolean } | null>(null);
   const pick = picking?.sfen === view.sfen ? picking : null;
   const pickedBoards = pick?.nodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === pick.nodeId);
   const pickedNode = pick?.nodeId === undefined ? undefined : tree.nodes.get(pick.nodeId);
   const pickedName =
     pickedBoards.length === 0 ? undefined : pickedNode?.name || (pickedBoards.some((b) => b.sfen === tree.rootSfen) ? '開始' : '名前なし');
   const startMerge = () => {
-    setPicking({ sfen: view.sfen });
+    setPicking({ sfen: view.sfen, isFlipped: view.isFlippedInNode });
     if (isWide) dockRef.current?.show('graph');
     else setTab('graph');
   };
-  const graphPick = pick ? { selectedNodeId: pick.nodeId, onPick: (nodeId: number) => setPicking({ sfen: view.sfen, nodeId }) } : undefined;
+  const graphPick = pick
+    ? { selectedNodeId: pick.nodeId, onPick: (nodeId: number) => setPicking({ ...pick, sfen: view.sfen, nodeId }) }
+    : undefined;
   const mergeBar = pick && (
     <MergePickBar
       targetName={pickedName}
+      isFlipped={pick.isFlipped ?? false}
       isBusy={isBusy}
+      onToggleFlip={() => setPicking({ ...pick, isFlipped: !pick.isFlipped })}
       onCancel={() => setPicking(null)}
       onConfirm={() => {
         if (pickedBoards.length === 0) return;
-        onMergeInto(pickedBoards[0].sfen);
+        onMergeInto(pickedBoards[0].sfen, pick.isFlipped ?? false);
         setPicking(null);
       }}
     />
@@ -219,7 +232,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         count: nodeBoards.length,
         onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
       }}
-      sfen={view.sfen}
+      sfen={view.boardSfen}
       legalMoves={view.legalMoves}
       lastMoveUsi={view.lastMoveUsi}
       size={isWide ? 'lg' : 'md'}
@@ -227,10 +240,13 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       disabled={isBusy}
       canBack={view.ply > 0}
       canForward={view.canForward}
+      isRotated={view.isRotated}
+      isFlipped={view.isFlipped}
       onMove={onMove}
       onFirst={onFirst}
       onBack={onBack}
       onForward={onForward}
+      onFlip={onFlip}
     />
   );
   const nextMoves = (
@@ -274,8 +290,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const similarEmptyText = !shape.isNode ? '手順の途中（局面名を付けると表示）' : shape.isInspecting ? '読み込み中...' : '類似局面なし';
   const similar = hasRelated ? (
     <div className="flex flex-col gap-4">
-      <SimilarBoardsPanel plain currentSfen={view.sfen} similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
-      <ShapeMembersPanel plain currentSfen={view.sfen} members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
+      <SimilarBoardsPanel plain isRotated={view.isRotated} currentSfen={view.boardSfen} similar={shape.similar} isBusy={isBusy} onView={onNavigateBoard} onMerge={onMerge} />
+      <ShapeMembersPanel plain isRotated={view.isRotated} currentSfen={view.boardSfen} members={shape.members} isBusy={isBusy} onView={onNavigateBoard} onSplit={onSplit} />
     </div>
   ) : (
     <p className="text-sm text-brand-secondary-text">{similarEmptyText}</p>

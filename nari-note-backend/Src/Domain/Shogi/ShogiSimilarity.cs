@@ -6,6 +6,15 @@ public static class ShogiSimilarity
     public const int MaxUnits = 3;
     public const int MaxMaterialDistance = 1;
 
+    // そのままの向きと反転した向きで比べ、近いほうを返す。似ていなければ null
+    public static (int Units, bool Flipped)? Compare(ShogiBoard a, ShogiBoard b)
+    {
+        var straight = UnitCount(a, b);
+        var flipped = UnitCount(a, b.Flip());
+        if (flipped.HasValue && (!straight.HasValue || flipped < straight)) return (flipped.Value, true);
+        return straight.HasValue ? (straight.Value, false) : null;
+    }
+
     // 似ていれば違いの単位数を、似ていなければ null を返す
     public static int? UnitCount(ShogiBoard a, ShogiBoard b)
     {
