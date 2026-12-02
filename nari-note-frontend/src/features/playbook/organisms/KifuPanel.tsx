@@ -101,7 +101,14 @@ function KifuView({
 }: KifuPanelProps & { kifu: Kifu }) {
   const currentRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    currentRef.current?.scrollIntoView({ block: 'nearest' });
+    const item = currentRef.current;
+    const list = item?.parentElement;
+    if (!item || !list) return;
+    // scrollIntoView はページごとスクロールし、スマホでは盤面が画面外に出る
+    const itemRect = item.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    if (itemRect.top < listRect.top) list.scrollTop -= listRect.top - itemRect.top;
+    else if (itemRect.bottom > listRect.bottom) list.scrollTop += itemRect.bottom - listRect.bottom;
   }, [currentPly]);
 
   const labels = kifu.moves.map((m) => m.label);

@@ -467,8 +467,29 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         onMove={playShown}
         onChangeCondition={(transitionId, condition) => updateTransition.mutate({ id: playbookId, transitionId, condition })}
         onDeleteTransition={confirmDeleteTransition}
-        onDeleteEdge={(firstSfen, transitionId) => {
-          if (!removeDraftFrom(firstSfen)) confirmDeleteTransition(transitionId, 'この手から先を削除しますか？');
+        onDeleteEdge={(starts) => {
+          const saved = starts.filter((s) => !draft.get(s.sfen));
+          const removeDrafts = () => starts.forEach((s) => removeDraftFrom(s.sfen));
+          if (saved.length === 0) return removeDrafts();
+          // 手前の辺を先に消すと、その先にしか無い辺も消えて続けて消せなくなる
+          const depthOf = (id: number) => {
+            const from = tree.transitions.find((t) => t.id === id)?.fromBoardId;
+            const board = from && tree.boardsById.get(from);
+            return board ? pathTo(tree, board.sfen).length : 0;
+          };
+          const ids = saved.map((s) => s.transitionId).sort((x, y) => depthOf(y) - depthOf(x));
+          setPendingDelete({
+            title: 'この手から先を削除しますか？',
+            description: '辺の手順と、その先にしか無いノード・手順を削除します。この操作は取り消せません。',
+            run: async () => {
+              removeDrafts();
+              try {
+                for (const transitionId of ids) await deleteTransition.mutateAsync({ id: playbookId, transitionId });
+              } catch {
+                // 失敗は deleteTransition の onError で表示する
+              }
+            },
+          });
         }}
         onDeletePosition={() => {
           if (removeDraftFrom(sfen)) return;

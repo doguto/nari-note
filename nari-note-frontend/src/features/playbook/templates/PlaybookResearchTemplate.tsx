@@ -94,7 +94,7 @@ interface PlaybookResearchTemplateProps {
   onMove: (usi: string) => void;
   onChangeCondition: (transitionId: number, condition: string) => void;
   onDeleteTransition: (transitionId: number) => void;
-  onDeleteEdge: (firstSfen: string, transitionId: number) => void;
+  onDeleteEdge: ComponentProps<typeof PlaybookGraph>['onDeleteEdge'];
   onDeletePosition: () => void;
   onRename: (name: string) => void;
   onSaveMemo: (memo: string) => void;

@@ -7,8 +7,14 @@ export interface ChainMove {
   sfen: string;
 }
 
-export interface Chain {
+export interface ChainStart {
+  sfen: string;
   transitionId: number;
+}
+
+export interface Chain {
+  // 札の手を指した遷移。まとめた局面の同じ手は 1 つの札になるので、複数ありうる
+  starts: ChainStart[];
   from: number;
   to: number;
   // 札として描く手。開始局面と点を描かないノードから出る辺には無い
@@ -162,12 +168,14 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
     nodes.push({ id, label: '', positionCount: 1, sfen, isStub: false, isJunction: false, isFork: false, [kind]: true });
     return id;
   };
-  const chainOf = (start: Edge, from: number, line: Line, first?: ChainMove): Chain => {
+  const startOf = (e: Edge): ChainStart => ({ sfen: e.moves[0].sfen, transitionId: e.transitionId });
+  const chainOf = (starts: Edge[], from: number, line: Line, first?: ChainMove): Chain => {
+    const [start] = starts;
     const lastSfens = line.edges.filter((e) => e.endNodeId === line.end).map((e) => e.moves[e.moves.length - 1].sfen);
     const moves = new Map(line.edges.flatMap((e) => e.moves).map((m) => [m.sfen, m]));
     if (line.end !== undefined) lastSfens.forEach((s) => moves.delete(s));
     return {
-      transitionId: start.transitionId,
+      starts: starts.map(startOf),
       from,
       to: line.end ?? addNode('isStub', start.moves[0].sfen),
       first,
@@ -187,33 +195,42 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
       const plain = out.filter((e) => !isSeparate(e));
       const groups = [...(plain.length > 0 ? [plain] : []), ...out.filter(isSeparate).map((e) => [e])];
       for (const group of groups) {
-        for (const line of linesFrom(group, outgoing, isKept)) chains.push(chainOf(group[0], node.id, line));
+        for (const line of linesFrom(group, outgoing, isKept)) chains.push(chainOf(group, node.id, line));
       }
       continue;
     }
-    for (const start of out) {
-      const first = start.moves[0];
-      const lines = linesFrom([start], outgoing, isKept);
+    for (const starts of sameMoveGroups(out)) {
+      const first = starts[0].moves[0];
+      const lines = linesFrom(starts, outgoing, isKept);
       if (lines.length === 1) {
-        chains.push(chainOf(start, node.id, lines[0], first));
+        chains.push(chainOf(starts, node.id, lines[0], first));
         continue;
       }
-      const last = start.moves[start.moves.length - 1];
-      const fork = addNode('isFork', last.sfen);
+      const isShared = starts.length > 1;
+      const isDirect = (e: Edge) => e.endNodeId === undefined || isKept(e.endNodeId);
+      const through = starts.filter((e) => !isDirect(e));
+      const shared = starts.map((e) => (isDirect(e) ? [e.moves[0]] : e.moves));
+      const sharedSfens = new Set(shared.flatMap((moves) => moves.map((m) => m.sfen)));
+      const fork = addNode('isFork', first.sfen);
       chains.push({
-        transitionId: start.transitionId,
+        starts: starts.map(startOf),
         from: node.id,
         to: fork,
         first,
-        moves: start.moves,
-        lastSfens: [last.sfen],
-        isOmitted: start.moves.length > 1,
-        condition: start.condition,
-        isConditional: conditional.has(start.transitionId),
+        moves: shared.flat(),
+        lastSfens: shared.map((moves) => moves[moves.length - 1].sfen),
+        isOmitted: shared.some((moves) => moves.length > 1),
+        condition: starts[0].condition,
+        isConditional: !isShared && conditional.has(starts[0].transitionId),
       });
       for (const line of lines) {
-        const rest = { ...line, edges: line.edges.filter((e) => e !== start) };
-        chains.push({ ...chainOf(start, fork, rest), condition: '', isConditional: false });
+        const chain = chainOf(starts, fork, { ...line, edges: line.edges.filter((e) => !through.includes(e)) });
+        chains.push({
+          ...chain,
+          moves: chain.moves.filter((m) => !sharedSfens.has(m.sfen)),
+          condition: '',
+          isConditional: isShared && starts.some((e) => conditional.has(e.transitionId)),
+        });
       }
     }
   }
@@ -221,11 +238,21 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
   return { nodes, chains, rootId };
 }
 
+// 条件を書いた辺は、条件を描くために分けておく
+function sameMoveGroups(edges: Edge[]): Edge[][] {
+  const groups = new Map<string, Edge[]>();
+  for (const e of edges) {
+    const key = e.condition ? `condition:${e.transitionId}` : e.moves[0].label;
+    groups.set(key, [...(groups.get(key) ?? []), e]);
+  }
+  return [...groups.values()];
+}
+
 // まとめた局面から同じ手を指して行き先が分かれるのは、局面の違いで手の意味が変わるところ
 function conditionalTransitions(edges: Edge[], outgoing: Map<number, Edge[]>, isKept: (nodeId: number) => boolean): Set<number> {
   const groups = new Map<string, Edge[]>();
   for (const e of edges) {
-    const key = `${e.from}:${e.moves[0].usi}`;
+    const key = `${e.from}:${e.moves[0].label}`;
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
   const result = new Set<number>();
@@ -234,7 +261,7 @@ function conditionalTransitions(edges: Edge[], outgoing: Map<number, Edge[]>, is
     const destinations = new Set(
       group.map((e) =>
         linesFrom([e], outgoing, isKept)
-          .map((l) => (l.end !== undefined ? `node:${l.end}` : `open:${e.transitionId}`))
+          .map((l) => (l.end !== undefined ? `node:${l.end}` : 'open'))
           .sort()
           .join(),
       ),
