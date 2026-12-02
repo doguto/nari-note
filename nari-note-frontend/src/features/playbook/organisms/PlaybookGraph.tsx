@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { GitBranch, House, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { type Chain, type ChainMove, type CollapsedNode, collapseGraph } from '../utils/collapseGraph';
+import { type Chain, type ChainMove, type ChainStart, type CollapsedNode, collapseGraph } from '../utils/collapseGraph';
 import { NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
 import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
 import type { PlaybookTree } from '../utils/playbookTree';
@@ -18,7 +18,7 @@ interface PlaybookGraphProps {
   // 指定すると、ノードを押しても移動せずに選ぶだけになる
   pick?: { selectedNodeId?: number; onPick: (nodeId: number) => void };
   onSelect: (sfen: string) => void;
-  onDeleteEdge: (firstSfen: string, transitionId: number) => void;
+  onDeleteEdge: (starts: ChainStart[]) => void;
 }
 
 const MOVE_CHAR_WIDTH = 12;
@@ -32,7 +32,7 @@ function labelWidth(chain: Chain): number {
 }
 
 function hiddenMoves(chain: Chain): ChainMove[] {
-  return chain.moves.filter((m) => m.sfen !== chain.first?.sfen);
+  return chain.moves.filter((m) => !chain.first || chain.starts.every((s) => s.sfen !== m.sfen));
 }
 
 function headHeight(chain: Chain): number {
@@ -143,8 +143,8 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                     <div className="relative">
                       <MoveChip
                         move={first}
-                        isCurrent={edge.moves.some((m) => m.sfen === first.sfen && m.sfen === currentSfen)}
-                        isDraft={isDraftSfen(first.sfen)}
+                        isCurrent={edge.starts.some((s) => s.sfen === currentSfen) && edge.moves.some((m) => m.sfen === currentSfen)}
+                        isDraft={edge.starts.every((s) => isDraftSfen(s.sfen))}
                         disabled={isPicking}
                         onSelect={onSelect}
                       />
@@ -155,7 +155,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                           aria-label={`${first.label}以降を削除`}
                           title="以降を削除"
                           className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-red-700 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100"
-                          onClick={() => onDeleteEdge(first.sfen, edge.transitionId)}
+                          onClick={() => onDeleteEdge(edge.starts)}
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
                         </button>
