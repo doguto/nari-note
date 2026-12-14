@@ -25,8 +25,27 @@ const MOVE_CHAR_WIDTH = 12;
 const CHIP_HEIGHT = 22;
 const CONDITION_HEIGHT = 20;
 const OMISSION_HEIGHT = 20;
+// 表示中の局面を、色だけでなく枠でも見分けられるようにする
+const CURRENT_RING = 'ring-2 ring-orange-500 ring-offset-2';
+const LABEL_GAP = 2;
+
+type FocusItem = { kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
+
+// 表示中の局面を通る辺では、省略記号の代わりに表示中の局面と次の手を並べる
+function focusItems(chain: Chain): FocusItem[] | undefined {
+  const { focus } = chain;
+  if (!focus) return undefined;
+  return [
+    ...(focus.isOmittedBefore ? [{ kind: 'omission' } as const] : []),
+    ...(focus.move ? [{ kind: 'move', move: focus.move, isCurrent: true } as const] : []),
+    ...(focus.next ? [{ kind: 'move', move: focus.next, isCurrent: false } as const] : []),
+    ...(focus.isOmittedAfter ? [{ kind: 'omission' } as const] : []),
+  ];
+}
+
 function labelWidth(chain: Chain): number {
-  const moveWidth = chain.first ? chain.first.label.length * MOVE_CHAR_WIDTH + 16 : 0;
+  const moves = [chain.first, chain.focus?.move, chain.focus?.next].filter((m) => m !== undefined);
+  const moveWidth = Math.max(0, ...moves.map((m) => m.label.length * MOVE_CHAR_WIDTH + 16));
   const conditionWidth = chain.condition ? chain.condition.length * 11 + 34 : 0;
   return Math.max(moveWidth, conditionWidth) + 8;
 }
@@ -36,7 +55,17 @@ function headHeight(chain: Chain): number {
 }
 
 function labelHeight(chain: Chain): number {
-  return headHeight(chain) + (chain.isOmitted ? OMISSION_HEIGHT : 0);
+  const items = focusItems(chain);
+  if (!items) return headHeight(chain) + (chain.isOmitted ? OMISSION_HEIGHT : 0);
+  return headHeight(chain) + items.reduce((sum, item) => sum + LABEL_GAP + (item.kind === 'move' ? CHIP_HEIGHT : OMISSION_HEIGHT), 0);
+}
+
+function Omission() {
+  return (
+    <span title="省略" className="rounded-full bg-brand-bg-light px-1 text-sm font-bold leading-4 text-brand-secondary-text">
+      ⋮
+    </span>
+  );
 }
 
 interface MoveChipProps {
@@ -55,7 +84,9 @@ function MoveChip({ move, isCurrent, isDraft, disabled, onSelect }: MoveChipProp
       disabled={disabled}
       className={cn(
         'whitespace-nowrap rounded-full border px-2 text-xs font-bold leading-5',
-        isCurrent ? 'border-brand-primary-dark bg-brand-primary-dark text-white' : 'border-brand-border/60 bg-white text-brand-text hover:bg-brand-primary-light',
+        isCurrent
+          ? cn('border-brand-primary-dark bg-brand-primary-light text-brand-text', CURRENT_RING)
+          : 'border-brand-border/60 bg-white text-brand-text hover:bg-brand-primary-light',
         isDraft && 'border-dashed',
         isDraft && !isCurrent && 'border-brand-secondary-text text-brand-secondary-text',
         disabled && 'pointer-events-none opacity-50',
@@ -87,9 +118,15 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
   };
 
   useEffect(() => {
-    const node = layout.nodes.find((p) => !p.node.isStub && (p.node.isFocus || p.node.id === current));
-    if (!node) return;
-    centerOn({ x: node.x, y: node.y }, hasCentered.current);
+    const node = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
+    const edge = layout.edges.find((e) => e.edge.focus);
+    const target = node
+      ? { x: node.x, y: node.y }
+      : edge
+        ? { x: edge.lane.x, y: edge.lane.top + edge.edge.labelHeight / 2 }
+        : null;
+    if (!target) return;
+    centerOn(target, hasCentered.current);
     hasCentered.current = true;
   }, [current, layout, centerOn]);
 
@@ -120,7 +157,8 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
             const open = stubIds.has(edge.to);
             const { first } = edge;
             const headBottom = lane.top + headHeight(edge);
-            const showsOmission = first ? edge.isOmitted : open;
+            const items = focusItems(edge);
+            const showsOmission = !items && (first ? edge.isOmitted : open);
             return (
               <div key={`labels-${i}`}>
                 <div
@@ -156,18 +194,31 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                       )}
                     </div>
                   )}
+                  {items?.map((item, j) =>
+                    item.kind === 'omission' ? (
+                      <Omission key={j} />
+                    ) : (
+                      <MoveChip
+                        key={j}
+                        move={item.move}
+                        isCurrent={item.isCurrent}
+                        isDraft={isDraftSfen(item.move.sfen)}
+                        disabled={isPicking}
+                        onSelect={onSelect}
+                      />
+                    ),
+                  )}
                 </div>
                 {showsOmission && (
-                  <span
-                    title="省略"
-                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-bg-light px-1 text-sm font-bold leading-4 text-brand-secondary-text"
+                  <div
+                    className="absolute flex -translate-x-1/2 -translate-y-1/2"
                     style={{
                       left: lane.x,
                       top: open ? headBottom + OMISSION_HEIGHT / 2 : (headBottom + lane.bottom) / 2,
                     }}
                   >
-                    ⋮
-                  </span>
+                    <Omission />
+                  </div>
                 )}
               </div>
             );
@@ -176,24 +227,25 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           {layout.nodes
             .filter(({ node }) => !node.isStub && !node.isFork)
             .map(({ node, x, y, width }) => {
-              const isCurrent = node.isFocus || node.id === current;
+              const isCurrent = node.id === current;
               const isDraft = isDraftNodeId(node.id);
               const isPicked = pick?.selectedNodeId === node.id;
               const isUnpickable = isPicking && isCurrent;
+              const currentRing = isCurrent && !isPicking && CURRENT_RING;
               const onClick = () => (pick ? pick.onPick(node.id) : onSelect(node.sfen));
-              if (node.isJunction || node.isFocus) {
+              if (node.isJunction) {
                 return (
                   <button
                     key={node.id}
                     type="button"
-                    aria-label={node.isFocus ? '表示中の局面' : '分岐点'}
+                    aria-label="分岐点"
                     aria-current={isCurrent ? 'location' : undefined}
                     aria-pressed={isPicking ? isPicked : undefined}
                     disabled={isUnpickable}
                     className={cn(
                       'absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
                       isCurrent
-                        ? 'h-4 w-4 border-2 border-brand-primary-dark bg-brand-primary-light'
+                        ? 'h-3 w-3 bg-brand-primary-dark'
                         : isPicked
                           ? 'h-4 w-4 border-2 border-orange-700 bg-orange-50'
                           : isPicking
@@ -203,6 +255,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                       // 分岐点は小さいので、選ぶ間は指でも押せるよう当たり判定を広げる
                       isPicking && !isUnpickable && 'before:absolute before:-inset-3 before:content-[""]',
                       isUnpickable && 'opacity-50',
+                      currentRing,
                     )}
                     style={{ left: x, top: y }}
                     onClick={onClick}
@@ -219,7 +272,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                   className={cn(
                     'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13px] font-bold text-brand-text outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
                     isCurrent
-                      ? 'border-2 border-brand-primary-dark bg-brand-primary-light'
+                      ? 'border border-brand-primary-dark bg-brand-primary-light'
                       : isPicked
                         ? 'border-2 border-orange-700 bg-orange-50'
                         : highlightedNodeIds?.has(node.id)
@@ -227,6 +280,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                           : 'border border-brand-border bg-white hover:border-brand-primary-dark',
                     isDraft && 'border-dashed',
                     isUnpickable && 'opacity-50',
+                    currentRing,
                   )}
                   style={{ left: x, top: y, width, height: NODE_HEIGHT }}
                   onClick={onClick}
