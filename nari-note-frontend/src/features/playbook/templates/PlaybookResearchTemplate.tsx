@@ -240,7 +240,6 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       disabled={isBusy}
       canBack={view.ply > 0}
       canForward={view.canForward}
-      movesByNode={kifu.currentPly === null}
       isRotated={view.isRotated}
       isFlipped={view.isFlipped}
       onMove={onMove}

@@ -353,10 +353,12 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       if (isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        goBack();
+        if (e.shiftKey) goPreviousNode();
+        else goBack();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        goForward();
+        if (e.shiftKey) goNextNode();
+        else goForward();
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && view.moves.length > 0) {
         e.preventDefault();
         const count = view.moves.length;
@@ -462,8 +464,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           if (target) navigate(target.sfen);
         }}
         onFirst={goFirst}
-        onBack={goPreviousNode}
-        onForward={goNextNode}
+        onBack={goBack}
+        onForward={goForward}
         onMove={playShown}
         onChangeCondition={(transitionId, condition) => updateTransition.mutate({ id: playbookId, transitionId, condition })}
         onDeleteTransition={confirmDeleteTransition}

@@ -1,4 +1,4 @@
-import { type PlaybookTree, type TreeMove, nodeIdOf } from './playbookTree';
+import { type PlaybookTree, type TreeMove, isFlippedAt, nodeIdOf } from './playbookTree';
 import { destinationOf, flipSfen, flipUsi, moveLabel } from './shogiRules';
 
 export interface ChainMove {
@@ -38,6 +38,8 @@ export interface CollapsedNode {
   isJunction: boolean;
   // 札の先で行き先が分かれるところ。線の分かれ目としてだけ使う
   isFork: boolean;
+  // 表示中の、ノードでない局面。次の手を札で描くために一時的に点にする
+  isFocus: boolean;
 }
 
 export interface CollapsedGraph {
@@ -50,6 +52,8 @@ const ROOT_LABEL = '開始';
 const UNNAMED_LABEL = '名前なし';
 // 保存済みの ID・手元の ID と重ならない値にする
 const FORK_ID_BASE = 2 ** 41;
+// 行き止まりの仮ノード（-1 から下る）と重ならない値にする
+export const FOCUS_ID = -(2 ** 41);
 
 interface Edge {
   from: number;
@@ -66,15 +70,18 @@ interface Line {
 }
 
 // ノードから出る遷移を、次のノードか行き止まりまで辿って 1 本の辺にする。ノードでない局面は出る遷移が 1 本以下
-function edgesOf(tree: PlaybookTree): Edge[] {
+function edgesOf(tree: PlaybookTree, focusSfen?: string): Edge[] {
+  const stopOf = (sfen: string) => (sfen === focusSfen ? FOCUS_ID : nodeIdOf(tree, sfen));
   const edges: Edge[] = [];
   for (const board of tree.boards.values()) {
-    if (board.nodeId === undefined) continue;
+    const from = stopOf(board.sfen);
+    if (from === undefined) continue;
+    const isFlipped = board.nodeId === undefined ? isFlippedAt(tree, board.sfen) : board.isFlipped;
     for (const first of tree.children.get(board.sfen) ?? []) {
       const moves: TreeMove[] = [first];
       let cursor = first.child;
       const visited = new Set([board.sfen]);
-      while (nodeIdOf(tree, cursor) === undefined && !visited.has(cursor)) {
+      while (stopOf(cursor) === undefined && !visited.has(cursor)) {
         visited.add(cursor);
         const next = tree.children.get(cursor)?.[0];
         if (!next) break;
@@ -82,11 +89,11 @@ function edgesOf(tree: PlaybookTree): Edge[] {
         cursor = next.child;
       }
       edges.push({
-        from: board.nodeId,
-        moves: labelMoves(board.sfen, moves, board.isFlipped),
+        from,
+        moves: labelMoves(board.sfen, moves, isFlipped),
         transitionId: first.transition.id,
         condition: first.transition.condition,
-        endNodeId: nodeIdOf(tree, cursor),
+        endNodeId: stopOf(cursor),
       });
     }
   }
@@ -129,14 +136,23 @@ function linesFrom(starts: Edge[], outgoing: Map<number, Edge[]>, isKept: (nodeI
 }
 
 // 名前かメモのあるノード・まとめたノード・開始局面を点として描き、その間を線で結ぶ。
-// 点を描かないノードは線に畳み、同じ行き先に着く線は 1 本にする。keepsAll では点を描かないノードも畳まずに残す
-export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGraph {
+// 点を描かないノードは線に畳み、同じ行き先に着く線は 1 本にする。keepsAll では点を描かないノードも畳まずに残す。
+// focusSfen の局面は、線に畳むところでも点にして、そこから出る手を札で描く
+export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusSfen?: string): CollapsedGraph {
   const rootId = nodeIdOf(tree, tree.rootSfen)!;
   const boardsOf = (nodeId: number) => [...tree.boards.values()].filter((b) => b.nodeId === nodeId);
+  const focusBoard = focusSfen !== undefined && !keepsAll ? tree.boards.get(focusSfen) : undefined;
+  const focusId = focusBoard && (focusBoard.nodeId ?? FOCUS_ID);
+  const isFocusAdded = focusId === FOCUS_ID;
 
-  const edges = edgesOf(tree);
-  const outgoing = new Map<number, Edge[]>();
-  for (const e of edges) outgoing.set(e.from, [...(outgoing.get(e.from) ?? []), e]);
+  const outgoingOf = (edges: Edge[]) => {
+    const result = new Map<number, Edge[]>();
+    for (const e of edges) result.set(e.from, [...(result.get(e.from) ?? []), e]);
+    return result;
+  };
+  const baseEdges = edgesOf(tree);
+  const baseOutgoing = outgoingOf(baseEdges);
+  const outgoing = isFocusAdded ? outgoingOf(edgesOf(tree, focusSfen)) : baseOutgoing;
 
   const allNodes = [...tree.nodes.values()].map((n): CollapsedNode => {
     const boards = boardsOf(n.id);
@@ -149,23 +165,31 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
       isStub: false,
       isJunction,
       isFork: false,
+      isFocus: false,
     };
   });
   // 条件を書いた辺の出るノードは、条件を描くために残す
-  const nodes = allNodes.filter((n) => keepsAll || !n.isJunction || (outgoing.get(n.id) ?? []).some((e) => e.condition));
+  const baseKept = new Set(
+    allNodes.filter((n) => keepsAll || !n.isJunction || (baseOutgoing.get(n.id) ?? []).some((e) => e.condition)).map((n) => n.id),
+  );
+  // 表示中の局面で線が分かれても条件付きにならないよう、条件付きかは表示中の局面を点にする前の線で決める
+  const conditional = conditionalTransitions(
+    baseEdges.filter((e) => baseKept.has(e.from)),
+    baseOutgoing,
+    (nodeId) => baseKept.has(nodeId),
+  );
+  const nodes = allNodes.filter((n) => baseKept.has(n.id) || n.id === focusId);
+  if (isFocusAdded && focusBoard) {
+    nodes.push({ id: FOCUS_ID, label: '', positionCount: 1, sfen: focusBoard.sfen, isStub: false, isJunction: false, isFork: false, isFocus: true });
+  }
   const keptIds = new Set(nodes.map((n) => n.id));
   const isKept = (nodeId: number) => keptIds.has(nodeId);
-  const conditional = conditionalTransitions(
-    edges.filter((e) => isKept(e.from)),
-    outgoing,
-    isKept,
-  );
 
   let extraCount = 0;
   const addNode = (kind: 'isStub' | 'isFork', sfen: string) => {
     extraCount += 1;
     const id = kind === 'isStub' ? -extraCount : FORK_ID_BASE + extraCount;
-    nodes.push({ id, label: '', positionCount: 1, sfen, isStub: false, isJunction: false, isFork: false, [kind]: true });
+    nodes.push({ id, label: '', positionCount: 1, sfen, isStub: false, isJunction: false, isFork: false, isFocus: false, [kind]: true });
     return id;
   };
   const startOf = (e: Edge): ChainStart => ({ sfen: e.moves[0].sfen, transitionId: e.transitionId });
@@ -190,7 +214,7 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
   const chains: Chain[] = [];
   for (const node of [...nodes]) {
     const out = outgoing.get(node.id) ?? [];
-    if (node.isJunction || node.id === rootId) {
+    if ((node.isJunction || node.id === rootId) && node.id !== focusId) {
       const isSeparate = (e: Edge) => e.condition !== '' || conditional.has(e.transitionId);
       const plain = out.filter((e) => !isSeparate(e));
       const groups = [...(plain.length > 0 ? [plain] : []), ...out.filter(isSeparate).map((e) => [e])];

@@ -17,8 +17,6 @@ interface BoardCardProps {
   disabled: boolean;
   canBack: boolean;
   canForward: boolean;
-  // 左右のボタンがノード単位で動くか。棋譜をたどっている間は 1 手ずつ動く
-  movesByNode: boolean;
   // 後手側から見るか
   isRotated: boolean;
   // 反転ボタンが押されているか
@@ -48,7 +46,6 @@ export function BoardCard({
   disabled,
   canBack,
   canForward,
-  movesByNode,
   isRotated,
   isFlipped,
   onMove,
@@ -104,10 +101,10 @@ export function BoardCard({
         <Button variant="outline" size="icon" aria-label="開始局面" className={moveButtonClass} disabled={!canBack} onClick={onFirst}>
           <ChevronsLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon" aria-label={movesByNode ? '前のノード' : '1手前'} className={moveButtonClass} disabled={!canBack} onClick={onBack}>
+        <Button variant="outline" size="icon" aria-label="1手前" className={moveButtonClass} disabled={!canBack} onClick={onBack}>
           <ChevronLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon" aria-label={movesByNode ? '次のノード' : '1手後'} className={moveButtonClass} disabled={!canForward} onClick={onForward}>
+        <Button variant="outline" size="icon" aria-label="1手後" className={moveButtonClass} disabled={!canForward} onClick={onForward}>
           <ChevronRight aria-hidden="true" />
         </Button>
       </div>

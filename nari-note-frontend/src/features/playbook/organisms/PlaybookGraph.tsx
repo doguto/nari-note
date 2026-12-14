@@ -31,10 +31,6 @@ function labelWidth(chain: Chain): number {
   return Math.max(moveWidth, conditionWidth) + 8;
 }
 
-function hiddenMoves(chain: Chain): ChainMove[] {
-  return chain.moves.filter((m) => !chain.first || chain.starts.every((s) => s.sfen !== m.sfen));
-}
-
 function headHeight(chain: Chain): number {
   return (chain.first ? CHIP_HEIGHT : 0) + (chain.condition ? CONDITION_HEIGHT : 0);
 }
@@ -75,13 +71,14 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
   const isPicking = !!pick;
   const layout = useMemo(() => {
     // まとめる先には、ふだん線に畳んでいるノードも選べる
-    const collapsed = collapseGraph(tree, isPicking);
+    const collapsed = collapseGraph(tree, isPicking, currentSfen);
     const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
     return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
-  }, [tree, isPicking]);
+  }, [tree, isPicking, currentSfen]);
   const { containerRef, view, animating, centerOn, resetOn, zoomBy, fit, handlers } = usePanZoom();
   const hasCentered = useRef(false);
   const current = tree.boards.get(currentSfen)?.nodeId;
+  const stubIds = new Set(layout.nodes.filter((p) => p.node.isStub).map((p) => p.node.id));
   const isDraftSfen = (sfen: string) => isDraftBoard(tree, sfen);
 
   const resetToRoot = () => {
@@ -90,13 +87,11 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
   };
 
   useEffect(() => {
-    const node = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
-    const edge = layout.edges.find((e) => e.edge.moves.some((m) => m.sfen === currentSfen));
-    const target = node ? { x: node.x, y: node.y } : edge ? { x: edge.lane.x, y: (edge.lane.top + edge.lane.bottom) / 2 } : null;
-    if (!target) return;
-    centerOn(target, hasCentered.current);
+    const node = layout.nodes.find((p) => !p.node.isStub && (p.node.isFocus || p.node.id === current));
+    if (!node) return;
+    centerOn({ x: node.x, y: node.y }, hasCentered.current);
     hasCentered.current = true;
-  }, [current, currentSfen, layout, centerOn]);
+  }, [current, layout, centerOn]);
 
   return (
     <div className={cn('relative overflow-hidden rounded-lg border border-brand-border/60 bg-brand-bg-light/50', className)}>
@@ -122,11 +117,10 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           </svg>
 
           {layout.edges.map(({ edge, lane }, i) => {
-            const open = edge.to < 0;
+            const open = stubIds.has(edge.to);
             const { first } = edge;
             const headBottom = lane.top + headHeight(edge);
-            const hiddenCurrent = hiddenMoves(edge).find((m) => m.sfen === currentSfen);
-            const showsOmission = first ? edge.isOmitted : open || !!hiddenCurrent;
+            const showsOmission = first ? edge.isOmitted : open;
             return (
               <div key={`labels-${i}`}>
                 <div
@@ -165,11 +159,8 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                 </div>
                 {showsOmission && (
                   <span
-                    title={hiddenCurrent ? `省略（今は${hiddenCurrent.label}）` : '省略'}
-                    className={cn(
-                      'absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-1 text-sm font-bold leading-4',
-                      hiddenCurrent ? 'bg-brand-primary-dark text-white' : 'bg-brand-bg-light text-brand-secondary-text',
-                    )}
+                    title="省略"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-bg-light px-1 text-sm font-bold leading-4 text-brand-secondary-text"
                     style={{
                       left: lane.x,
                       top: open ? headBottom + OMISSION_HEIGHT / 2 : (headBottom + lane.bottom) / 2,
@@ -185,17 +176,17 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           {layout.nodes
             .filter(({ node }) => !node.isStub && !node.isFork)
             .map(({ node, x, y, width }) => {
-              const isCurrent = node.id === current;
+              const isCurrent = node.isFocus || node.id === current;
               const isDraft = isDraftNodeId(node.id);
               const isPicked = pick?.selectedNodeId === node.id;
               const isUnpickable = isPicking && isCurrent;
               const onClick = () => (pick ? pick.onPick(node.id) : onSelect(node.sfen));
-              if (node.isJunction) {
+              if (node.isJunction || node.isFocus) {
                 return (
                   <button
                     key={node.id}
                     type="button"
-                    aria-label="分岐点"
+                    aria-label={node.isFocus ? '表示中の局面' : '分岐点'}
                     aria-current={isCurrent ? 'location' : undefined}
                     aria-pressed={isPicking ? isPicked : undefined}
                     disabled={isUnpickable}
