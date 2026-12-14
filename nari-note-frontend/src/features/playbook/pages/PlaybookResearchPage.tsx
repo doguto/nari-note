@@ -21,9 +21,9 @@ import { usePlaybookAnalysis } from '../hooks/usePlaybookAnalysis';
 import { useResearchDraft } from '../hooks/useResearchDraft';
 import type { KifuMoveState, ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
-import { withDraft } from '../utils/draftTree';
+import { isDraftBoard, withDraft } from '../utils/draftTree';
 import { type Kifu, decodeKifuFile, readKifu } from '../utils/kifu';
-import { buildPlaybookTree, contains, edgeThrough, isFlippedAt, nodeIdOf, pathTo } from '../utils/playbookTree';
+import { type TreeMove, buildPlaybookTree, contains, edgeThrough, isFlippedAt, nodeIdOf, pathTo } from '../utils/playbookTree';
 import { type RouteStep, movesFrom, routeTo } from '../utils/route';
 import { destinationOf, flipSfen, flipUsi, legalMoves, moveLabel, play as playOn } from '../utils/shogiRules';
 
@@ -47,6 +47,8 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const [selected, setSelected] = useState<{ sfen: string; index: number } | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [route, setRoute] = useState<RouteStep[] | null>(null);
+  // 分かれ道で選んだ → の行き先
+  const [forwardChoice, setForwardChoice] = useState<RouteStep | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const draft = useResearchDraft();
   const [engine, setEngine] = useAnalysisEngine();
@@ -321,9 +323,39 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const nextStep = (from: string): RouteStep | undefined => {
     if (!graphTree) return undefined;
     const moves = movesFrom(graphTree, from);
-    const visited = (walked ? route : null)?.find((s) => s.from === from);
-    const move = moves.find((m) => m.usi === visited?.usi && m.child === visited.to) ?? moves[0];
+    const preferred = forwardChoice?.from === from ? forwardChoice : (walked ? route : null)?.find((s) => s.from === from);
+    const move = moves.find((m) => m.usi === preferred?.usi && m.child === preferred.to) ?? moves[0];
     return move && { from, usi: move.usi, to: move.child };
+  };
+  const forwardChoices = (() => {
+    if (!graphTree || !sfen || isFollowingKifu || forwardMoves.length < 2) return [];
+    const shownMove = view?.moves[selectedIndex];
+    const step = shownMove ? undefined : nextStep(sfen);
+    const isTarget = (m: TreeMove) => (shownMove ? m.usi === toView(shownMove.usi) : m.usi === step?.usi && m.child === step.to);
+    const last = path[path.length - 1];
+    const previousTo = last ? destinationOf(toView(last.usi)) : undefined;
+    const own = graphTree.children.get(sfen) ?? [];
+    return forwardMoves.map((m) => {
+      // 続きの無い局面では、同じノードにまとめた別の局面の手を出す
+      const from = own.includes(m) ? sfen : (graphTree.parents.get(m.child)?.sfen ?? sfen);
+      return {
+        label: moveLabel(isFlippedView ? flipSfen(from) : from, toView(m.usi), previousTo),
+        isDraft: isDraftBoard(graphTree, m.child),
+        isTarget: isTarget(m),
+      };
+    });
+  })();
+  const forwardSfen = (() => {
+    if (!graphTree || !sfen || isFollowingKifu) return undefined;
+    const shownMove = view?.moves[selectedIndex];
+    const chosen = shownMove && forwardMoves.find((m) => m.usi === toView(shownMove.usi));
+    return chosen ? chosen.child : nextStep(sfen)?.to;
+  })();
+  const chooseForward = (index: number) => {
+    const move = forwardMoves[index];
+    if (!sfen || !move) return;
+    setForwardChoice({ from: sfen, usi: move.usi, to: move.child });
+    setSelected(null);
   };
   // 先にノードが無ければ手順の最後で止まる
   const goNextNode = () => {
@@ -353,10 +385,12 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       if (isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        goBack();
+        if (e.shiftKey) goPreviousNode();
+        else goBack();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        goForward();
+        if (e.shiftKey) goNextNode();
+        else goForward();
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && view.moves.length > 0) {
         e.preventDefault();
         const count = view.moves.length;
@@ -462,8 +496,11 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           if (target) navigate(target.sfen);
         }}
         onFirst={goFirst}
-        onBack={goPreviousNode}
-        onForward={goNextNode}
+        onBack={goBack}
+        onForward={goForward}
+        forwardSfen={forwardSfen}
+        forwardChoices={forwardChoices}
+        onChooseForward={chooseForward}
         onMove={playShown}
         onChangeCondition={(transitionId, condition) => updateTransition.mutate({ id: playbookId, transitionId, condition })}
         onDeleteTransition={confirmDeleteTransition}

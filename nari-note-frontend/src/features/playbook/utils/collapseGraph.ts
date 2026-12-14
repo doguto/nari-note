@@ -1,4 +1,4 @@
-import { type PlaybookTree, type TreeMove, nodeIdOf } from './playbookTree';
+import { type PlaybookTree, type TreeBoard, type TreeMove, nodeIdOf } from './playbookTree';
 import { destinationOf, flipSfen, flipUsi, moveLabel } from './shogiRules';
 
 export interface ChainMove {
@@ -17,15 +17,26 @@ export interface Chain {
   starts: ChainStart[];
   from: number;
   to: number;
-  // 札として描く手。開始局面と点を描かないノードから出る辺には無い
+  // 札として描く手
   first?: ChainMove;
   // 辺に畳んだ局面に着く手。行き先のノードに着く手は含まない
   moves: ChainMove[];
-  // 行き先に着く局面。まとめた手順の数だけある
-  lastSfens: string[];
+  // 行き先に着く手。まとめた手順の数だけある
+  lastMoves: ChainMove[];
   isOmitted: boolean;
   condition: string;
   isConditional: boolean;
+  // 線に畳んだ局面を表示しているとき、その局面と次の手を線の上に札で描く
+  focus?: ChainFocus;
+}
+
+export interface ChainFocus {
+  // 表示中の局面に来た手。辺の札がその手なら無い
+  move?: ChainMove;
+  // 次の局面が点を描くノードなら、札を描かずにそのままつなぐ
+  next?: ChainMove;
+  isOmittedBefore: boolean;
+  isOmittedAfter: boolean;
 }
 
 export interface CollapsedNode {
@@ -50,6 +61,8 @@ const ROOT_LABEL = '開始';
 const UNNAMED_LABEL = '名前なし';
 // 保存済みの ID・手元の ID と重ならない値にする
 const FORK_ID_BASE = 2 ** 41;
+
+export const isStubId = (id: number) => id < 0;
 
 interface Edge {
   from: number;
@@ -128,11 +141,15 @@ function linesFrom(starts: Edge[], outgoing: Map<number, Edge[]>, isKept: (nodeI
   });
 }
 
-// 名前かメモのあるノード・まとめたノード・開始局面を点として描き、その間を線で結ぶ。
-// 点を描かないノードは線に畳み、同じ行き先に着く線は 1 本にする。keepsAll では点を描かないノードも畳まずに残す
+// 名前かメモのあるノード・まとめたノード・開始局面を点として描き、その間を線で結ぶ。点から出る手は札で描き、同じ手は 1 つにまとめる。
+// 点を描かないノードは線に畳み、同じ行き先に着く線は 1 本にする。keepsAll では点を描かないノードも畳まずに残す。
 export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGraph {
   const rootId = nodeIdOf(tree, tree.rootSfen)!;
-  const boardsOf = (nodeId: number) => [...tree.boards.values()].filter((b) => b.nodeId === nodeId);
+  const boardsByNode = new Map<number, TreeBoard[]>();
+  for (const b of tree.boards.values()) {
+    if (b.nodeId !== undefined) boardsByNode.set(b.nodeId, [...(boardsByNode.get(b.nodeId) ?? []), b]);
+  }
+  const boardsOf = (nodeId: number) => boardsByNode.get(nodeId) ?? [];
 
   const edges = edgesOf(tree);
   const outgoing = new Map<number, Edge[]>();
@@ -152,7 +169,12 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
     };
   });
   // 条件を書いた辺の出るノードは、条件を描くために残す
-  const nodes = allNodes.filter((n) => keepsAll || !n.isJunction || (outgoing.get(n.id) ?? []).some((e) => e.condition));
+  const baseIds = new Set(
+    allNodes.filter((n) => keepsAll || !n.isJunction || (outgoing.get(n.id) ?? []).some((e) => e.condition)).map((n) => n.id),
+  );
+  // 行き先の分かれる分岐点も残し、分かれる前の局面がどちらかの線に乗らないようにする
+  const divergent = divergentJunctions(outgoing, (nodeId) => baseIds.has(nodeId));
+  const nodes = allNodes.filter((n) => baseIds.has(n.id) || divergent.has(n.id));
   const keptIds = new Set(nodes.map((n) => n.id));
   const isKept = (nodeId: number) => keptIds.has(nodeId);
   const conditional = conditionalTransitions(
@@ -171,16 +193,16 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
   const startOf = (e: Edge): ChainStart => ({ sfen: e.moves[0].sfen, transitionId: e.transitionId });
   const chainOf = (starts: Edge[], from: number, line: Line, first?: ChainMove): Chain => {
     const [start] = starts;
-    const lastSfens = line.edges.filter((e) => e.endNodeId === line.end).map((e) => e.moves[e.moves.length - 1].sfen);
+    const lastMoves = line.edges.filter((e) => e.endNodeId === line.end).map((e) => e.moves[e.moves.length - 1]);
     const moves = new Map(line.edges.flatMap((e) => e.moves).map((m) => [m.sfen, m]));
-    if (line.end !== undefined) lastSfens.forEach((s) => moves.delete(s));
+    if (line.end !== undefined) lastMoves.forEach((m) => moves.delete(m.sfen));
     return {
       starts: starts.map(startOf),
       from,
       to: line.end ?? addNode('isStub', start.moves[0].sfen),
       first,
       moves: [...moves.values()],
-      lastSfens,
+      lastMoves,
       isOmitted: line.edges.length > 1 || line.edges[0].moves.length > 1,
       condition: start.condition,
       isConditional: conditional.has(start.transitionId),
@@ -190,15 +212,6 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
   const chains: Chain[] = [];
   for (const node of [...nodes]) {
     const out = outgoing.get(node.id) ?? [];
-    if (node.isJunction || node.id === rootId) {
-      const isSeparate = (e: Edge) => e.condition !== '' || conditional.has(e.transitionId);
-      const plain = out.filter((e) => !isSeparate(e));
-      const groups = [...(plain.length > 0 ? [plain] : []), ...out.filter(isSeparate).map((e) => [e])];
-      for (const group of groups) {
-        for (const line of linesFrom(group, outgoing, isKept)) chains.push(chainOf(group, node.id, line));
-      }
-      continue;
-    }
     for (const starts of sameMoveGroups(out)) {
       const first = starts[0].moves[0];
       const lines = linesFrom(starts, outgoing, isKept);
@@ -218,7 +231,7 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
         to: fork,
         first,
         moves: shared.flat(),
-        lastSfens: shared.map((moves) => moves[moves.length - 1].sfen),
+        lastMoves: shared.map((moves) => moves[moves.length - 1]),
         isOmitted: shared.some((moves) => moves.length > 1),
         condition: starts[0].condition,
         isConditional: !isShared && conditional.has(starts[0].transitionId),
@@ -236,6 +249,126 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
   }
 
   return { nodes, chains, rootId };
+}
+
+// 線に畳んだ局面か札の局面を表示しているときだけ、その局面を通る辺に focus を付ける。グラフの形と他の辺の札は変えない。
+// 表示中の局面が点か辺の札で描かれていれば、その局面の札は足さずに次の手だけ描く。focusSfen が無いのはまとめる先を選んでいるときで、点を描かない分岐点の札は描かない。
+// nextSfen は → で進む先。無ければ最初の手で進む
+export function focusChains(tree: PlaybookTree, graph: CollapsedGraph, focusSfen?: string, nextSfen?: string): Chain[] {
+  const keptIds = new Set(graph.nodes.map((n) => n.id));
+  const isKept = (nodeId: number) => keptIds.has(nodeId);
+  if (focusSfen === undefined) {
+    const junctionIds = new Set(graph.nodes.filter((n) => n.isJunction).map((n) => n.id));
+    return graph.chains.map((c) => (junctionIds.has(c.from) ? { ...c, first: undefined } : c));
+  }
+  const chains = graph.chains;
+  const isDrawn = (sfen: string) => {
+    const nodeId = nodeIdOf(tree, sfen);
+    return nodeId !== undefined && isKept(nodeId);
+  };
+  const focusNodeId = nodeIdOf(tree, focusSfen);
+  if (focusNodeId !== undefined && isKept(focusNodeId)) return focusJunction(tree, graph, focusNodeId, focusSfen, isDrawn);
+  const children = tree.children.get(focusSfen) ?? [];
+  const child = (children.find((m) => m.child === nextSfen) ?? children[0])?.child;
+  const chip = chains.find((c) => isChipOf(c, focusSfen));
+  const moveHosts = chip ? [chip] : chains.filter((c) => c.moves.some((m) => m.sfen === focusSfen));
+  if (moveHosts.length === 0) return chains;
+  const nextHosts = child === undefined ? [] : chains.filter((c) => hasMove(c, child));
+  // 線の分かれ目の先では、次の手は分かれた先の線に乗っている
+  const host = moveHosts.find((c) => nextHosts.includes(c)) ?? moveHosts[0];
+  const nextHost = nextHosts.includes(host) ? host : (nextHosts.find((c) => c.from === host.to) ?? nextHosts[0]);
+
+  const shownIds = new Set(graph.nodes.filter((n) => !n.isJunction && !n.isFork && !n.isStub).map((n) => n.id));
+  const focuses = new Map<Chain, ChainFocus>();
+  if (!chip) focuses.set(host, arrivalFocus(tree, host, focusSfen, isDrawn));
+  if (nextHost && child !== undefined) {
+    const next = nextFocus(tree, nextHost, child, (nodeId) => shownIds.has(nodeId));
+    if (next) focuses.set(nextHost, { ...(focuses.get(nextHost) ?? { isOmittedBefore: false }), ...next });
+  }
+  return chains.map((c) => {
+    const focus = focuses.get(c);
+    return focus ? { ...c, focus } : c;
+  });
+}
+
+// 点を描かない分岐点は、そこに来た手を線の上に札で描く。来た手が札で描かれていれば足さない
+function focusJunction(
+  tree: PlaybookTree,
+  graph: CollapsedGraph,
+  nodeId: number,
+  focusSfen: string,
+  isDrawn: (sfen: string) => boolean,
+): Chain[] {
+  const { chains } = graph;
+  const isJunction = graph.nodes.some((n) => n.id === nodeId && n.isJunction);
+  if (!isJunction || chains.some((c) => isChipOf(c, focusSfen))) return chains;
+  const incoming = chains.filter((c) => c.to === nodeId && c.lastMoves.some((m) => m.sfen === focusSfen));
+  const parent = tree.parents.get(focusSfen)?.sfen;
+  const host = incoming.find((c) => parent !== undefined && (hasMove(c, parent) || isChipOf(c, parent))) ?? incoming[0];
+  if (!host) return chains;
+  const focus = { ...arrivalFocus(tree, host, focusSfen, isDrawn), move: host.lastMoves.find((m) => m.sfen === focusSfen) };
+  return chains.map((c) => (c === host ? { ...c, focus } : c));
+}
+
+export const isChipOf = (chain: Chain, sfen: string) => chain.first !== undefined && chain.starts.some((s) => s.sfen === sfen);
+
+const hasMove = (chain: Chain, sfen: string) => [...chain.moves, ...chain.lastMoves].some((m) => m.sfen === sfen);
+
+// 表示中の局面に来た手と、そこまでに省いた手
+function arrivalFocus(tree: PlaybookTree, chain: Chain, focusSfen: string, isDrawn: (sfen: string) => boolean): ChainFocus {
+  const onChain = (sfen: string) => chain.moves.find((m) => m.sfen === sfen);
+  const isChip = (sfen: string) => isChipOf(chain, sfen);
+  const before: string[] = [];
+  for (let parent = tree.parents.get(focusSfen); parent && !isDrawn(parent.sfen); parent = tree.parents.get(parent.sfen)) {
+    before.push(parent.sfen);
+  }
+  return {
+    move: isChip(focusSfen) ? undefined : onChain(focusSfen),
+    isOmittedBefore: before.some((s) => !!onChain(s) && !isChip(s)),
+    isOmittedAfter: false,
+  };
+}
+
+// 次の局面が点を描くノードなら、札を描かずにそのままつなぐ
+function nextFocus(
+  tree: PlaybookTree,
+  chain: Chain,
+  child: string,
+  isShown: (nodeId: number) => boolean,
+): Pick<ChainFocus, 'next' | 'isOmittedAfter'> | undefined {
+  const nodeId = nodeIdOf(tree, child);
+  if (nodeId !== undefined && isShown(nodeId)) return undefined;
+  // 線の分かれ目は点が見えないので、そこに着く手も札で描く
+  const arrival = isStubId(chain.to) ? undefined : chain.lastMoves.find((m) => m.sfen === child);
+  const next = chain.moves.find((m) => m.sfen === child) ?? arrival;
+  if (!next) return undefined;
+  return {
+    next,
+    isOmittedAfter: !arrival && ((tree.children.get(next.sfen)?.length ?? 0) > 0 || isStubId(chain.to)),
+  };
+}
+
+// 畳むノードのうち、出る手ごとに行き先が分かれるもの
+function divergentJunctions(outgoing: Map<number, Edge[]>, isKept: (nodeId: number) => boolean): Set<number> {
+  const destinations = new Map<number, Set<string>>();
+  const destinationsOf = (nodeId: number): Set<string> => {
+    const known = destinations.get(nodeId);
+    if (known) return known;
+    // 循環では、辿り終えたところまでの行き先で扱う
+    const result = new Set<string>();
+    destinations.set(nodeId, result);
+    for (const e of outgoing.get(nodeId) ?? []) {
+      if (e.endNodeId === undefined) result.add('open');
+      else if (isKept(e.endNodeId)) result.add(`node:${e.endNodeId}`);
+      else destinationsOf(e.endNodeId).forEach((d) => result.add(d));
+    }
+    return result;
+  };
+  const result = new Set<number>();
+  for (const [nodeId, out] of outgoing) {
+    if (!isKept(nodeId) && out.length > 1 && destinationsOf(nodeId).size > 1) result.add(nodeId);
+  }
+  return result;
 }
 
 // 条件を書いた辺は、条件を描くために分けておく

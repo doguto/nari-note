@@ -91,6 +91,9 @@ interface PlaybookResearchTemplateProps {
   onFirst: () => void;
   onBack: () => void;
   onForward: () => void;
+  forwardSfen?: string;
+  forwardChoices: ComponentProps<typeof BoardCard>['forwardChoices'];
+  onChooseForward: (index: number) => void;
   onMove: (usi: string) => void;
   onChangeCondition: (transitionId: number, condition: string) => void;
   onDeleteTransition: (transitionId: number) => void;
@@ -153,6 +156,9 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onFirst,
     onBack,
     onForward,
+    forwardSfen,
+    forwardChoices,
+    onChooseForward,
     onMove,
     onChangeCondition,
     onDeleteTransition,
@@ -240,13 +246,14 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
       disabled={isBusy}
       canBack={view.ply > 0}
       canForward={view.canForward}
-      movesByNode={kifu.currentPly === null}
       isRotated={view.isRotated}
       isFlipped={view.isFlipped}
       onMove={onMove}
       onFirst={onFirst}
       onBack={onBack}
       onForward={onForward}
+      forwardChoices={forwardChoices}
+      onChooseForward={onChooseForward}
       onFlip={onFlip}
     />
   );
@@ -382,6 +389,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
               <PlaybookGraph
                 tree={tree}
                 currentSfen={view.sfen}
+                nextSfen={forwardSfen}
                 pick={graphPick}
                 onSelect={onNavigate}
                 onDeleteEdge={onDeleteEdge}
@@ -430,6 +438,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
               <PlaybookGraph
                 tree={tree}
                 currentSfen={view.sfen}
+                nextSfen={forwardSfen}
                 highlightedNodeIds={highlightedNodeIds}
                 pick={graphPick}
                 onSelect={onNavigate}
