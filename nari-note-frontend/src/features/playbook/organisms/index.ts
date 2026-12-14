@@ -1,6 +1,6 @@
 export { ResearchBoard } from './ResearchBoard';
 export { ResearchPanel } from './ResearchPanel';
-export { BoardCard } from './BoardCard';
+export { BoardCard, type ForwardChoice } from './BoardCard';
 export { ShapeHeader } from './ShapeHeader';
 export { NextMovesPanel, type ResearchMove } from './NextMovesPanel';
 export { SuggestionChips } from './SuggestionChips';

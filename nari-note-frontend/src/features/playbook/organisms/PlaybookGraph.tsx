@@ -10,6 +10,7 @@ import {
   type CollapsedNode,
   collapseGraph,
   focusChains,
+  isChipOf,
   isStubId,
 } from '../utils/collapseGraph';
 import { NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
@@ -20,6 +21,8 @@ import { usePanZoom } from '../hooks/usePanZoom';
 interface PlaybookGraphProps {
   tree: PlaybookTree;
   currentSfen: string;
+  // → で進む先。表示中の局面の次の手として描く
+  nextSfen?: string;
   // 類似局面を見ているときに、その局面のノードを目立たせる
   highlightedNodeIds?: ReadonlySet<number>;
   className?: string;
@@ -107,20 +110,23 @@ function MoveChip({ move, isCurrent, isDraft, disabled, onSelect }: MoveChipProp
   );
 }
 
-export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, pick, onSelect, onDeleteEdge }: PlaybookGraphProps) {
+export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds, className, pick, onSelect, onDeleteEdge }: PlaybookGraphProps) {
   const isPicking = !!pick;
   const current = tree.boards.get(currentSfen)?.nodeId;
-  // 畳む処理は重いので、ノードの間を 1 手ずつ動くだけならやり直さない
-  const collapsed = useMemo(
-    // まとめる先には、ふだん線に畳んでいるノードも選べる
-    () => collapseGraph(tree, isPicking, isPicking ? undefined : current),
-    [tree, isPicking, current],
-  );
+  // まとめる先には、ふだん線に畳んでいるノードも選べる
+  const collapsed = useMemo(() => collapseGraph(tree, isPicking), [tree, isPicking]);
   const layout = useMemo(() => {
-    const focused = isPicking ? collapsed.chains : focusChains(tree, collapsed, currentSfen);
+    const focused = focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen);
     const chains = focused.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
     return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
-  }, [tree, collapsed, isPicking, currentSfen]);
+  }, [tree, collapsed, isPicking, currentSfen, nextSfen]);
+  const currentNode = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
+  // 分岐点は見えない点なので、そこに着く手の札が描かれていれば、点を出さずに札で示す
+  const currentChip =
+    !isPicking && (!currentNode || currentNode.node.isJunction) ? layout.edges.find((e) => isChipOf(e.edge, currentSfen)) : undefined;
+  // 分岐点に来た手を線の上に描いていれば、点ではなくその札で示す
+  const showsArrival = !isPicking && currentNode?.node.isJunction && layout.edges.some((e) => e.edge.focus?.move?.sfen === currentSfen);
+  const currentNodeId = currentChip || showsArrival ? undefined : current;
   const { containerRef, view, animating, centerOn, resetOn, zoomBy, fit, handlers } = usePanZoom();
   const hasCentered = useRef(false);
   const isDraftSfen = (sfen: string) => isDraftBoard(tree, sfen);
@@ -131,17 +137,18 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
   };
 
   useEffect(() => {
-    const node = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
     const edge = layout.edges.find((e) => e.edge.focus);
-    const target = node
-      ? { x: node.x, y: node.y }
-      : edge
-        ? { x: edge.lane.x, y: edge.lane.top + edge.edge.labelHeight / 2 }
-        : null;
+    const target = currentChip
+      ? { x: currentChip.lane.x, y: currentChip.lane.top + headHeight(currentChip.edge) - CHIP_HEIGHT / 2 }
+      : currentNode
+        ? { x: currentNode.x, y: currentNode.y }
+        : edge
+          ? { x: edge.lane.x, y: edge.lane.top + edge.edge.labelHeight / 2 }
+          : null;
     if (!target) return;
     centerOn(target, hasCentered.current);
     hasCentered.current = true;
-  }, [current, layout, centerOn]);
+  }, [currentNode, currentChip, layout, centerOn]);
 
   return (
     <div className={cn('relative overflow-hidden rounded-lg border border-brand-border/60 bg-brand-bg-light/50', className)}>
@@ -152,7 +159,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
         >
           <svg width={layout.width} height={layout.height} className="absolute inset-0" aria-hidden="true">
             {layout.edges.map(({ edge, path }, i) => {
-              const isDraft = edge.lastSfens.every(isDraftSfen);
+              const isDraft = edge.lastMoves.every((m) => isDraftSfen(m.sfen));
               return (
                 <path
                   key={i}
@@ -166,7 +173,8 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
             })}
           </svg>
 
-          {layout.edges.map(({ edge, lane }, i) => {
+          {layout.edges.map((placed, i) => {
+            const { edge, lane } = placed;
             const open = isStubId(edge.to);
             const { first } = edge;
             const headBottom = lane.top + headHeight(edge);
@@ -188,7 +196,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                     <div className="relative">
                       <MoveChip
                         move={first}
-                        isCurrent={edge.starts.some((s) => s.sfen === currentSfen) && edge.moves.some((m) => m.sfen === currentSfen)}
+                        isCurrent={placed === currentChip}
                         isDraft={edge.starts.every((s) => isDraftSfen(s.sfen))}
                         disabled={isPicking}
                         onSelect={onSelect}
@@ -244,10 +252,10 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           {layout.nodes
             .filter(({ node }) => !node.isStub && !node.isFork)
             .map(({ node, x, y, width }) => {
-              const isCurrent = node.id === current;
+              const isCurrent = node.id === currentNodeId;
               const isDraft = isDraftNodeId(node.id);
               const isPicked = pick?.selectedNodeId === node.id;
-              const isUnpickable = isPicking && isCurrent;
+              const isUnpickable = isPicking && node.id === current;
               const currentRing = isCurrent && !isPicking && CURRENT_RING;
               const onClick = () => (pick ? pick.onPick(node.id) : onSelect(node.sfen));
               if (node.isJunction) {
