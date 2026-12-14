@@ -27,7 +27,8 @@ const CONDITION_HEIGHT = 20;
 const OMISSION_HEIGHT = 20;
 // 表示中の局面を、色だけでなく枠でも見分けられるようにする
 const CURRENT_RING = 'ring-2 ring-orange-500 ring-offset-2';
-const LABEL_GAP = 2;
+// 札の間に線が見えるだけ空ける。下の pt-3 / gap-3 と同じ値
+const FOCUS_GAP = 12;
 
 type FocusItem = { kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
 
@@ -57,7 +58,7 @@ function headHeight(chain: Chain): number {
 function labelHeight(chain: Chain): number {
   const items = focusItems(chain);
   if (!items) return headHeight(chain) + (chain.isOmitted ? OMISSION_HEIGHT : 0);
-  return headHeight(chain) + items.reduce((sum, item) => sum + LABEL_GAP + (item.kind === 'move' ? CHIP_HEIGHT : OMISSION_HEIGHT), 0);
+  return headHeight(chain) + items.reduce((sum, item) => sum + FOCUS_GAP + (item.kind === 'move' ? CHIP_HEIGHT : OMISSION_HEIGHT), 0);
 }
 
 function Omission() {
@@ -194,19 +195,23 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
                       )}
                     </div>
                   )}
-                  {items?.map((item, j) =>
-                    item.kind === 'omission' ? (
-                      <Omission key={j} />
-                    ) : (
-                      <MoveChip
-                        key={j}
-                        move={item.move}
-                        isCurrent={item.isCurrent}
-                        isDraft={isDraftSfen(item.move.sfen)}
-                        disabled={isPicking}
-                        onSelect={onSelect}
-                      />
-                    ),
+                  {items && (
+                    <div className="flex flex-col items-center gap-3 pt-3">
+                      {items.map((item, j) =>
+                        item.kind === 'omission' ? (
+                          <Omission key={j} />
+                        ) : (
+                          <MoveChip
+                            key={j}
+                            move={item.move}
+                            isCurrent={item.isCurrent}
+                            isDraft={isDraftSfen(item.move.sfen)}
+                            disabled={isPicking}
+                            onSelect={onSelect}
+                          />
+                        ),
+                      )}
+                    </div>
                   )}
                 </div>
                 {showsOmission && (
