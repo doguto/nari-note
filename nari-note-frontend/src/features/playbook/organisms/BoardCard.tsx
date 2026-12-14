@@ -101,10 +101,10 @@ export function BoardCard({
         <Button variant="outline" size="icon" aria-label="開始局面" className={moveButtonClass} disabled={!canBack} onClick={onFirst}>
           <ChevronsLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon" aria-label="1手前" className={moveButtonClass} disabled={!canBack} onClick={onBack}>
+        <Button variant="outline" size="icon" aria-label="1手前" title="1手前（Shift + ← で前のノード）" className={moveButtonClass} disabled={!canBack} onClick={onBack}>
           <ChevronLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon" aria-label="1手後" className={moveButtonClass} disabled={!canForward} onClick={onForward}>
+        <Button variant="outline" size="icon" aria-label="1手後" title="1手後（Shift + → で次のノード）" className={moveButtonClass} disabled={!canForward} onClick={onForward}>
           <ChevronRight aria-hidden="true" />
         </Button>
       </div>

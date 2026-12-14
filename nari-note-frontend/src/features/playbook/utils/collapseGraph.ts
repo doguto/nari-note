@@ -1,4 +1,4 @@
-import { type PlaybookTree, type TreeMove, nodeIdOf } from './playbookTree';
+import { type PlaybookTree, type TreeBoard, type TreeMove, nodeIdOf } from './playbookTree';
 import { destinationOf, flipSfen, flipUsi, moveLabel } from './shogiRules';
 
 export interface ChainMove {
@@ -61,6 +61,8 @@ const ROOT_LABEL = '開始';
 const UNNAMED_LABEL = '名前なし';
 // 保存済みの ID・手元の ID と重ならない値にする
 const FORK_ID_BASE = 2 ** 41;
+
+export const isStubId = (id: number) => id < 0;
 
 interface Edge {
   from: number;
@@ -141,10 +143,14 @@ function linesFrom(starts: Edge[], outgoing: Map<number, Edge[]>, isKept: (nodeI
 
 // 名前かメモのあるノード・まとめたノード・開始局面を点として描き、その間を線で結ぶ。
 // 点を描かないノードは線に畳み、同じ行き先に着く線は 1 本にする。keepsAll では点を描かないノードも畳まずに残す。
-// focusSfen の局面は、点を描くノードなら出る手を札で描き、線に畳むなら線の上に札で描く
-export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusSfen?: string): CollapsedGraph {
+// focusNodeId のノードが開始局面か点を描かない分岐点なら、出る手を札で描く
+export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusNodeId?: number): CollapsedGraph {
   const rootId = nodeIdOf(tree, tree.rootSfen)!;
-  const boardsOf = (nodeId: number) => [...tree.boards.values()].filter((b) => b.nodeId === nodeId);
+  const boardsByNode = new Map<number, TreeBoard[]>();
+  for (const b of tree.boards.values()) {
+    if (b.nodeId !== undefined) boardsByNode.set(b.nodeId, [...(boardsByNode.get(b.nodeId) ?? []), b]);
+  }
+  const boardsOf = (nodeId: number) => boardsByNode.get(nodeId) ?? [];
 
   const edges = edgesOf(tree);
   const outgoing = new Map<number, Edge[]>();
@@ -172,7 +178,6 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusSfen?: 
     outgoing,
     isKept,
   );
-  const focusNodeId = focusSfen !== undefined && !keepsAll ? nodeIdOf(tree, focusSfen) : undefined;
 
   let extraCount = 0;
   const addNode = (kind: 'isStub' | 'isFork', sfen: string) => {
@@ -203,7 +208,9 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusSfen?: 
   const chains: Chain[] = [];
   for (const node of [...nodes]) {
     const out = outgoing.get(node.id) ?? [];
-    if ((node.isJunction || node.id === rootId) && node.id !== focusNodeId) {
+    const isPoint = node.isJunction || node.id === rootId;
+    const isFocusedPoint = isPoint && !keepsAll && node.id === focusNodeId;
+    if (isPoint && !isFocusedPoint) {
       const isSeparate = (e: Edge) => e.condition !== '' || conditional.has(e.transitionId);
       const plain = out.filter((e) => !isSeparate(e));
       const groups = [...(plain.length > 0 ? [plain] : []), ...out.filter(isSeparate).map((e) => [e])];
@@ -215,8 +222,9 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusSfen?: 
     for (const starts of sameMoveGroups(out)) {
       const first = starts[0].moves[0];
       const lines = linesFrom(starts, outgoing, isKept);
-      if (lines.length === 1) {
-        chains.push(chainOf(starts, node.id, lines[0], first));
+      // 表示中だけ札を描くので、分岐点を足してグラフの形を変えない
+      if (lines.length === 1 || isFocusedPoint) {
+        for (const line of lines) chains.push(chainOf(starts, node.id, line, first));
         continue;
       }
       const isShared = starts.length > 1;
@@ -248,12 +256,19 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false, focusSfen?: 
     }
   }
 
-  if (focusSfen !== undefined && !keepsAll && (focusNodeId === undefined || !isKept(focusNodeId))) {
-    const chain = chains.find((c) => c.moves.some((m) => m.sfen === focusSfen));
-    if (chain) chain.focus = focusOn(tree, chain, focusSfen, isKept);
-  }
-
   return { nodes, chains, rootId };
+}
+
+// 線に畳んだ局面を表示しているとき、その局面を通る辺に focus を付ける
+export function focusChains(tree: PlaybookTree, graph: CollapsedGraph, focusSfen: string): Chain[] {
+  const keptIds = new Set(graph.nodes.map((n) => n.id));
+  const isKept = (nodeId: number) => keptIds.has(nodeId);
+  const focusNodeId = nodeIdOf(tree, focusSfen);
+  if (focusNodeId !== undefined && isKept(focusNodeId)) return graph.chains;
+  const chain = graph.chains.find((c) => c.moves.some((m) => m.sfen === focusSfen));
+  if (!chain) return graph.chains;
+  const focus = focusOn(tree, chain, focusSfen, isKept);
+  return graph.chains.map((c) => (c === chain ? { ...c, focus } : c));
 }
 
 function focusOn(tree: PlaybookTree, chain: Chain, focusSfen: string, isKept: (nodeId: number) => boolean): ChainFocus {
@@ -280,7 +295,7 @@ function focusOn(tree: PlaybookTree, chain: Chain, focusSfen: string, isKept: (n
     move,
     next,
     isOmittedBefore,
-    isOmittedAfter: !!next && ((tree.children.get(next.sfen)?.length ?? 0) > 0 || chain.to < 0),
+    isOmittedAfter: !!next && ((tree.children.get(next.sfen)?.length ?? 0) > 0 || isStubId(chain.to)),
   };
 }
 

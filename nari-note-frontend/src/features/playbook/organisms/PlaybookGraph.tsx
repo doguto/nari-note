@@ -3,7 +3,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { GitBranch, House, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { type Chain, type ChainMove, type ChainStart, type CollapsedNode, collapseGraph } from '../utils/collapseGraph';
+import {
+  type Chain,
+  type ChainMove,
+  type ChainStart,
+  type CollapsedNode,
+  collapseGraph,
+  focusChains,
+  isStubId,
+} from '../utils/collapseGraph';
 import { NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
 import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
 import type { PlaybookTree } from '../utils/playbookTree';
@@ -101,16 +109,20 @@ function MoveChip({ move, isCurrent, isDraft, disabled, onSelect }: MoveChipProp
 
 export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className, pick, onSelect, onDeleteEdge }: PlaybookGraphProps) {
   const isPicking = !!pick;
-  const layout = useMemo(() => {
+  const current = tree.boards.get(currentSfen)?.nodeId;
+  // 畳む処理は重いので、ノードの間を 1 手ずつ動くだけならやり直さない
+  const collapsed = useMemo(
     // まとめる先には、ふだん線に畳んでいるノードも選べる
-    const collapsed = collapseGraph(tree, isPicking, currentSfen);
-    const chains = collapsed.chains.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
+    () => collapseGraph(tree, isPicking, isPicking ? undefined : current),
+    [tree, isPicking, current],
+  );
+  const layout = useMemo(() => {
+    const focused = isPicking ? collapsed.chains : focusChains(tree, collapsed, currentSfen);
+    const chains = focused.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
     return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
-  }, [tree, isPicking, currentSfen]);
+  }, [tree, collapsed, isPicking, currentSfen]);
   const { containerRef, view, animating, centerOn, resetOn, zoomBy, fit, handlers } = usePanZoom();
   const hasCentered = useRef(false);
-  const current = tree.boards.get(currentSfen)?.nodeId;
-  const stubIds = new Set(layout.nodes.filter((p) => p.node.isStub).map((p) => p.node.id));
   const isDraftSfen = (sfen: string) => isDraftBoard(tree, sfen);
 
   const resetToRoot = () => {
@@ -155,7 +167,7 @@ export function PlaybookGraph({ tree, currentSfen, highlightedNodeIds, className
           </svg>
 
           {layout.edges.map(({ edge, lane }, i) => {
-            const open = stubIds.has(edge.to);
+            const open = isStubId(edge.to);
             const { first } = edge;
             const headBottom = lane.top + headHeight(edge);
             const items = focusItems(edge);
