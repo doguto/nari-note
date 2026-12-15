@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, House, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -13,7 +13,7 @@ import {
   isChipOf,
   isStubId,
 } from '../utils/collapseGraph';
-import { NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
+import { type GraphLayout, NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
 import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
 import type { PlaybookTree } from '../utils/playbookTree';
 import { usePanZoom } from '../hooks/usePanZoom';
@@ -41,7 +41,11 @@ const CURRENT_RING = 'ring-2 ring-orange-500 ring-offset-2';
 // 札の間に線が見えるだけ空ける。下の pt-3 / gap-3 と同じ値
 const FOCUS_GAP = 12;
 
-type FocusItem = { kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
+type LabeledChain = Chain & { labelWidth: number; labelHeight: number };
+
+const EMPTY_LAYOUT = { nodes: [], edges: [], width: 0, height: 0, rootId: 0 };
+
+type FocusItem ={ kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
 
 // 表示中の局面を通る辺では、省略記号の代わりに表示中の局面と次の手を並べる
 function focusItems(chain: Chain): FocusItem[] | undefined {
@@ -115,11 +119,25 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
   const current = tree.boards.get(currentSfen)?.nodeId;
   // まとめる先には、ふだん線に畳んでいるノードも選べる
   const collapsed = useMemo(() => collapseGraph(tree, isPicking), [tree, isPicking]);
-  const layout = useMemo(() => {
-    const focused = focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen);
-    const chains = focused.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
-    return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
-  }, [tree, collapsed, isPicking, currentSfen, nextSfen]);
+  const chains = useMemo(
+    () =>
+      focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen).map((c) => ({
+        ...c,
+        labelWidth: labelWidth(c),
+        labelHeight: labelHeight(c),
+      })),
+    [tree, collapsed, isPicking, currentSfen, nextSfen],
+  );
+  const [layout, setLayout] = useState<GraphLayout<CollapsedNode, LabeledChain> & { rootId: number }>(EMPTY_LAYOUT);
+  useEffect(() => {
+    let isLatest = true;
+    layoutGraph(collapsed.nodes, chains, collapsed.rootId).then((result) => {
+      if (isLatest) setLayout({ ...result, rootId: collapsed.rootId });
+    });
+    return () => {
+      isLatest = false;
+    };
+  }, [collapsed, chains]);
   const currentNode = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
   // 分岐点は見えない点なので、そこに着く手の札が描かれていれば、点を出さずに札で示す
   const currentChip =
