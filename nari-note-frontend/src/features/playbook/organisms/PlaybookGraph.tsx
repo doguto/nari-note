@@ -350,7 +350,7 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
       </div>
       {hasLayoutError && (
         <p role="alert" className="absolute left-2 top-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
-          定跡グラフを描けませんでした。ページを開き直してください
+          定跡グラフを描けませんでした。手を追加・削除するか、ページを開き直すと描き直します
         </p>
       )}
       <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-md border border-brand-border bg-white shadow-sm">
