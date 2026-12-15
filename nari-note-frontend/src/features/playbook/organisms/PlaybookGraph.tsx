@@ -7,13 +7,14 @@ import {
   type Chain,
   type ChainMove,
   type ChainStart,
+  type CollapsedGraph,
   type CollapsedNode,
   collapseGraph,
   focusChains,
   isChipOf,
   isStubId,
 } from '../utils/collapseGraph';
-import { type GraphLayout, NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
+import { type BaseLayout, NODE_HEIGHT, expandLabels, layoutGraph } from '../utils/graphLayout';
 import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
 import type { PlaybookTree } from '../utils/playbookTree';
 import { usePanZoom } from '../hooks/usePanZoom';
@@ -41,9 +42,7 @@ const CURRENT_RING = 'ring-2 ring-orange-500 ring-offset-2';
 // 札の間に線が見えるだけ空ける。下の pt-3 / gap-3 と同じ値
 const FOCUS_GAP = 12;
 
-type LabeledChain = Chain & { labelWidth: number; labelHeight: number };
-
-const EMPTY_LAYOUT = { nodes: [], edges: [], width: 0, height: 0, rootId: 0 };
+const EMPTY_BASE = { layout: { nodes: [], edges: [], width: 0, height: 0 }, chains: [] };
 
 type FocusItem ={ kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
 
@@ -59,8 +58,9 @@ function focusItems(chain: Chain): FocusItem[] | undefined {
   ];
 }
 
+// 表示中の局面がどの手でも幅が変わらないよう、辺の手すべてで幅を決める
 function labelWidth(chain: Chain): number {
-  const moves = [chain.first, chain.focus?.move, chain.focus?.next].filter((m) => m !== undefined);
+  const moves = [chain.first, ...chain.moves, ...chain.lastMoves].filter((m) => m !== undefined);
   const moveWidth = Math.max(0, ...moves.map((m) => m.label.length * MOVE_CHAR_WIDTH + 16));
   const conditionWidth = chain.condition ? chain.condition.length * 11 + 34 : 0;
   return Math.max(moveWidth, conditionWidth) + 8;
@@ -75,6 +75,8 @@ function labelHeight(chain: Chain): number {
   if (!items) return headHeight(chain) + (chain.isOmitted ? OMISSION_HEIGHT : 0);
   return headHeight(chain) + items.reduce((sum, item) => sum + FOCUS_GAP + (item.kind === 'move' ? CHIP_HEIGHT : OMISSION_HEIGHT), 0);
 }
+
+const withLabelSize = (chain: Chain) => ({ ...chain, labelWidth: labelWidth(chain), labelHeight: labelHeight(chain) });
 
 function Omission() {
   return (
@@ -119,25 +121,24 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
   const current = tree.boards.get(currentSfen)?.nodeId;
   // まとめる先には、ふだん線に畳んでいるノードも選べる
   const collapsed = useMemo(() => collapseGraph(tree, isPicking), [tree, isPicking]);
-  const chains = useMemo(
-    () =>
-      focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen).map((c) => ({
-        ...c,
-        labelWidth: labelWidth(c),
-        labelHeight: labelHeight(c),
-      })),
-    [tree, collapsed, isPicking, currentSfen, nextSfen],
-  );
-  const [layout, setLayout] = useState<GraphLayout<CollapsedNode, LabeledChain> & { rootId: number }>(EMPTY_LAYOUT);
+  // 表示中の局面の札で辺が伸びても ELK では並べ直さず、並べた後に下をずらす
+  const [base, setBase] = useState<{ graph?: CollapsedGraph; layout: BaseLayout<CollapsedNode>; chains: Chain[] }>(EMPTY_BASE);
   useEffect(() => {
     let isLatest = true;
-    layoutGraph(collapsed.nodes, chains, collapsed.rootId).then((result) => {
-      if (isLatest) setLayout({ ...result, rootId: collapsed.rootId });
+    const chains = (isPicking ? focusChains(tree, collapsed) : collapsed.chains).map(withLabelSize);
+    layoutGraph(collapsed.nodes, chains, collapsed.rootId).then((layout) => {
+      if (isLatest) setBase({ graph: collapsed, layout, chains });
     });
     return () => {
       isLatest = false;
     };
-  }, [collapsed, chains]);
+  }, [tree, collapsed, isPicking]);
+  const layout = useMemo(() => {
+    // 並べ直している間は、前の形の配置をそのまま描く
+    const chains =
+      base.graph === collapsed ? focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen) : base.chains;
+    return { ...expandLabels(base.layout, chains.map(withLabelSize)), rootId: collapsed.rootId };
+  }, [tree, collapsed, base, isPicking, currentSfen, nextSfen]);
   const currentNode = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
   // 分岐点は見えない点なので、そこに着く手の札が描かれていれば、点を出さずに札で示す
   const currentChip =
