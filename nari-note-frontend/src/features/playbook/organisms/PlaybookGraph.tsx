@@ -44,7 +44,7 @@ const FOCUS_GAP = 12;
 
 const EMPTY_BASE = { layout: { nodes: [], edges: [], width: 0, height: 0 }, chains: [] };
 
-type FocusItem ={ kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
+type FocusItem = { kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
 
 // 表示中の局面を通る辺では、省略記号の代わりに表示中の局面と次の手を並べる
 function focusItems(chain: Chain): FocusItem[] | undefined {
@@ -123,12 +123,24 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
   const collapsed = useMemo(() => collapseGraph(tree, isPicking), [tree, isPicking]);
   // 表示中の局面の札で辺が伸びても ELK では並べ直さず、並べた後に下をずらす
   const [base, setBase] = useState<{ graph?: CollapsedGraph; layout: BaseLayout<CollapsedNode>; chains: Chain[] }>(EMPTY_BASE);
+  const [hasLayoutError, setHasLayoutError] = useState(false);
   useEffect(() => {
     let isLatest = true;
+    // 描くときの focusChains から、表示中の局面の札だけを除いた形で並べる。
+    // まとめる先を選ぶ間は focusChains(tree, collapsed) と同じく分岐点から出る辺の 1 手目を描かず、
+    // それ以外は表示中の局面を必ず渡すので、1 手目は collapsed.chains のまま残る
     const chains = (isPicking ? focusChains(tree, collapsed) : collapsed.chains).map(withLabelSize);
-    layoutGraph(collapsed.nodes, chains, collapsed.rootId).then((layout) => {
-      if (isLatest) setBase({ graph: collapsed, layout, chains });
-    });
+    layoutGraph(collapsed.nodes, chains, collapsed.rootId)
+      .then((layout) => {
+        if (!isLatest) return;
+        setBase({ graph: collapsed, layout, chains });
+        setHasLayoutError(false);
+      })
+      .catch((error: unknown) => {
+        // 失敗しても前の形の配置は残し、描けなかったことだけを示す
+        console.error('Failed to layout playbook graph', error);
+        if (isLatest) setHasLayoutError(true);
+      });
     return () => {
       isLatest = false;
     };
@@ -336,6 +348,11 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
             })}
         </div>
       </div>
+      {hasLayoutError && (
+        <p role="alert" className="absolute left-2 top-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
+          定跡グラフを描けませんでした。ページを開き直してください
+        </p>
+      )}
       <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-md border border-brand-border bg-white shadow-sm">
         <button
           type="button"

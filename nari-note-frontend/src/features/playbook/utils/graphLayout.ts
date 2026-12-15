@@ -65,7 +65,13 @@ let elkPromise: Promise<{ layout: (graph: ElkNode) => Promise<ElkNode> }> | unde
 
 // 1.6MB あるので、グラフを描くときに初めて読み込む
 function loadElk() {
-  elkPromise ??= import('elkjs/lib/elk.bundled.js').then(({ default: ELK }) => new ELK());
+  // 読み込みに失敗した Promise を残すと、ページを開き直すまで描けなくなるので、次に描くときに読み直す
+  elkPromise ??= import('elkjs/lib/elk.bundled.js')
+    .then(({ default: ELK }) => new ELK())
+    .catch((error: unknown) => {
+      elkPromise = undefined;
+      throw error;
+    });
   return elkPromise;
 }
 
