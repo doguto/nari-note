@@ -1,19 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, House, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   type Chain,
   type ChainMove,
   type ChainStart,
+  type CollapsedGraph,
   type CollapsedNode,
   collapseGraph,
   focusChains,
   isChipOf,
   isStubId,
 } from '../utils/collapseGraph';
-import { NODE_HEIGHT, layoutGraph } from '../utils/graphLayout';
+import { type BaseLayout, NODE_HEIGHT, expandLabels, layoutGraph } from '../utils/graphLayout';
 import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
 import type { PlaybookTree } from '../utils/playbookTree';
 import { usePanZoom } from '../hooks/usePanZoom';
@@ -41,6 +42,8 @@ const CURRENT_RING = 'ring-2 ring-orange-500 ring-offset-2';
 // 札の間に線が見えるだけ空ける。下の pt-3 / gap-3 と同じ値
 const FOCUS_GAP = 12;
 
+const EMPTY_BASE = { layout: { nodes: [], edges: [], width: 0, height: 0 }, chains: [] };
+
 type FocusItem = { kind: 'omission' } | { kind: 'move'; move: ChainMove; isCurrent: boolean };
 
 // 表示中の局面を通る辺では、省略記号の代わりに表示中の局面と次の手を並べる
@@ -55,8 +58,9 @@ function focusItems(chain: Chain): FocusItem[] | undefined {
   ];
 }
 
+// 表示中の局面がどの手でも幅が変わらないよう、辺の手すべてで幅を決める
 function labelWidth(chain: Chain): number {
-  const moves = [chain.first, chain.focus?.move, chain.focus?.next].filter((m) => m !== undefined);
+  const moves = [chain.first, ...chain.moves, ...chain.lastMoves].filter((m) => m !== undefined);
   const moveWidth = Math.max(0, ...moves.map((m) => m.label.length * MOVE_CHAR_WIDTH + 16));
   const conditionWidth = chain.condition ? chain.condition.length * 11 + 34 : 0;
   return Math.max(moveWidth, conditionWidth) + 8;
@@ -71,6 +75,8 @@ function labelHeight(chain: Chain): number {
   if (!items) return headHeight(chain) + (chain.isOmitted ? OMISSION_HEIGHT : 0);
   return headHeight(chain) + items.reduce((sum, item) => sum + FOCUS_GAP + (item.kind === 'move' ? CHIP_HEIGHT : OMISSION_HEIGHT), 0);
 }
+
+const withLabelSize = (chain: Chain) => ({ ...chain, labelWidth: labelWidth(chain), labelHeight: labelHeight(chain) });
 
 function Omission() {
   return (
@@ -115,11 +121,36 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
   const current = tree.boards.get(currentSfen)?.nodeId;
   // まとめる先には、ふだん線に畳んでいるノードも選べる
   const collapsed = useMemo(() => collapseGraph(tree, isPicking), [tree, isPicking]);
+  // 表示中の局面の札で辺が伸びても ELK では並べ直さず、並べた後に下をずらす
+  const [base, setBase] = useState<{ graph?: CollapsedGraph; layout: BaseLayout<CollapsedNode>; chains: Chain[] }>(EMPTY_BASE);
+  const [hasLayoutError, setHasLayoutError] = useState(false);
+  useEffect(() => {
+    let isLatest = true;
+    // 描くときの focusChains から、表示中の局面の札だけを除いた形で並べる。
+    // まとめる先を選ぶ間は focusChains(tree, collapsed) と同じく分岐点から出る辺の 1 手目を描かず、
+    // それ以外は表示中の局面を必ず渡すので、1 手目は collapsed.chains のまま残る
+    const chains = (isPicking ? focusChains(tree, collapsed) : collapsed.chains).map(withLabelSize);
+    layoutGraph(collapsed.nodes, chains, collapsed.rootId)
+      .then((layout) => {
+        if (!isLatest) return;
+        setBase({ graph: collapsed, layout, chains });
+        setHasLayoutError(false);
+      })
+      .catch((error: unknown) => {
+        // 失敗しても前の形の配置は残し、描けなかったことだけを示す
+        console.error('Failed to layout playbook graph', error);
+        if (isLatest) setHasLayoutError(true);
+      });
+    return () => {
+      isLatest = false;
+    };
+  }, [tree, collapsed, isPicking]);
   const layout = useMemo(() => {
-    const focused = focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen);
-    const chains = focused.map((c) => ({ ...c, labelWidth: labelWidth(c), labelHeight: labelHeight(c) }));
-    return { ...layoutGraph<CollapsedNode, (typeof chains)[number]>(collapsed.nodes, chains, collapsed.rootId), rootId: collapsed.rootId };
-  }, [tree, collapsed, isPicking, currentSfen, nextSfen]);
+    // 並べ直している間は、前の形の配置をそのまま描く
+    const chains =
+      base.graph === collapsed ? focusChains(tree, collapsed, isPicking ? undefined : currentSfen, nextSfen) : base.chains;
+    return { ...expandLabels(base.layout, chains.map(withLabelSize)), rootId: collapsed.rootId };
+  }, [tree, collapsed, base, isPicking, currentSfen, nextSfen]);
   const currentNode = layout.nodes.find((p) => !p.node.isStub && p.node.id === current);
   // 分岐点は見えない点なので、そこに着く手の札が描かれていれば、点を出さずに札で示す
   const currentChip =
@@ -317,6 +348,11 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
             })}
         </div>
       </div>
+      {hasLayoutError && (
+        <p role="alert" className="absolute left-2 top-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
+          定跡グラフを描けませんでした。手を追加・削除するか、ページを開き直すと描き直します
+        </p>
+      )}
       <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-md border border-brand-border bg-white shadow-sm">
         <button
           type="button"

@@ -1,3 +1,5 @@
+import type { ElkExtendedEdge, ElkNode, ElkPoint } from 'elkjs/lib/elk-api';
+
 export interface LayoutNode {
   id: number;
   label: string;
@@ -37,28 +39,41 @@ export interface GraphLayout<N extends LayoutNode, E extends LayoutEdge> {
 export const NODE_HEIGHT = 30;
 const CHAR_WIDTH = 13;
 const COUNT_WIDTH = 26;
-const MIN_WIDTH = 72;
-const COLUMN_GAP = 28;
-const PADDING = 24;
-// ノードとラベルの間で、線が横に走る帯の高さ
-const BAND = 24;
-const TRACK = 8;
 const RADIUS = 8;
 
-// 段 l のノードは行 2l、段 l へ入る辺のラベルは行 2l-1 を占める
-interface Box {
-  row: number;
-  left: number;
-  right: number;
-}
-
-interface Subtree {
-  boxes: Box[];
-  // 部分木の根を 0 としたときの、中の要素の横位置
-  xs: Map<string, number>;
-}
+const LAYOUT_OPTIONS = {
+  'elk.algorithm': 'layered',
+  'elk.direction': 'DOWN',
+  'elk.edgeRouting': 'ORTHOGONAL',
+  'elk.padding': '[top=24,left=24,bottom=24,right=24]',
+  'elk.spacing.nodeNode': '28',
+  'elk.spacing.edgeNode': '14',
+  'elk.spacing.edgeEdge': '8',
+  'elk.layered.spacing.nodeNodeBetweenLayers': '20',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '12',
+  'elk.layered.spacing.edgeEdgeBetweenLayers': '8',
+  // 同じノードに出入りする線を 1 点にまとめ、枝分かれ・合流として見せる
+  'elk.layered.mergeEdges': 'true',
+  // 局面を移るたびに並びが入れ替わらないよう、交差が増えない範囲で登録順を保つ
+  'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+  'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+};
 
 type Point = [number, number];
+
+let elkPromise: Promise<{ layout: (graph: ElkNode) => Promise<ElkNode> }> | undefined;
+
+// 1.6MB あるので、グラフを描くときに初めて読み込む
+function loadElk() {
+  // 読み込みに失敗した Promise を残すと、ページを開き直すまで描けなくなるので、次に描くときに読み直す
+  elkPromise ??= import('elkjs/lib/elk.bundled.js')
+    .then(({ default: ELK }) => new ELK())
+    .catch((error: unknown) => {
+      elkPromise = undefined;
+      throw error;
+    });
+  return elkPromise;
+}
 
 function nodeWidth(node: LayoutNode): number {
   if (!node.label) return 0;
@@ -85,180 +100,146 @@ function roundedPath(points: Point[]): string {
   return d;
 }
 
-// 開始から最も長い道のりを段にする。合流する辺が必ず下へ向かい、上へ戻るのは循環する辺だけになる
-function assignLayers<E extends LayoutEdge>(outgoing: Map<number, E[]>, rootId: number) {
+// 開始から辿って循環する辺を見つける。ELK には向きを逆にして渡し、上へ戻る線にする
+function findBackEdges<E extends LayoutEdge>(outgoing: Map<number, E[]>, rootId: number) {
   const backEdges = new Set<E>();
   const visiting = new Set<number>();
-  const seen = new Set<number>();
-  const done: number[] = [];
+  const reachable = new Set<number>();
   const visit = (id: number) => {
-    seen.add(id);
+    reachable.add(id);
     visiting.add(id);
     for (const e of outgoing.get(id) ?? []) {
       if (visiting.has(e.to)) backEdges.add(e);
-      else if (!seen.has(e.to)) visit(e.to);
+      else if (!reachable.has(e.to)) visit(e.to);
     }
     visiting.delete(id);
-    done.push(id);
   };
   visit(rootId);
-
-  const layer = new Map<number, number>(done.map((id) => [id, 0]));
-  for (const id of done.reverse()) {
-    for (const e of outgoing.get(id) ?? []) {
-      if (!backEdges.has(e)) layer.set(e.to, Math.max(layer.get(e.to)!, layer.get(id)! + 1));
-    }
-  }
-  return { layer, backEdges };
+  return { backEdges, reachable };
 }
 
-// 部分木を重ならないところまで寄せて並べ、親を子の中央に置く。
-// 木に含めない合流の辺も、線とラベルの通り道として葉の場所を取る
-export function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(nodes: N[], edges: E[], rootId: number): GraphLayout<N, E> {
-  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+function sectionPoints(edge: ElkExtendedEdge | undefined): Point[] {
+  const section = edge?.sections?.[0];
+  if (!section) return [];
+  const points: ElkPoint[] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
+  return points.map((p) => [p.x, p.y]);
+}
+
+// ELK で並べた後に札が伸びても、並べ直さずに下をずらして収めるための配置
+export interface BaseLayout<N extends LayoutNode> {
+  nodes: (PlacedNode<N> & { height: number })[];
+  edges: { index: number; labelHeight: number; points: Point[]; lane: PlacedEdge<LayoutEdge>['lane']; isOpen: boolean }[];
+  width: number;
+  height: number;
+}
+
+// 辺の手のラベルも 1 つのノードとして並べ、線はその中央を縦に通す
+export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(nodes: N[], edges: E[], rootId: number): Promise<BaseLayout<N>> {
   const outgoing = new Map<number, E[]>();
   for (const e of edges) outgoing.set(e.from, [...(outgoing.get(e.from) ?? []), e]);
+  const { backEdges, reachable } = findBackEdges(outgoing, rootId);
+  const shownNodes = nodes.filter((n) => reachable.has(n.id));
+  const nodeById = new Map(shownNodes.map((n) => [n.id, n]));
+  const shownEdges = edges.map((edge, index) => ({ edge, index })).filter(({ edge: e }) => reachable.has(e.from) && nodeById.has(e.to));
 
-  const { layer, backEdges } = assignLayers(outgoing, rootId);
-  const reachable = edges.filter((e) => layer.has(e.from));
-  const treeEdge = new Map<number, E>();
-  for (const e of reachable) {
-    if (!backEdges.has(e) && !treeEdge.has(e.to) && layer.get(e.to) === layer.get(e.from)! + 1) treeEdge.set(e.to, e);
-  }
-  const isTree = (e: E) => treeEdge.get(e.to) === e;
-  const edgeKey = new Map(edges.map((e, i) => [e, `e${i}`]));
-
-  const pathFromRoot = (id: number) => {
-    const path = [id];
-    for (let e = treeEdge.get(id); e; e = treeEdge.get(e.from)) path.unshift(e.from);
-    return path;
-  };
-  const preorder = new Map<number, number>();
-  const assignPreorder = (id: number) => {
-    preorder.set(id, preorder.size);
-    for (const e of outgoing.get(id) ?? []) if (isTree(e)) assignPreorder(e.to);
-  };
-  assignPreorder(rootId);
-
-  // 合流の辺は、行き先のある側に寄せて線の交差を減らす
-  const childrenOf = (id: number): E[] => {
-    const all = (outgoing.get(id) ?? []).filter((e) => !backEdges.has(e));
-    const result = all.filter(isTree);
-    for (const e of all.filter((edge) => !isTree(edge))) {
-      const via = pathFromRoot(e.to);
-      const index = result.findIndex((c) => isTree(c) && via.includes(c.to));
-      if (index >= 0) result.splice(index + 1, 0, e);
-      else if (preorder.get(e.to)! < preorder.get(id)!) result.unshift(e);
-      else result.push(e);
+  const nodeKey = (id: number) => `n${id}`;
+  const children: ElkNode[] = shownNodes
+    .filter((n) => !n.isStub)
+    .map((n) => ({
+      id: nodeKey(n.id),
+      width: nodeWidth(n),
+      height: n.label ? NODE_HEIGHT : 0,
+      layoutOptions: n.id === rootId ? { 'elk.layered.layering.layerConstraint': 'FIRST' } : undefined,
+    }));
+  const elkEdges: ElkExtendedEdge[] = [];
+  shownEdges.forEach(({ edge: e }, i) => {
+    const label = `l${i}`;
+    const width = e.labelWidth;
+    const height = e.labelHeight;
+    children.push({
+      id: label,
+      width,
+      height,
+      layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
+      ports: [
+        { id: `${label}t`, x: width / 2, y: 0, width: 0, height: 0, layoutOptions: { 'elk.port.side': 'NORTH' } },
+        { id: `${label}b`, x: width / 2, y: height, width: 0, height: 0, layoutOptions: { 'elk.port.side': 'SOUTH' } },
+      ],
+    });
+    const from = nodeKey(e.from);
+    const to = nodeKey(e.to);
+    if (backEdges.has(e)) {
+      elkEdges.push({ id: `${label}a`, sources: [`${label}b`], targets: [from] });
+      elkEdges.push({ id: `${label}z`, sources: [to], targets: [`${label}t`] });
+    } else {
+      elkEdges.push({ id: `${label}a`, sources: [from], targets: [`${label}t`] });
+      if (!nodeById.get(e.to)!.isStub) elkEdges.push({ id: `${label}z`, sources: [`${label}b`], targets: [to] });
     }
-    return result;
-  };
-
-  const build = (id: number): Subtree => {
-    const l = layer.get(id)!;
-    const boxes: Box[] = [];
-    const xs = new Map<string, number>();
-    const placed: number[] = [];
-    for (const e of childrenOf(id)) {
-      const half = Math.max(MIN_WIDTH, e.labelWidth) / 2;
-      const child: Subtree = isTree(e) ? build(e.to) : { boxes: [], xs: new Map([[edgeKey.get(e)!, 0]]) };
-      const lastRow = isTree(e) ? 2 * l + 1 : 2 * layer.get(e.to)! - 1;
-      for (let row = 2 * l + 1; row <= lastRow; row++) child.boxes.push({ row, left: -half, right: half });
-
-      let shift = placed.length ? -Infinity : 0;
-      for (const b of child.boxes) {
-        for (const other of boxes) if (other.row === b.row) shift = Math.max(shift, other.right + COLUMN_GAP - b.left);
-      }
-      placed.push(shift);
-      for (const b of child.boxes) boxes.push({ row: b.row, left: b.left + shift, right: b.right + shift });
-      child.xs.forEach((x, key) => xs.set(key, x + shift));
-    }
-    const center = placed.length ? (placed[0] + placed[placed.length - 1]) / 2 : 0;
-    for (const b of boxes) {
-      b.left -= center;
-      b.right -= center;
-    }
-    xs.forEach((x, key) => xs.set(key, x - center));
-    xs.set(`n${id}`, 0);
-    const node = nodeById.get(id)!;
-    if (!node.isStub) {
-      const half = Math.max(MIN_WIDTH, nodeWidth(node)) / 2;
-      boxes.push({ row: 2 * l, left: -half, right: half });
-    }
-    return { boxes, xs };
-  };
-  const tree = build(rootId);
-  const offset = PADDING - Math.min(...tree.boxes.map((b) => b.left));
-  const contentRight = Math.max(...tree.boxes.map((b) => b.right)) + offset;
-  const xOf = (key: string) => tree.xs.get(key)! + offset;
-
-  // 行き先や出元の違う横線が同じ高さに重ならないよう、段の間ごとに高さを割り当てる。
-  // 段の間 g は段 g の真上で、入る横線は下の帯、戻る辺が出る横線は上の帯を通る
-  const layerCount = Math.max(...layer.values()) + 1;
-  const entries: number[][] = Array.from({ length: layerCount + 1 }, () => []);
-  const exits: E[][] = Array.from({ length: layerCount + 1 }, () => []);
-  const labelHeights = new Array<number>(layerCount + 1).fill(0);
-  for (const e of reachable) {
-    const from = layer.get(e.from)!;
-    const to = layer.get(e.to)!;
-    if (backEdges.has(e)) exits[from + 1].push(e);
-    else labelHeights[from + 1] = Math.max(labelHeights[from + 1], e.labelHeight);
-    if (!isTree(e) && !entries[to].includes(e.to)) entries[to].push(e.to);
-  }
-  const bandTop = exits.map((list) => BAND + list.length * TRACK);
-  const bandBottom = entries.map((list) => BAND + Math.max(0, list.length - 1) * TRACK);
-
-  const layerY: number[] = [];
-  let y = PADDING + (entries[0].length ? bandBottom[0] : 0);
-  for (let l = 0; l < layerCount; l++) {
-    if (l > 0) y += bandTop[l] + labelHeights[l] + bandBottom[l];
-    layerY.push(y + NODE_HEIGHT / 2);
-    y += NODE_HEIGHT;
-  }
-  const bottom = y + (exits[layerCount].length ? bandTop[layerCount] : 0);
-  const gapTop = (g: number) => layerY[g - 1] + NODE_HEIGHT / 2;
-  const gapBottom = (g: number) => layerY[g] - NODE_HEIGHT / 2;
-  const entryY = (id: number) => {
-    const g = layer.get(id)!;
-    return gapBottom(g) - BAND / 2 - entries[g].indexOf(id) * TRACK;
-  };
-
-  const placedNodes = nodes
-    .filter((n) => layer.has(n.id))
-    .map((node): PlacedNode<N> => ({ node, x: xOf(`n${node.id}`), y: layerY[layer.get(node.id)!], width: nodeWidth(node) }));
-  const byId = new Map(placedNodes.map((p) => [p.node.id, p]));
-
-  let right = contentRight;
-  const placedEdges = reachable.map((edge): PlacedEdge<E> => {
-    const a = byId.get(edge.from)!;
-    const b = byId.get(edge.to)!;
-    const g = layer.get(edge.from)! + 1;
-    const start: Point = [a.x, a.width > 0 ? a.y + NODE_HEIGHT / 2 : a.y];
-    const end: Point = [b.x, b.width > 0 ? b.y - NODE_HEIGHT / 2 : b.y];
-
-    if (backEdges.has(edge)) {
-      const exit = gapTop(g) + BAND / 2 + (exits[g].indexOf(edge) + 1) * TRACK;
-      const entry = entryY(edge.to);
-      const x = right + COLUMN_GAP + edge.labelWidth / 2;
-      right = x + edge.labelWidth / 2;
-      const middle = (exit + entry) / 2;
-      const half = Math.max(edge.labelHeight, exit - entry - BAND * 2) / 2;
-      return {
-        edge,
-        path: roundedPath([start, [a.x, exit], [x, exit], [x, entry], [b.x, entry], end]),
-        lane: { x, top: middle - half, bottom: middle + half },
-      };
-    }
-
-    const x = isTree(edge) ? b.x : xOf(edgeKey.get(edge)!);
-    const top = gapTop(g) + bandTop[g];
-    const last = layer.get(edge.to)!;
-    const lane = { x, top, bottom: gapBottom(last) - bandBottom[last] };
-    const branch: Point[] = [start, [a.x, gapTop(g) + BAND / 2], [x, gapTop(g) + BAND / 2]];
-    if (b.node.isStub) return { edge, path: roundedPath([...branch, [x, top + edge.labelHeight]]), lane };
-    const merge: Point[] = isTree(edge) ? [] : [[x, entryY(edge.to)], [b.x, entryY(edge.to)]];
-    return { edge, path: roundedPath([...branch, ...merge, end]), lane };
   });
 
-  return { nodes: placedNodes, edges: placedEdges, width: right + PADDING, height: bottom + PADDING };
+  const elk = await loadElk();
+  const result = await elk.layout({ id: 'root', layoutOptions: LAYOUT_OPTIONS, children, edges: elkEdges });
+  const shapes = new Map((result.children ?? []).map((c) => [c.id, c]));
+  const routes = new Map((result.edges ?? []).map((e) => [e.id, e as ElkExtendedEdge]));
+
+  const placedEdges = shownEdges.map(({ edge, index }, i): BaseLayout<N>['edges'][number] => {
+    const label = shapes.get(`l${i}`)!;
+    const lane = { x: label.x! + label.width! / 2, top: label.y!, bottom: label.y! + label.height! };
+    const first = sectionPoints(routes.get(`l${i}a`));
+    const last = sectionPoints(routes.get(`l${i}z`));
+    const points = backEdges.has(edge) ? [...first.reverse(), ...last.reverse()] : [...first, ...last];
+    return { index, labelHeight: edge.labelHeight, points, lane, isOpen: !routes.has(`l${i}z`) };
+  });
+  const placedNodes = shownNodes.map((node) => {
+    const shape = shapes.get(nodeKey(node.id));
+    if (!shape) return { node, x: 0, y: 0, width: 0, height: 0 };
+    return { node, x: shape.x! + shape.width! / 2, y: shape.y! + shape.height! / 2, width: shape.width!, height: shape.height! };
+  });
+
+  return { nodes: placedNodes, edges: placedEdges, width: result.width!, height: result.height! };
+}
+
+// 札が並べたときより高くなった辺は、その札の段より下をすべて伸びた分だけ下げる。横の並びは変えない
+export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: BaseLayout<N>, edges: E[]): GraphLayout<N, E> {
+  const spans = [
+    ...base.nodes.filter((p) => p.height > 0).map((p) => [p.y - p.height / 2, p.y + p.height / 2]),
+    ...base.edges.map((p) => [p.lane.top, p.lane.bottom]),
+  ];
+  // 札と同じ段に並ぶ形の下端まで下げる位置を広げ、形の途中で上下に分かれないようにする
+  const belowRow = (y: number) => {
+    let line = y;
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const [top, bottom] of spans) {
+        if (top < line && bottom > line) {
+          line = bottom;
+          moved = true;
+        }
+      }
+    }
+    return line;
+  };
+  const growth = new Map<number, number>();
+  const shifts: [number, number][] = [];
+  for (const p of base.edges) {
+    const extra = edges[p.index].labelHeight - p.labelHeight;
+    if (extra <= 0) continue;
+    growth.set(p.index, extra);
+    shifts.push([belowRow(p.lane.bottom), extra]);
+  }
+  const shift = (y: number) => shifts.reduce((sum, [line, extra]) => (y > line ? sum + extra : sum), 0);
+
+  const placedEdges = base.edges.map((p): PlacedEdge<E> => {
+    const lane = { x: p.lane.x, top: p.lane.top + shift(p.lane.top), bottom: p.lane.bottom + shift(p.lane.bottom) + (growth.get(p.index) ?? 0) };
+    const points = p.points.map(([x, y]): Point => [x, y + shift(y)]);
+    if (p.isOpen) points.push([lane.x, lane.bottom]);
+    return { edge: edges[p.index], path: roundedPath(points), lane };
+  });
+  const stubLane = new Map(placedEdges.filter((_, i) => base.edges[i].isOpen).map((p) => [p.edge.to, p.lane]));
+  const placedNodes = base.nodes.map(({ node, x, y, width }): PlacedNode<N> => {
+    const lane = node.isStub ? stubLane.get(node.id) : undefined;
+    return lane ? { node, x: lane.x, y: lane.bottom, width: 0 } : { node, x, y: y + shift(y), width };
+  });
+
+  return { nodes: placedNodes, edges: placedEdges, width: base.width, height: base.height + shifts.reduce((sum, [, extra]) => sum + extra, 0) };
 }
