@@ -86,6 +86,8 @@ import type {
   UpdatePasswordResponse,
   UpdatePlaybookNodeRequest,
   UpdatePlaybookNodeResponse,
+  UpdatePlaybookRequest,
+  UpdatePlaybookResponse,
   UpdatePlaybookTransitionRequest,
   UpdatePlaybookTransitionResponse,
   UpdateUserProfileRequest,
@@ -265,6 +267,10 @@ export const playbooksApi = {
   },
   getPlaybook: async (data: GetPlaybookRequest): Promise<GetPlaybookResponse> => {
     const response = await apiClient.get<GetPlaybookResponse>(`/api/playbooks/${data.id}`);
+    return response;
+  },
+  updatePlaybook: async (data: UpdatePlaybookRequest): Promise<UpdatePlaybookResponse> => {
+    const response = await apiClient.put<UpdatePlaybookResponse>(`/api/playbooks/${data.id}`, data);
     return response;
   },
   deletePlaybook: async (data: DeletePlaybookRequest): Promise<void> => {

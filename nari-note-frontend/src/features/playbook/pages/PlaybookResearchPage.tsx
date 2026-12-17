@@ -12,6 +12,7 @@ import {
   useGetPlaybook,
   useInspectPlaybookBoard,
   useSplitPlaybookBoard,
+  useUpdatePlaybook,
   useUpdatePlaybookNode,
   useUpdatePlaybookTransition,
 } from '@/lib/api';
@@ -117,6 +118,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     onError: onError('保存できませんでした。'),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['playbooks'] }),
   });
+  const updatePlaybook = useUpdatePlaybook({ onError: onError('定跡の名前を変更できませんでした。') });
   const updateNode = useUpdatePlaybookNode({ onError: onError('保存できませんでした。') });
   const updateTransition = useUpdatePlaybookTransition({ onError: onError('保存できませんでした。') });
   const split = useSplitPlaybookBoard({ onError: onError('分けられませんでした。') });
@@ -463,6 +465,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     <>
       <PlaybookResearchTemplate
         playbookName={playbook.data.name}
+        onRenamePlaybook={(name) => updatePlaybook.mutate({ id: playbookId, name })}
         tree={graphTree ?? tree}
         view={view}
         shape={shape}

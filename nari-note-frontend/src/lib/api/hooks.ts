@@ -87,6 +87,8 @@ import type {
   UpdatePasswordResponse,
   UpdatePlaybookNodeRequest,
   UpdatePlaybookNodeResponse,
+  UpdatePlaybookRequest,
+  UpdatePlaybookResponse,
   UpdatePlaybookTransitionRequest,
   UpdatePlaybookTransitionResponse,
   UpdateUserProfileRequest,
@@ -523,6 +525,18 @@ export function useGetPlaybook(params: GetPlaybookRequest, options?: Omit<UseQue
     queryKey: [...queryKeys.playbooks.getPlaybook, params],
     queryFn: () => playbooksApi.getPlaybook(params),
     ...options,
+  });
+}
+
+export function useUpdatePlaybook(options?: UseMutationOptions<UpdatePlaybookResponse, Error, UpdatePlaybookRequest>) {
+  const queryClient = useQueryClient();
+  return useMutation<UpdatePlaybookResponse, Error, UpdatePlaybookRequest>({
+    ...options,
+    mutationFn: (data) => playbooksApi.updatePlaybook(data),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: ['playbooks'] });
+      options?.onSuccess?.(...args);
+    },
   });
 }
 

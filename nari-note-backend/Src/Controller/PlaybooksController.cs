@@ -13,6 +13,7 @@ public class PlaybooksController : ApplicationController
 {
     readonly CreatePlaybookService createPlaybookService;
     readonly DeletePlaybookService deletePlaybookService;
+    readonly UpdatePlaybookService updatePlaybookService;
     readonly GetMyPlaybooksService getMyPlaybooksService;
     readonly GetPlaybookService getPlaybookService;
     readonly InspectPlaybookBoardService inspectPlaybookBoardService;
@@ -28,6 +29,7 @@ public class PlaybooksController : ApplicationController
     public PlaybooksController(
         CreatePlaybookService createPlaybookService,
         DeletePlaybookService deletePlaybookService,
+        UpdatePlaybookService updatePlaybookService,
         GetMyPlaybooksService getMyPlaybooksService,
         GetPlaybookService getPlaybookService,
         InspectPlaybookBoardService inspectPlaybookBoardService,
@@ -43,6 +45,7 @@ public class PlaybooksController : ApplicationController
     {
         this.createPlaybookService = createPlaybookService;
         this.deletePlaybookService = deletePlaybookService;
+        this.updatePlaybookService = updatePlaybookService;
         this.getMyPlaybooksService = getMyPlaybooksService;
         this.getPlaybookService = getPlaybookService;
         this.inspectPlaybookBoardService = inspectPlaybookBoardService;
@@ -79,6 +82,16 @@ public class PlaybooksController : ApplicationController
     {
         var request = new GetPlaybookRequest { Id = id };
         var response = await this.getPlaybookService.ExecuteAsync(UserId!.Value, request);
+        return Ok(response);
+    }
+
+    [HttpPut("{id}")]
+    [Auth(AuthLevel.VerifiedEmail)]
+    [ValidateModelState]
+    public async Task<ActionResult<UpdatePlaybookResponse>> UpdatePlaybook(PlaybookId id, [FromBody] UpdatePlaybookRequest request)
+    {
+        request.Id = id;
+        var response = await this.updatePlaybookService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 

@@ -21,6 +21,7 @@ import {
   KifuPanel,
   MergePickBar,
   NextMovesPanel,
+  PlaybookNameField,
   ResearchDock,
   ResearchMemoPanel,
   ShapeHeader,
@@ -62,6 +63,7 @@ export interface ResearchShape {
 
 interface PlaybookResearchTemplateProps {
   playbookName: string;
+  onRenamePlaybook: (name: string) => void;
   // 定跡グラフに描く木。保存していない手と名前も含む
   tree: PlaybookTree;
   view: ResearchView;
@@ -142,6 +144,7 @@ function GraphLegend() {
 export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const {
     playbookName,
+    onRenamePlaybook,
     tree,
     view,
     shape,
@@ -308,7 +311,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const similarTabLabel = shape.similar.length > 0 ? `類似局面 ${shape.similar.length}` : '類似局面';
   const header = (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-xs text-brand-secondary-text">
           <Link href="/playbooks" className="hover:text-brand-primary-dark">
             マイ定跡
@@ -316,7 +319,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           <span>研究盤</span>
         </nav>
-        <h1 className="truncate text-xl font-bold text-brand-text lg:text-2xl">{playbookName}</h1>
+        <PlaybookNameField name={playbookName} isBusy={isBusy} onRename={onRenamePlaybook} />
       </div>
       <div className="flex items-center gap-2">
         {isWide && (

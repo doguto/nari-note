@@ -621,6 +621,15 @@ export interface UpdatePlaybookNodeRequest {
 export interface UpdatePlaybookNodeResponse {
 }
 
+export interface UpdatePlaybookRequest {
+  id?: string;
+  name: string;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface UpdatePlaybookResponse {
+}
+
 export interface UpdatePlaybookTransitionRequest {
   id?: string;
   transitionId?: number;

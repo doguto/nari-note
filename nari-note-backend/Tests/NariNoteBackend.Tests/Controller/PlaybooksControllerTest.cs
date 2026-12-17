@@ -361,9 +361,11 @@ public class PlaybooksControllerTest : IntegrationTestBase
 
         var get = await client.GetAsync($"/api/playbooks/{id}");
         var save = await client.PostAsJsonAsync($"/api/playbooks/{id}", new { lines = new[] { new { usis = new[] { "7g7f" } } } });
+        var rename = await client.PutAsJsonAsync($"/api/playbooks/{id}", new { name = "乗っ取り" });
         var delete = await client.DeleteAsync($"/api/playbooks/{id}");
 
         Assert.Equal(HttpStatusCode.Forbidden, get.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, rename.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, save.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
         var othersList = await ReadAsync<GetMyPlaybooksResponse>(await client.GetAsync("/api/playbooks/my"));
@@ -383,6 +385,30 @@ public class PlaybooksControllerTest : IntegrationTestBase
         Assert.Equal(0, await QueryAsync(db => db.PlaybookNodes.CountAsync()));
         Assert.Equal(0, await QueryAsync(db => db.PlaybookBoards.CountAsync()));
         Assert.Equal(0, await QueryAsync(db => db.PlaybookBoardTransitions.CountAsync()));
+    }
+
+    [Fact]
+    public async Task 定跡の名前を変えると一覧と定跡に反映される()
+    {
+        var (client, id) = await CreatePlaybookAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/playbooks/{id}", new { name = " 角換わり腰掛け銀 " });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("角換わり腰掛け銀", (await GetAsync(client, id)).Name);
+        var list = await ReadAsync<GetMyPlaybooksResponse>(await client.GetAsync("/api/playbooks/my"));
+        Assert.Equal("角換わり腰掛け銀", Assert.Single(list.Playbooks).Name);
+    }
+
+    [Fact]
+    public async Task 空白だけの名前には変えられない()
+    {
+        var (client, id) = await CreatePlaybookAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/playbooks/{id}", new { name = "   " });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("角換わり", (await GetAsync(client, id)).Name);
     }
 
     [Fact]
