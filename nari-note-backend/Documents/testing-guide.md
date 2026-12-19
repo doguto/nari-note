@@ -111,16 +111,6 @@ await this.kifuRepository.DidNotReceiveWithAnyArgs().ReplaceAllByArticleIdAsync(
 
 特定の ID を指定する場合（`FindForceByIdAsync(article.Id)` 等）や、`Arg.Is<Article>(...)` のような Entity への使用は問題ない。
 
-### HttpResponse を受け取る Service
-
-`SignInService` のように `HttpResponse` へ Cookie を書き込む Service は、`new DefaultHttpContext().Response` を渡し、`Headers.SetCookie` を検証する。
-
-```csharp
-readonly HttpResponse httpResponse = new DefaultHttpContext().Response;
-...
-Assert.Contains("authToken=jwt-token", this.httpResponse.Headers.SetCookie.ToString());
-```
-
 ### Builder でナビゲーションプロパティを設定する
 
 単体テストでは Repository が読み込み済みの Entity を返す想定になるため、タグ・いいね・講座の記事は Builder で設定する。

@@ -3,6 +3,7 @@ using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Dto.Response;
 using NariNoteBackend.Application.Service;
 using NariNoteBackend.Filter;
+using NariNoteBackend.Infrastructure.Security;
 
 namespace NariNoteBackend.Controller;
 
@@ -10,9 +11,9 @@ namespace NariNoteBackend.Controller;
 [Route("api/[controller]")]
 public class AuthController : ApplicationController
 {
+    readonly AuthCookie authCookie;
     readonly ForgotPasswordService forgotPasswordService;
     readonly GetCurrentUserService getCurrentUserService;
-    readonly LogoutService logoutService;
     readonly ResendVerificationEmailService resendVerificationEmailService;
     readonly ResetPasswordService resetPasswordService;
     readonly SignInService signInService;
@@ -25,25 +26,25 @@ public class AuthController : ApplicationController
         SignUpService signUpService,
         SignInService signInService,
         GetCurrentUserService getCurrentUserService,
-        LogoutService logoutService,
         VerifyEmailService verifyEmailService,
         ResendVerificationEmailService resendVerificationEmailService,
         UpdatePasswordService updatePasswordService,
         ForgotPasswordService forgotPasswordService,
         ResetPasswordService resetPasswordService,
-        WithdrawService withdrawService
+        WithdrawService withdrawService,
+        AuthCookie authCookie
     )
     {
         this.signUpService = signUpService;
         this.signInService = signInService;
         this.getCurrentUserService = getCurrentUserService;
-        this.logoutService = logoutService;
         this.verifyEmailService = verifyEmailService;
         this.resendVerificationEmailService = resendVerificationEmailService;
         this.updatePasswordService = updatePasswordService;
         this.forgotPasswordService = forgotPasswordService;
         this.resetPasswordService = resetPasswordService;
         this.withdrawService = withdrawService;
+        this.authCookie = authCookie;
     }
 
     [HttpPost("signup")]
@@ -60,7 +61,8 @@ public class AuthController : ApplicationController
     [ValidateModelState]
     public async Task<ActionResult<AuthResponse>> SignIn([FromBody] SignInRequest request)
     {
-        var response = await this.signInService.ExecuteAsync(request, Response);
+        var (response, token) = await this.signInService.ExecuteAsync(request);
+        this.authCookie.Append(Response, token);
         return Ok(response);
     }
 
@@ -78,7 +80,8 @@ public class AuthController : ApplicationController
     [ValidateModelState]
     public async Task<ActionResult<AuthResponse>> VerifyEmail([FromBody] VerifyEmailRequest request)
     {
-        var response = await this.verifyEmailService.ExecuteAsync(request, Response);
+        var (response, token) = await this.verifyEmailService.ExecuteAsync(request);
+        this.authCookie.Append(Response, token);
         return Ok(response);
     }
 
@@ -119,10 +122,9 @@ public class AuthController : ApplicationController
 
     [HttpPost("logout")]
     [Auth(AuthLevel.Optional)]
-    public async Task<ActionResult> Logout()
+    public ActionResult Logout()
     {
-        var request = new LogoutRequest();
-        await this.logoutService.ExecuteAsync(request, Response);
+        this.authCookie.Delete(Response);
         return NoContent();
     }
 
@@ -132,7 +134,8 @@ public class AuthController : ApplicationController
     [ValidateModelState]
     public async Task<ActionResult<WithdrawResponse>> Withdraw([FromBody] WithdrawRequest request)
     {
-        var response = await this.withdrawService.ExecuteAsync(UserId!.Value, request, Response);
+        var response = await this.withdrawService.ExecuteAsync(UserId!.Value, request);
+        this.authCookie.Delete(Response);
         return Ok(response);
     }
 }

@@ -68,7 +68,7 @@ public static class InfrastructureServiceInstaller
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IJwtHelper, JwtHelper>();
-        services.AddScoped<ICookieOptionsHelper, CookieOptionsHelper>();
+        services.AddScoped<AuthCookie>();
 
         services.AddOptions();
         services.AddHttpClient<ResendClient>(client => client.Timeout = ExternalRequestTimeout);

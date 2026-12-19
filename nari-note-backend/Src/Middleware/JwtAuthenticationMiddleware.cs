@@ -5,6 +5,7 @@ using NariNoteBackend.Domain.Repository;
 using NariNoteBackend.Domain.Security;
 using NariNoteBackend.Extension;
 using NariNoteBackend.Filter;
+using NariNoteBackend.Infrastructure.Security;
 
 namespace NariNoteBackend.Middleware;
 
@@ -23,6 +24,7 @@ public class JwtAuthenticationMiddleware
         HttpContext context,
         IJwtHelper jwtHelper,
         IUserRepository userRepository,
+        AuthCookie authCookie,
         TimeProvider timeProvider
     )
     {
@@ -31,7 +33,7 @@ public class JwtAuthenticationMiddleware
         var authLevel = endpoint?.Metadata.GetMetadata<AuthAttribute>()?.Level ?? AuthLevel.Authenticated;
         var allowUnauthenticated = authLevel <= AuthLevel.Optional;
 
-        var token = context.Request.Cookies["authToken"];
+        var token = context.Request.Cookies[AuthCookie.Name];
 
         if (token.IsNullOrEmpty())
         {
@@ -109,10 +111,7 @@ public class JwtAuthenticationMiddleware
         var user = await userRepository.FindByIdAsync(userId.Value);
         if (user == null || !IsSecurityStampValid(user, jwtHelper.GetSecurityStampFromToken(token!)))
         {
-            context.Response.Cookies.Delete("authToken", new CookieOptions
-            {
-                Path = "/"
-            });
+            authCookie.Delete(context.Response);
 
             if (allowUnauthenticated)
             {

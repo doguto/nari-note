@@ -20,7 +20,7 @@ public class WithdrawService
         this.imageStorageGateway = imageStorageGateway;
     }
 
-    public async Task<WithdrawResponse> ExecuteAsync(UserId userId, WithdrawRequest request, HttpResponse response)
+    public async Task<WithdrawResponse> ExecuteAsync(UserId userId, WithdrawRequest request)
     {
         var user = await this.userRepository.FindForceByIdAsync(userId);
 
@@ -37,11 +37,6 @@ public class WithdrawService
         {
             await this.imageStorageGateway.DeleteUserIconAsync(userId.Value.ToString());
         }
-
-        response.Cookies.Delete("authToken", new CookieOptions
-        {
-            Path = "/"
-        });
 
         return new WithdrawResponse();
     }
