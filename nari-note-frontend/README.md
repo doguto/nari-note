@@ -30,7 +30,7 @@ npm run dev                         # http://localhost:3000
 
 ## 環境変数
 
-ローカルは `.env.local`（雛形は `.env.local.example`）、本番は `wrangler.toml` の `[vars]` と Cloudflare 側のシークレットで設定する。サーバー側の値は `utils/env.ts` の `getEnv()` 経由で読む（Workers の env を優先し、無ければ `process.env`）。
+ローカルは `.env.local`（雛形は `.env.local.example`）、本番は `wrangler.toml` の `[vars]` と Cloudflare 側のシークレットで設定する。サーバー側の値は `src/lib/env.ts` の `getEnv()` 経由で読む（Workers の env を優先し、無ければ `process.env`）。
 
 | キー | 用途 |
 |---|---|

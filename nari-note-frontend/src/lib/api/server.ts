@@ -2,7 +2,7 @@
 // Do not edit manually
 // Server-side fetch functions for Next.js Server Components
 
-import { getEnv } from '../../../utils/env';
+import { getEnv } from '@/lib/env';
 
 function getBaseUrl(): string {
   return getEnv('API_URL') || 'http://localhost:5243';
