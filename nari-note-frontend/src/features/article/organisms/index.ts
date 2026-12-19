@@ -15,5 +15,4 @@ export { ArticleTagList } from './ArticleTagList';
 export { TagInput } from './TagInput';
 export { DraftArticleCard } from './DraftArticleCard';
 export { PublishedArticleCard } from './PublishedArticleCard';
-export { LikeButton } from './LikeButton';
 export { TagChip } from './TagChip';

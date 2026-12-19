@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { LoadingSpinner, ErrorMessage } from '@/components/ui';
+import { LoadingSpinner, ErrorMessage, LikeButton } from '@/components/ui';
 import { NarinoteMarkdown, ShareButtons } from '@/components/molecules';
-import { CommentForm, CommentList, CommentListProps, LikeButton, CourseBreadcrumb, ArticleAuthorInfo, ArticleTagList } from '../organisms';
+import { CommentForm, CommentList, CommentListProps, CourseBreadcrumb, ArticleAuthorInfo, ArticleTagList } from '../organisms';
 import { Pencil, X } from 'lucide-react';
 import { GetArticleContentResponse } from '@/lib/api/types';
 
