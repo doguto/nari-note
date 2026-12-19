@@ -10,7 +10,8 @@ YANEURAOU_REF="${YANEURAOU_REF:-c046f30bef11527c84fd04a1ead5a47abfa910c8}"
 EMSDK_IMAGE="emscripten/emsdk:3.1.43"
 # 上流の既定の 32 だと起動時に Worker を 32 個作るので、フロントが使うスレッド数の上限に余裕を足した数にする
 PTHREAD_POOL_SIZE=8
-VERSION="${VERSION:-$(date +%Y%m%d)-${YANEURAOU_REF:0:7}}"
+# フロントの /licenses がこの版のコミットのビルド手順を指すので、やねうら王ではなく nari-note のコミットで名前を付ける
+VERSION="${VERSION:-$(date +%Y%m%d)-$(git -C "${ROOT}" rev-parse --short=7 HEAD)}"
 OUT_DIR="${ROOT}/build/engine/${VERSION}"
 
 # SFNN の progress 付きのアーキテクチャは、nn.bin と同じ場所に progress.bin が無いと読み込めない

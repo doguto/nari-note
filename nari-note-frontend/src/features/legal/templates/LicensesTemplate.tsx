@@ -1,6 +1,8 @@
 import { NarinoteMarkdown } from '@/components/molecules/NarinoteMarkdown';
 
 const YANEURAOU_REF = 'c046f30bef11527c84fd04a1ead5a47abfa910c8';
+// ENGINE_VERSION の版をビルドした nari-note のコミット。配っている成果物と同じビルド手順を指す
+const ENGINE_BUILD_COMMIT = 'a572de465b06c26a0463f693963a24f702b2cf5f';
 
 const licensesContent = `
 # ライセンス
@@ -14,7 +16,7 @@ const licensesContent = `
 - 作者: やねうらお
 - ライセンス: [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html)
 - ソースコード: [yaneurao/YaneuraOu（${YANEURAOU_REF.slice(0, 7)}）](https://github.com/yaneurao/YaneuraOu/tree/${YANEURAOU_REF})
-- ビルド手順: [nari-note-engine/scripts/build-wasm.sh](https://github.com/doguto/nari-note/blob/develop/nari-note-engine/scripts/build-wasm.sh)
+- ビルド手順: [nari-note-engine/scripts/build-wasm.sh](https://github.com/doguto/nari-note/blob/${ENGINE_BUILD_COMMIT}/nari-note-engine/scripts/build-wasm.sh)
 
 上記のソースコードを改変せずに WebAssembly 向けにビルドして配布しています。
 
