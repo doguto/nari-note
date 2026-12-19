@@ -19,9 +19,7 @@ tools: ["*"] # デフォルトで全tool使用可だが、明示的に定義
 
 ## 進め方
 
-- 既存実装を確認し、既存の Atom / Molecule で足りるものは再利用する。外部ライブラリ（shadcn/ui 等）で賄えるものは自作しない
-- 5 層（Atom → Molecule → Organism → Template → Page）の責務を守る。レスポンシブ調整は原則 Template で行う
-- 基本は Server Component で書き、必要な場合のみ `'use client'` を使う
+- 層の責務、Server / Client Component の使い分け、生成 API コードの扱いは上の文書に従う
+- 既存の Atom / Molecule や外部ライブラリ（shadcn/ui 等）で足りるものは自作しない
 - PC / スマホ / 拡大縮小のいずれでも崩れないようにする
-- `src/lib/api/` の生成物は手で編集しない。バックエンドの API が変わったら `python scripts/api-generator.py` で再生成する
 - 実装とドキュメントの不一致を見つけたら報告する
