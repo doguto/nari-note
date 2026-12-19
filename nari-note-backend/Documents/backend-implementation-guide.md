@@ -4,34 +4,14 @@
 
 ## コーディング規約
 
-### フィールドと `this.`
+命名・`private` 省略・`this.`・コメントの書き方などの基本規約はルートの [AGENTS.md](../../AGENTS.md#バックエンドc) が正本。ここではその補足を書く。
 
-- private フィールドは `_` を付けないキャメルケース。`readonly` を付ける
-- クラスフィールドの `private` 修飾子は省略する（`public` / `protected` / `internal` は明記する）
-- private フィールドへのアクセスには `this.` を付ける
+### ログ
 
-```csharp
-public class GetArticleContentService
-{
-    readonly IArticleRepository articleRepository;
-
-    public GetArticleContentService(IArticleRepository articleRepository)
-    {
-        this.articleRepository = articleRepository;
-    }
-}
-```
-
-
-### コメント
-
-- XML ドキュメントコメント（`/// <summary>` 等）は使わず、`//` で書く
-- コードを読めば分かることは書かない。書くのは「なぜそうしているか」（制約、セキュリティ上の理由、意図的な非対称など）
 - ログメッセージは英語のシステム的な文言にし、値は構造化ログのプレースホルダで渡す（例: `"Outbox message failed. Id={Id}"`）
 
 ### 日付時刻
 
-- 現在時刻は DI した `TimeProvider` から `timeProvider.UtcNow()` で取得する。`DateTime.UtcNow` / `DateTime.Now` は使わない（テストで時刻を固定できなくなるため）
 - Entity は自分で現在時刻を取得しない。判定に時刻が必要なら引数で受け取る（例: `article.IsPubliclyVisibleAt(now)`）
 - `CreatedAt` / `UpdatedAt` は未設定なら `NariNoteDbContext` が保存時に設定する。更新時の `UpdatedAt` は Service で明示的に設定する
 
