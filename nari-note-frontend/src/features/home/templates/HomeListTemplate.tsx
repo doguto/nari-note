@@ -1,6 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CourseList } from '@/components/organisms';
-import { ArticleList } from '../organisms';
+import { ArticleList, CourseList } from '@/components/organisms';
 import { ArticleThumbnailDto, CourseDto } from '@/lib/api/types';
 
 interface HomeListTemplateProps {

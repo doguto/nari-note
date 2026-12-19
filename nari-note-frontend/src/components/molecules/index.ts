@@ -4,7 +4,7 @@ export { NameField } from './NameField';
 export { TagInput } from './TagInput';
 export { UserListItem } from './UserListItem';
 export { UserAvatarLink } from './UserAvatarLink';
-export { ArticleCard } from './ArticleCard';
+export { ArticleCard, toArticleCardProps } from './ArticleCard';
 export { CourseCard } from './CourseCard';
 export { UnauthorizedModal } from './UnauthorizedModal';
 export { ForbiddenModal } from './ForbiddenModal';
