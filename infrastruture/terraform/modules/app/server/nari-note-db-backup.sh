@@ -53,7 +53,7 @@ ENABLE_HEALTH_CHECK="@ENABLE_HEALTH_CHECK@"
 
 APP_UNIT="nari-note-backend"
 NGINX_UPSTREAM_FILE="/etc/nginx/nari-note-backend/active-upstream.conf"
-AWS_REGION="ap-northeast-1"
+AWS_REGION="@AWS_REGION@"
 RECOVERY_TIMEOUT_SECONDS=1800
 
 log() {

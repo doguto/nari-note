@@ -17,3 +17,7 @@ dependencies {
     "../../image_delivery/storage"
   ]
 }
+
+inputs = {
+  api_domain = "api.nari-note.com"
+}
