@@ -39,6 +39,7 @@ npm run dev                         # http://localhost:3000
 | `NEXT_PUBLIC_IMAGE_HOSTNAME` | 画像 CDN のホスト名（`next/image` の許可リスト。将棋エンジンもここの `engine/<版>/` から読む） |
 | `NEXT_PUBLIC_ENGINE_BASE_URL` | 将棋エンジンの配信元を差し替える（手元でビルドした成果物を試すとき。未設定時は画像 CDN） |
 | `NEXT_PUBLIC_SITE_URL` | サイトの絶対 URL（metadata・sitemap・robots の基準。未設定時は本番 URL） |
+| `NEXTJS_ENV` | OpenNext が Workers 上で `process.env` に補う `.env` のモード（`production` / `development`。未設定時は `production`） |
 
 `wrangler.toml` の `WORKER_SELF_REFERENCE` はリンクプレビューで自サイトのページを取得するためのサービスバインディング。
 

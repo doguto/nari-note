@@ -2,5 +2,6 @@ node_modules/
 .next/
 .open-next/
 .wrangler/
+.env.local
 *.stackdump
 tsconfig.tsbuildinfo
