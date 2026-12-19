@@ -464,7 +464,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   return (
     <>
       <PlaybookResearchTemplate
-        playbookName={playbook.data.name}
+        playbookName={updatePlaybook.isPending ? updatePlaybook.variables.name : playbook.data.name}
         onRenamePlaybook={(name) => updatePlaybook.mutate({ id: playbookId, name })}
         tree={graphTree ?? tree}
         view={view}
