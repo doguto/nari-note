@@ -344,40 +344,6 @@ namespace NariNoteBackend.Migrations
                     b.ToTable("Likes");
                 });
 
-            modelBuilder.Entity("NariNoteBackend.Domain.Entity.Notification", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("ArticleId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsRead")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ArticleId");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("UserId", "IsRead", "CreatedAt");
-
-                    b.ToTable("Notifications");
-                });
-
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -835,25 +801,6 @@ namespace NariNoteBackend.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NariNoteBackend.Domain.Entity.Notification", b =>
-                {
-                    b.HasOne("NariNoteBackend.Domain.Entity.Article", "Article")
-                        .WithMany()
-                        .HasForeignKey("ArticleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
-                        .WithMany("Notifications")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Article");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.PasswordResetToken", b =>
                 {
                     b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
@@ -985,8 +932,6 @@ namespace NariNoteBackend.Migrations
                     b.Navigation("Followings");
 
                     b.Navigation("Likes");
-
-                    b.Navigation("Notifications");
                 });
 #pragma warning restore 612, 618
         }

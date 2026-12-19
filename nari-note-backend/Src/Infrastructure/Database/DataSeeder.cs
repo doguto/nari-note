@@ -748,32 +748,6 @@ public static class DataSeeder
         context.Follows.AddRange(follows);
         await context.SaveChangesAsync();
 
-        // 通知作成
-        var notifications = new List<Notification>
-        {
-            // 羽生九段ファンの記事にいいねがついた通知
-            new()
-            {
-                UserId = users[0].Id,
-                ArticleId = articles[3].Id,
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow.AddDays(-1),
-                UpdatedAt = DateTime.UtcNow.AddDays(-1)
-            },
-            // 振り飛車党の記事にいいねがついた通知
-            new()
-            {
-                UserId = users[1].Id,
-                ArticleId = articles[1].Id,
-                IsRead = true,
-                CreatedAt = DateTime.UtcNow.AddDays(-2),
-                UpdatedAt = DateTime.UtcNow.AddDays(-2)
-            }
-        };
-
-        context.Notifications.AddRange(notifications);
-        await context.SaveChangesAsync();
-
         Console.WriteLine("シードデータの投入が完了しました");
     }
 }

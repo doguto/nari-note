@@ -1,7 +1,7 @@
 using NariNoteBackend.Application.Service;
-using NariNoteBackend.Domain.Entity;
+using NariNoteBackend.Domain.ReadModel;
 using NariNoteBackend.Domain.Repository;
-using NariNoteBackend.Tests.Support.Builder;
+using NariNoteBackend.Domain.ValueObject;
 using NSubstitute;
 
 namespace NariNoteBackend.Tests.Application.Service;
@@ -19,13 +19,26 @@ public class GetMyCoursesServiceTest
     [Fact]
     public async Task 自分の講座を下書きも含めて返す()
     {
-        var owner = new UserBuilder().WithName("owner").Build();
-        var draftArticle = new ArticleBuilder(owner).WithTitle("下書き記事").Draft().Build();
-        var published = new CourseBuilder(owner).WithName("公開中の講座").Build();
-        var draft = new CourseBuilder(owner).WithName("下書きの講座").Draft().WithArticles(draftArticle).Build();
-        this.courseRepository.FindAllByAuthorAsync(owner.Id).Returns(new List<Course> { published, draft });
+        var ownerId = UserId.From(Guid.CreateVersion7());
+        var published = new CourseSummary
+        {
+            Id = CourseId.From(Guid.CreateVersion7()),
+            UserId = ownerId,
+            UserName = "owner",
+            Name = "公開中の講座",
+            PublishedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        };
+        var draft = new CourseSummary
+        {
+            Id = CourseId.From(Guid.CreateVersion7()),
+            UserId = ownerId,
+            UserName = "owner",
+            Name = "下書きの講座",
+            Articles = [new CourseArticleSummary { Id = ArticleId.From(Guid.CreateVersion7()), Title = "下書き記事" }]
+        };
+        this.courseRepository.FindAllSummariesByAuthorAsync(ownerId).Returns(new List<CourseSummary> { published, draft });
 
-        var response = await this.service.ExecuteAsync(owner.Id);
+        var response = await this.service.ExecuteAsync(ownerId);
 
         Assert.Equal(["公開中の講座", "下書きの講座"], response.Courses.Select(c => c.Name));
         Assert.Equal([true, false], response.Courses.Select(c => c.IsPublished));
