@@ -20,6 +20,11 @@ public class UserRepository : IUserRepository
         return await this.context.Users.FindAsync(id);
     }
 
+    public async Task<User?> FindForAuthenticationAsync(UserId id)
+    {
+        return await this.context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+    }
+
     public async Task<User> FindForceByIdAsync(UserId id)
     {
         var user = await FindByIdAsync(id);

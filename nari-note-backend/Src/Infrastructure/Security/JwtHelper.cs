@@ -39,7 +39,7 @@ public class JwtHelper : IJwtHelper
         return this.expirationInHours;
     }
 
-    public ClaimsPrincipal? ValidateToken(string token)
+    public AuthTokenClaims? ValidateToken(string token)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
         // ClaimタイプをASP.NETが自動でマッピングしてしまうのを無効化
@@ -65,7 +65,7 @@ public class JwtHelper : IJwtHelper
                 out _
             );
 
-            return principal;
+            return ToClaims(principal);
         }
         catch (SecurityTokenException)
         {
@@ -77,17 +77,13 @@ public class JwtHelper : IJwtHelper
         }
     }
 
-    public UserId? GetUserIdFromToken(string token)
+    static AuthTokenClaims? ToClaims(ClaimsPrincipal principal)
     {
-        var principal = ValidateToken(token);
-        if (principal == null) return null;
+        var userIdValue = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        var userName = principal.FindFirst(JwtRegisteredClaimNames.Name)?.Value;
+        if (!Guid.TryParse(userIdValue, out var userId) || userName == null) return null;
 
-        var userIdClaim = principal.FindFirst(JwtRegisteredClaimNames.Sub);
-        if (userIdClaim == null) return null;
-
-        if (Guid.TryParse(userIdClaim.Value, out var userIdValue)) return UserId.From(userIdValue);
-
-        return null;
+        return new AuthTokenClaims(UserId.From(userId), userName, principal.FindFirst(SecurityStampClaimType)?.Value);
     }
 
     public string GenerateToken(User user)
@@ -111,23 +107,6 @@ public class JwtHelper : IJwtHelper
         );
 
         return new JwtSecurityTokenHandler().WriteToken(token);
-    }
-
-    public string? GetSecurityStampFromToken(string token)
-    {
-        var principal = ValidateToken(token);
-        return principal?.FindFirst(SecurityStampClaimType)?.Value;
-    }
-
-    public string? GetUserNameFromToken(string token)
-    {
-        var principal = ValidateToken(token);
-        if (principal == null) return null;
-
-        var userNameClaim = principal.FindFirst(JwtRegisteredClaimNames.Name);
-        if (userNameClaim == null) return null;
-
-        return userNameClaim.Value;
     }
 
     bool IsWithinLifetime(
