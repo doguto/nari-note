@@ -19,6 +19,8 @@ dependencies {
 }
 
 inputs = {
+  # dev 用の API ドメインは無く、prod と同じ server_name で待ち受ける
+  api_domain = "api.nari-note.com"
   # dev にはアラーム (app/observer) が無いため送らない
   enable_db_health_check = false
 }

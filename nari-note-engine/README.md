@@ -49,7 +49,7 @@ nari-note-engine/scripts/build-wasm.sh
 
 - やねうら王は `YANEURAOU_REF` で固定した版を取得し、上流の Makefile のまま `COMPILER=em++ TARGET_CPU=WASM` でビルドする。変えるのは起動時に作る探索スレッドの Worker の数（`PTHREAD_POOL_SIZE`）だけ
 - 成果物は `build/engine/<版>/<エンジン名>/` の `yaneuraou.js`・`yaneuraou.worker.js`・`yaneuraou.wasm`・`nn.bin`・`progress.bin`・`EVAL_LICENSE` と、`build/engine/<版>/` の `YANEURAOU_LICENSE`・`YANEURAOU_REF`
-- `<版>` は既定で `日付-コミット`。`VERSION` で指定できる
+- `<版>` は既定で `<ビルドした日 (YYYYMMDD)>-<nari-note のコミットの短縮 SHA (7 桁)>`（例: `20261201-a572de4`）。やねうら王の版は `YANEURAOU_REF` に残る。`VERSION` で指定できる
 
 ## 配布
 
@@ -59,6 +59,7 @@ scripts/deploy-engine.sh
 
 1. ビルドして、画像のバケット（`<app_name>-images`）の `engine/<版>/` にアップロードする。公開済みの版は上書きしない
 2. フロントの `ENGINE_VERSION`（`src/features/playbook/engine/engineAssets.ts`）をその版にしてデプロイすると切り替わる
+3. フロントの `/licenses` のビルド手順のリンク（`src/features/legal/templates/LicensesTemplate.tsx` の `ENGINE_BUILD_COMMIT`）を、版名のコミットの完全な SHA（`git rev-parse <短縮 SHA>`）にする
 
 - 版ごとにパスを分けて中身を変えないので、`Cache-Control: public, max-age=31536000, immutable` で配る
 - `.wasm` は `Content-Type: application/wasm` で置く（ストリーミングでコンパイルするため）

@@ -26,7 +26,7 @@ dnf update -y
 CONFIG_DIR="/var/tmp/nari-note-server-config"
 mkdir -p "$${CONFIG_DIR}"
 aws s3 cp --recursive "s3://${app_name}-deploy/${server_config_prefix}/" "$${CONFIG_DIR}/" \
-  --region ap-northeast-1
+  --region ${region}
 
 # == dnf-automatic ==
 # PostgreSQL を含む OS のセキュリティ更新を毎日自動で適用し、必要な時だけ OS を再起動する
@@ -65,7 +65,7 @@ aws ssm get-parameter \
   --with-decryption \
   --query "Parameter.Value" \
   --output text \
-  --region ap-northeast-1 \
+  --region ${region} \
   > /etc/nginx/ssl/cloudflare-origin.crt
 
 aws ssm get-parameter \
@@ -73,7 +73,7 @@ aws ssm get-parameter \
   --with-decryption \
   --query "Parameter.Value" \
   --output text \
-  --region ap-northeast-1 \
+  --region ${region} \
   > /etc/nginx/ssl/cloudflare-origin.key
 
 chmod 600 /etc/nginx/ssl/cloudflare-origin.key
@@ -84,7 +84,7 @@ INTERNAL_API_KEY=$(aws ssm get-parameter \
   --with-decryption \
   --query "Parameter.Value" \
   --output text \
-  --region ap-northeast-1)
+  --region ${region})
 
 sed -i "s|__INTERNAL_API_KEY__|$${INTERNAL_API_KEY}|" /etc/nginx/conf.d/nari-note-backend.conf
 
@@ -166,7 +166,7 @@ grep -q "^include_dir = 'conf.d'" "$${PGDATA}/postgresql.conf" || \
 install -o postgres -g postgres -m 600 "$${CONFIG_DIR}/postgresql.conf" "$${PG_CONF_DIR}/nari-note.conf"
 
 # WAL-G・バックアップ用 timer を配置する。archive_command が WAL-G を使うため PostgreSQL の起動前に行う
-aws s3 cp "s3://${app_name}-deploy/${db_backup_script_key}" /usr/local/bin/nari-note-db-backup   --region ap-northeast-1
+aws s3 cp "s3://${app_name}-deploy/${db_backup_script_key}" /usr/local/bin/nari-note-db-backup   --region ${region}
 chmod 755 /usr/local/bin/nari-note-db-backup
 /usr/local/bin/nari-note-db-backup install "${app_name}" "${db_backup_bucket_name}"
 
@@ -178,14 +178,14 @@ DB_USERNAME=$(aws ssm get-parameter \
   --with-decryption \
   --query "Parameter.Value" \
   --output text \
-  --region ap-northeast-1)
+  --region ${region})
 
 DB_PASSWORD=$(aws ssm get-parameter \
   --name "/${app_name}/db/password" \
   --with-decryption \
   --query "Parameter.Value" \
   --output text \
-  --region ap-northeast-1)
+  --region ${region})
 
 sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname = '$${DB_USERNAME}'" | grep -q 1 || \
   sudo -u postgres psql -c "CREATE ROLE \"$${DB_USERNAME}\" WITH LOGIN PASSWORD '$${DB_PASSWORD}';"
@@ -205,7 +205,7 @@ dnf install -y aspnetcore-runtime-9.0
 
 APP_NAME="nari-note-backend"
 S3_BUCKET="${app_name}-deploy"
-AWS_REGION="ap-northeast-1"
+AWS_REGION="${region}"
 BOOTSTRAP_DIR="/var/tmp/$${APP_NAME}-bootstrap"
 
 # 専用ユーザーを作成

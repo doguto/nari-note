@@ -45,7 +45,7 @@ resource "aws_cloudfront_distribution" "images" {
   enabled     = true
   price_class = "PriceClass_200"
   comment     = "${var.app_name} images"
-  aliases     = ["image.nari-note.com"]
+  aliases     = [var.domain_name]
 
   origin {
     domain_name              = local.storage_state.outputs.bucket_regional_domain_name
@@ -93,7 +93,7 @@ resource "aws_cloudfront_distribution" "images" {
 resource "aws_ssm_parameter" "cloudfront_domain" {
   name  = "/${var.app_name}/app/image_delivery_domain"
   type  = "String"
-  value = "image.nari-note.com"
+  value = var.domain_name
 }
 
 # S3 バケットポリシー: CloudFront OAC のみ読み取り許可

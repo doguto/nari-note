@@ -1,12 +1,12 @@
 locals {
-  aws_region   = "ap-northeast-1"
-  app_name     = "nari-note"
-  s3_bucket    = "nari-note-terraform"
-  state_prefix = "nari-note-app"
+  env = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+
+  aws_region = "ap-northeast-1"
+  app_name   = local.env.locals.app_name
+  env_name   = local.env.locals.env_name
+  s3_bucket  = "nari-note-terraform"
 
   template_dir = "${get_repo_root()}/infrastruture/terraform/terragrunt-template"
-
-  env_name = "prod"
 }
 
 remote_state {
@@ -17,9 +17,10 @@ remote_state {
     if_exists = "overwrite"
   }
 
+  # <env_name>/<group>/<unit> は root.hcl からユニットまでの相対パスと同じなので、環境のディレクトリ名は env_name と揃える
   config = {
     bucket       = local.s3_bucket
-    key          = "${local.env_name}/${path_relative_to_include()}/terraform.tfstate"
+    key          = "${path_relative_to_include()}/terraform.tfstate"
     region       = local.aws_region
     use_lockfile = true
   }
@@ -37,7 +38,7 @@ generate "terraform" {
   path      = "terraform.tf"
   if_exists = "overwrite"
   contents = templatefile("${local.template_dir}/terraform.tf.tpl", {
-    terraform_version    = "1.14.6"
+    terraform_version    = trimspace(file("${get_repo_root()}/infrastruture/terraform/.terraform-version"))
     aws_provider_version = "6.31.0"
   })
 }

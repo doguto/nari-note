@@ -13,19 +13,23 @@ nari-note の AWS インフラを Terraform + Terragrunt で管理する。
 
 ```
 terraform/
+  ├── root.hcl                    # 全環境共通の設定（state / provider / 共通変数の生成）
   ├── modules/<group>/<unit>/     # リソース定義の実体（環境に依存しない）
   ├── prod/                       # 本番環境
-  │   ├── root.hcl                # 環境共通の設定（state / provider / 共通変数の生成）
+  │   ├── env.hcl                 # 環境ごとの値（env_name / app_name）
   │   └── <group>/<unit>/terragrunt.hcl
   ├── dev/                        # 開発環境（prod のユニットの一部）
   ├── terragrunt-template/        # root.hcl が生成するファイルのテンプレート
   ├── backend/                    # state 用 S3 バケット（素の Terraform。tfstate は Git 管理）
-  └── budget/                     # 月額予算アラート（素の Terraform）
+  └── budget/                     # 月額予算アラート（素の Terraform。state は state バケットの budget/）
 ```
 
 - 環境の `terragrunt.hcl` は `include "root"` で `root.hcl` を読み、`terraform.source` で `modules/<group>/<unit>` を参照する。依存ユニットは `dependencies` に書く
-- 環境ごとの差分は `inputs` または `terraform.tfvars`（ユニットディレクトリに置く。Git 管理外）で渡す
-- state のキーは `<env_name>/<group>/<unit>/terraform.tfstate`
+- `root.hcl` は `env.hcl` を読んで `env_name` / `app_name` を決める
+- ユニット固有の差分は `inputs` または `terraform.tfvars`（ユニットディレクトリに置く。Git 管理外）で渡す
+- state のキーは `<env_name>/<group>/<unit>/terraform.tfstate`。`root.hcl` からユニットまでの相対パスをそのまま使うので、環境のディレクトリ名は `env_name` と同じにする
+- Terraform のバージョンは `terraform/.terraform-version`、AWS プロバイダのバージョンは `root.hcl` で固定する（`backend/`・`budget/` は各 `terraform.tf` で同じ版を指定する）
+- `.terraform.lock.hcl` はコミットする
 
 ## モジュールのファイル構成
 

@@ -15,3 +15,8 @@ variable "enable_db_health_check" {
   type        = bool
   default     = true
 }
+
+variable "api_domain" {
+  description = "Domain name nginx serves the API on (server_name)"
+  type        = string
+}

@@ -6,22 +6,21 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PROJECT_DIR="${REPO_ROOT}/nari-note-backend"
 PROJECT_FILE="${PROJECT_DIR}/nari-note-backend.csproj"
 
-# .env があれば読み込む
-ENV_FILE="${SCRIPT_DIR}/.env"
-if [[ -f "${ENV_FILE}" ]]; then
-  # shellcheck disable=SC1090
-  source "${ENV_FILE}"
-fi
+# shellcheck source=lib/aws.sh
+source "${SCRIPT_DIR}/lib/aws.sh"
+# shellcheck source=lib/ssm.sh
+source "${SCRIPT_DIR}/lib/ssm.sh"
 
-APP_NAME="${APP_NAME:-nari-note}"
 S3_BUCKET="${S3_BUCKET:-${APP_NAME}-deploy}"
-AWS_REGION="ap-northeast-1"
-AWS_VAULT_PROFILE="${AWS_VAULT_PROFILE:-narinote}"
 RUNTIME="linux-arm64"
 BINARY_NAME="nari-note-backend"
 
-# shellcheck source=lib/ssm.sh
-source "${SCRIPT_DIR}/lib/ssm.sh"
+# リリース名のコミットと中身を一致させるため、コミットしていない変更があるときはデプロイしない
+if [[ -n "$(git -C "${REPO_ROOT}" status --porcelain)" ]]; then
+  echo "Error: コミットしていない変更があります。コミットするか退避してから実行してください" >&2
+  git -C "${REPO_ROOT}" status --short >&2
+  exit 1
+fi
 
 # S3 キーにコミットハッシュと日時を含めてトレーサビリティを確保
 GIT_SHA=$(git -C "${REPO_ROOT}" rev-parse --short HEAD 2>/dev/null || echo "unknown")

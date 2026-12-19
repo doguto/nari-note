@@ -9,6 +9,7 @@ on:
       - develop
     paths:
       - "nari-note-frontend/package-lock.json"
+      - "nari-note-frontend/.node-version"
       - "nari-note-backend/global.json"
       - "nari-note-backend/**/*.csproj"
       - ".github/actions/**"
@@ -26,7 +27,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup frontend
         uses: ./.github/actions/setup-frontend
@@ -37,7 +38,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup backend
         uses: ./.github/actions/setup-backend

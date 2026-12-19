@@ -1,4 +1,4 @@
-# 値は各環境の root.hcl の inputs から渡される
+# 値は root.hcl の inputs から渡される
 variable "region" { # tflint-ignore: terraform_unused_declarations
   description = "AWS Region"
   type        = string

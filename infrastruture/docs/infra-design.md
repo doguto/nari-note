@@ -46,12 +46,13 @@ sudo dnf -y upgrade 'postgresql17*' && sudo systemctl restart postgresql
 
 | 項目 | 方針 |
 | --- | --- |
-| 環境分割 | `terraform/prod/`・`terraform/dev/` をディレクトリで分ける。差は `root.hcl` の `env_name` / `app_name` (`nari-note` / `nari-note-dev`) のみ。dev は prod の一部ユニットだけを持つ (リストア訓練等に使う) |
+| 環境分割 | `terraform/prod/`・`terraform/dev/` をディレクトリで分け、共通の設定は `terraform/root.hcl` に置く。環境ごとの値は `env.hcl` の `env_name` / `app_name` (`nari-note` / `nari-note-dev`) だけ。dev は prod の一部ユニットだけを持ち (リストア訓練等に使う)、使い捨てなのでバケットを `force_destroy` にし、VPC の AZ を 1 つに絞り、DB のヘルスメトリクスを送らない (各ユニットの `inputs`) |
 | モジュール | リソース定義は `modules/<group>/<unit>/` に置き、環境側は `terragrunt.hcl` で参照するだけにする。環境差分は `inputs` / `terraform.tfvars` で渡す |
 | ユニット粒度 | `network/vpc` `app/server` `db/backup` のように役割ごとに state を分け、ユニット間は `terraform_remote_state` で参照する。依存順は各 `terragrunt.hcl` の `dependencies` に書く |
 | state | S3 バケット `nari-note-terraform` に `<env_name>/<group>/<unit>/terraform.tfstate` で保存し、S3 のネイティブロック (`use_lockfile`) を使う |
-| state バケット自身 | `terraform/backend/` (素の Terraform) で作成し、その tfstate だけは例外的に Git 管理する |
-| 生成ファイル | `backend.tf` / `provider.tf` / `terraform.tf` は `root.hcl` が `terragrunt-template/` から生成する。Terraform・AWS プロバイダのバージョンは `root.hcl` で固定する |
+| state バケット自身 | `terraform/backend/` (素の Terraform) で作成し、その tfstate だけは例外的に Git 管理する。全環境の state を置くので `prevent_destroy` で削除を防ぐ |
+| 予算アラート | `terraform/budget/` (素の Terraform)。state は state バケットの `budget/terraform.tfstate` |
+| 生成ファイル | `backend.tf` / `provider.tf` / `terraform.tf` は `root.hcl` が `terragrunt-template/` から生成する。Terraform のバージョンは `.terraform-version` を、AWS プロバイダのバージョンは `root.hcl` で固定する。`.terraform.lock.hcl` はコミットする |
 | 秘匿値 | 各ユニットの `terraform.tfvars` に置き、Git 管理しない (`infrastruture/.gitignore`) |
 | ツールのバージョン | `.terraform-version` / `.terragrunt-version` (tenv が参照) |
 
@@ -67,7 +68,16 @@ sudo dnf -y upgrade 'postgresql17*' && sudo systemctl restart postgresql
 | 将棋エンジン | 手動 | 手元から `scripts/deploy-engine.sh` を実行する。Docker で WebAssembly 版をビルドし、`<app_name>-images` の `engine/<版>/` に置く。フロントの `ENGINE_VERSION` をその版にしてデプロイすると切り替わる |
 | インフラ | 手動 | 対象ユニットで `terragrunt plan` / `apply` |
 
-GitHub Actions は PR 時のチェック (Backend Test, Frontend Check) とフロントのデプロイのみを行う。
+GitHub Actions のワークフロー (`.github/workflows/`) は次のとおり。インフラとバックエンドのデプロイは行わない。
+
+| ワークフロー | トリガー | 内容 |
+| --- | --- | --- |
+| Backend Test | `nari-note-backend/` を変える PR | `dotnet test` (Release ビルドと Testcontainers の結合テスト) |
+| Frontend Check | `nari-note-frontend/` を変える PR | `npm run lint` と `npm run build` |
+| Claude Code Review | コード・インフラ・スクリプト・`.github/` を変える PR (Markdown だけの変更は除く) | `.claude/commands/pr-review.md` でレビューし、PR にコメントする |
+| Claude Code | Issue・PR のコメント等での `@claude` のメンション | Claude Code がメンションの指示を実行する |
+| Cloudflare Workers Deploy | `main` / `develop` への PR マージ | フロントの Deploy Hook を叩く |
+| Warm Cache | `develop` への push で依存が変わったとき | 全 PR から使えるよう、node_modules と .NET SDK・NuGet のキャッシュを作る |
 手元でフロントをデプロイ・確認する場合は `nari-note-frontend` で `npm run deploy` / `npm run preview` (OpenNext でビルドして wrangler で実行) を使う。
 
 ```mermaid
