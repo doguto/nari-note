@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NariNoteBackend.Migrations
 {
     [DbContext(typeof(NariNoteDbContext))]
-    [Migration("20261219081207_RemoveNotificationAndCourseLike")]
-    partial class RemoveNotificationAndCourseLike
+    [Migration("20261219172004_RemoveNotification")]
+    partial class RemoveNotification
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -166,6 +166,38 @@ namespace NariNoteBackend.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Courses");
+                });
+
+            modelBuilder.Entity("NariNoteBackend.Domain.Entity.CourseLike", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("UserId", "CourseId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("CourseLikes");
                 });
 
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.EmailVerification", b =>
@@ -693,6 +725,25 @@ namespace NariNoteBackend.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("NariNoteBackend.Domain.Entity.CourseLike", b =>
+                {
+                    b.HasOne("NariNoteBackend.Domain.Entity.Course", "Course")
+                        .WithMany("CourseLikes")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
+                        .WithMany("CourseLikes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.EmailVerification", b =>
                 {
                     b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
@@ -844,6 +895,8 @@ namespace NariNoteBackend.Migrations
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.Course", b =>
                 {
                     b.Navigation("Articles");
+
+                    b.Navigation("CourseLikes");
                 });
 
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.Playbook", b =>
@@ -870,6 +923,8 @@ namespace NariNoteBackend.Migrations
                     b.Navigation("Articles");
 
                     b.Navigation("Comments");
+
+                    b.Navigation("CourseLikes");
 
                     b.Navigation("Courses");
 
