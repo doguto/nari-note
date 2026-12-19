@@ -4,17 +4,19 @@
 
 ## 実行方法
 
+`global.json` の SDK 9 を使うため、`nari-note-backend/` の中で実行する。
+
 ```bash
 cd nari-note-backend
 
 # 全テスト（結合テスト・マイグレーションテストは Docker が必要）
-dotnet test
+dotnet test nari-note-backend.sln
 
 # 単体テストのみ（Docker 不要）
-dotnet test --filter "FullyQualifiedName~NariNoteBackend.Tests.Application"
+dotnet test nari-note-backend.sln --filter "FullyQualifiedName~NariNoteBackend.Tests.Application"
 
 # Controller の結合テストのみ
-dotnet test --filter "FullyQualifiedName~NariNoteBackend.Tests.Controller"
+dotnet test nari-note-backend.sln --filter "FullyQualifiedName~NariNoteBackend.Tests.Controller"
 ```
 
 結合テストは Testcontainers が PostgreSQL コンテナを自動で起動するため、Docker が動いていればよい（`docker compose` の DB は使わない）。

@@ -1,5 +1,5 @@
 ---
-name: Api-Generator-Skill
+name: api-generator
 description: |-
     バックエンドで実装したApiに基づき、フロントエンドのAPI関連コードを自動生成します
     以下で使用する
@@ -7,7 +7,7 @@ description: |-
     - 既存APIのRequest、Responseの更新後
 ---
 
-# Api Generator Skill
+# api-generator
 
 ## 概要
 

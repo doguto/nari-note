@@ -33,8 +33,6 @@ public static class ApplicationServiceInstaller
         services.AddScoped<ResendVerificationEmailService>();
         services.AddScoped<SignInService>();
         services.AddScoped<GetCurrentUserService>();
-        services.AddScoped<HealthCheckService>();
-        services.AddScoped<GetHealthService>();
         services.AddScoped<ToggleLikeService>();
         services.AddScoped<GetDraftArticlesService>();
         services.AddScoped<SearchArticlesService>();
