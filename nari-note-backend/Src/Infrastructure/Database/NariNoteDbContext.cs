@@ -334,6 +334,8 @@ public class NariNoteDbContext : DbContext
 
         modelBuilder.Entity<PlaybookNode>(x =>
         {
+            x.Property(n => n.Size).HasConversion<string>();
+
             x.HasOne(n => n.Playbook)
              .WithMany(b => b.Nodes)
              .HasForeignKey(n => n.PlaybookId)

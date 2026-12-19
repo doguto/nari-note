@@ -10,6 +10,7 @@ from templates import TypesTemplate, EndpointsTemplate, HooksTemplate, ServerTem
 from models import CSharpClass, EndpointInfo
 from helpers import (
     load_value_object_types,
+    load_enum_types,
     parse_csharp_class,
     parse_controller
 )
@@ -62,6 +63,7 @@ REQUEST_DIR = BACKEND_ROOT / "Application/Dto/Request"
 RESPONSE_DIR = BACKEND_ROOT / "Application/Dto/Response"
 DTO_DIR = BACKEND_ROOT / "Application/Dto"
 VALUE_OBJECT_FILE = BACKEND_ROOT / "Domain/ValueObject/EntityKeyObject.cs"
+DOMAIN_DIR = BACKEND_ROOT / "Domain"
 
 
 def main():
@@ -169,7 +171,7 @@ def main():
     # types.ts を生成（クラスがある場合のみ）
     if len(classes) > 0:
         print("\n✏️  Generating types.ts (overwrite)...")
-        types_content = types_template.generate(classes=classes)
+        types_content = types_template.generate(classes=classes, enum_types=load_enum_types(DOMAIN_DIR))
         types_file.write_text(types_content, encoding='utf-8')
         print(f"  ✓ {types_file}")
     else:

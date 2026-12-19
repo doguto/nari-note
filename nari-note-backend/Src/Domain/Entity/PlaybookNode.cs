@@ -23,6 +23,12 @@ public class PlaybookNode : EntityBase
     [MaxLength(MemoMaxLength)]
     public string Memo { get; set; } = "";
 
+    [MaxLength(10)]
+    public PlaybookNodeSize Size { get; set; } = PlaybookNodeSize.Small;
+
+    // 名前もメモも無く小さいノードは、分岐・合流のためだけのもの
+    public bool IsBlank => Name.Length == 0 && Memo.Length == 0 && Size == PlaybookNodeSize.Small;
+
     // Navigation Properties
     public Playbook Playbook { get; set; } = null!;
     public List<PlaybookBoard> Boards { get; set; } = new();

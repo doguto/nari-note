@@ -4,7 +4,7 @@ using NariNoteBackend.Domain.ValueObject;
 
 namespace NariNoteBackend.Application.Dto.Request;
 
-// 局面で指定する。ノードでない局面なら、そこをノードにする。名前もメモも省略すると、ノードにするだけになる
+// 局面で指定する。ノードでない局面なら、そこをノードにする。名前もメモもサイズも省略すると、ノードにするだけになる
 public class UpdatePlaybookNodeRequest
 {
     public PlaybookId Id { get; set; }
@@ -18,4 +18,6 @@ public class UpdatePlaybookNodeRequest
 
     [MaxLength(PlaybookNode.MemoMaxLength, ErrorMessage = "研究メモは2000文字以内で入力してください")]
     public string? Memo { get; set; }
+
+    public PlaybookNodeSize? Size { get; set; }
 }

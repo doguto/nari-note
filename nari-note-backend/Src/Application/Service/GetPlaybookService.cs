@@ -30,7 +30,7 @@ public class GetPlaybookService
             RootSfen = playbook.RootSfen,
             Nodes = playbook.Nodes
                 .OrderBy(n => n.Id.Value)
-                .Select(n => new PlaybookNodeDto { Id = n.Id, Name = n.Name, Memo = n.Memo })
+                .Select(n => new PlaybookNodeDto { Id = n.Id, Name = n.Name, Memo = n.Memo, Size = n.Size })
                 .ToList(),
             Boards = playbook.Boards
                 .OrderBy(b => b.Id.Value)

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using NariNoteBackend.Application;
 using NariNoteBackend.Application.Service;
@@ -61,6 +62,7 @@ builder.Services.AddControllers(options => { options.ModelBinderProviders.Insert
        {
            options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
            options.JsonSerializerOptions.Converters.Add(new ValueObjectJsonConverterFactory());
+           options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
        });
 
 builder.Services.AddHealthChecks().AddCheck<HealthCheckService>("health_check");

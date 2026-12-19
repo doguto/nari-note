@@ -2,6 +2,7 @@ export { ResearchBoard } from './ResearchBoard';
 export { ResearchPanel } from './ResearchPanel';
 export { BoardCard, type ForwardChoice } from './BoardCard';
 export { ShapeHeader } from './ShapeHeader';
+export { PlaybookNameField } from './PlaybookNameField';
 export { NextMovesPanel, type ResearchMove } from './NextMovesPanel';
 export { SuggestionChips } from './SuggestionChips';
 export { EngineLinesPanel } from './EngineLinesPanel';

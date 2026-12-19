@@ -36,6 +36,7 @@ public class SavePlaybookService
             var node = graph.EnsureNode(graph.FindForceBoard(ShogiBoard.Normalize(fields.Sfen)));
             if (fields.Name != null) node.Name = fields.Name.Trim();
             if (fields.Memo != null) node.Memo = fields.Memo;
+            if (fields.Size != null) node.Size = fields.Size.Value;
         }
         foreach (var join in request.Joins)
         {

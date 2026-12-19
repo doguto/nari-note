@@ -1,15 +1,28 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, CopyPlus, MoreHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, CopyPlus, MoreHorizontal, Trash2, Workflow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import type { PlaybookNodeSize } from '@/lib/api/types';
+import { NODE_SIZE_OPTIONS } from '../utils/nodeSize';
 
 interface ShapeHeaderProps {
   // 表示中の局面を見分けるキー。局面が変わったら入力欄を作り直す
   sfen: string;
   name: string;
-  nameSuggestions: string[];
+  // 名前の入力中に出す、この局面を加えられる既存のノード
+  existingNodes: ExistingNode[];
+  size: PlaybookNodeSize;
   isDraft: boolean;
   canDelete: boolean;
   isBusy: boolean;
@@ -17,25 +30,41 @@ interface ShapeHeaderProps {
   // 表示中の局面が属するノードにまとめた局面。2 つ以上あるときだけ切り替えを出す
   nodeBoards: { index: number; count: number; onSwitch: (offset: number) => void };
   onRename: (name: string) => void;
+  onJoin: (nodeId: number) => void;
+  onResize: (size: PlaybookNodeSize) => void;
   onDelete: () => void;
   onShowSimilar: () => void;
   onStartMerge: () => void;
 }
 
-interface NameFieldProps {
+export interface ExistingNode {
+  id: number;
   name: string;
-  nameSuggestions: string[];
-  isBusy: boolean;
-  onRename: (name: string) => void;
 }
 
+interface NameFieldProps {
+  name: string;
+  existingNodes: ExistingNode[];
+  isBusy: boolean;
+  onRename: (name: string) => void;
+  onJoin: (nodeId: number) => void;
+}
+
+const EXISTING_NODE_LIMIT = 8;
+
 // 名前を付けるとノードになるので、入力途中では反映せず、Enter かフォーカスを外したときだけ送る
-function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) {
+function NameField({ name, existingNodes, isBusy, onRename, onJoin }: NameFieldProps) {
   const [value, setValue] = useState(name);
   const [isFocused, setIsFocused] = useState(false);
+  // 既存のノードを選んだときは、入力途中の名前で名前を付けない
+  const isJoining = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const confirm = () => {
+    if (isJoining.current) return;
     if (value.trim() !== name && !isBusy) onRename(value.trim());
   };
+  const query = value.trim();
+  const matchedNodes = existingNodes.filter((n) => n.name.includes(query)).slice(0, EXISTING_NODE_LIMIT);
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -43,6 +72,7 @@ function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) 
         局面名
       </label>
       <input
+        ref={inputRef}
         id="position-name"
         type="text"
         value={value}
@@ -50,7 +80,10 @@ function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) 
         maxLength={100}
         className="h-8 w-full rounded-md border border-transparent bg-transparent px-1.5 text-[15px] font-bold text-brand-text placeholder:font-normal placeholder:text-brand-secondary-text hover:border-brand-border focus:border-brand-primary-dark focus:outline-none"
         onChange={(e) => setValue(e.target.value)}
-        onFocus={() => setIsFocused(true)}
+        onFocus={() => {
+          isJoining.current = false;
+          setIsFocused(true);
+        }}
         onBlur={() => {
           setIsFocused(false);
           confirm();
@@ -61,28 +94,32 @@ function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) 
           else if (e.key === 'Escape') setValue(name);
         }}
       />
-      {/* 候補は重ねて出し、盤の位置を動かさない */}
-      {isFocused && nameSuggestions.length > 0 && (
-        <div className="absolute inset-x-0 top-full z-10 mt-2 rounded-xl border border-brand-border bg-white p-3 shadow-lg">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="flex items-center gap-1 text-xs text-brand-secondary-text">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              候補
-            </span>
-            {nameSuggestions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className="h-7 rounded-full border border-brand-border bg-brand-bg-light/50 px-2.5 text-xs text-brand-text hover:border-brand-primary-dark hover:bg-brand-primary-light"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  setValue(s);
-                }}
-              >
-                {s}
-              </button>
+      {/* 既存ノードは重ねて出し、盤の位置を動かさない */}
+      {isFocused && matchedNodes.length > 0 && (
+        <div className="absolute inset-x-0 top-full z-10 mt-2 flex flex-col gap-1 rounded-xl border border-brand-border bg-white p-3 shadow-lg">
+          <span className="flex items-center gap-1 text-xs text-brand-secondary-text">
+            <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
+            既存ノードに追加
+          </span>
+          <ul className="flex flex-col">
+            {matchedNodes.map((n) => (
+              <li key={n.id}>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  className="w-full truncate rounded-md px-2 py-1.5 text-left text-sm text-brand-text hover:bg-brand-primary-light disabled:opacity-50"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    isJoining.current = true;
+                    onJoin(n.id);
+                    inputRef.current?.blur();
+                  }}
+                >
+                  {n.name}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
     </div>
@@ -92,20 +129,30 @@ function NameField({ name, nameSuggestions, isBusy, onRename }: NameFieldProps) 
 export function ShapeHeader({
   sfen,
   name,
-  nameSuggestions,
+  existingNodes,
+  size,
   isDraft,
   canDelete,
   isBusy,
   similarCount,
   nodeBoards,
   onRename,
+  onJoin,
+  onResize,
   onDelete,
   onShowSimilar,
   onStartMerge,
 }: ShapeHeaderProps) {
   return (
     <section aria-label="この局面" className="flex items-center gap-1.5 rounded-xl border border-brand-border bg-white p-1.5 shadow-sm">
-      <NameField key={`${sfen}-${name}`} name={name} nameSuggestions={nameSuggestions} isBusy={isBusy} onRename={onRename} />
+      <NameField
+        key={`${sfen}-${name}`}
+        name={name}
+        existingNodes={existingNodes}
+        isBusy={isBusy}
+        onRename={onRename}
+        onJoin={onJoin}
+      />
       {nodeBoards.count > 1 && (
         <div
           role="group"
@@ -159,6 +206,20 @@ export function ShapeHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuLabel className="text-xs font-normal text-brand-secondary-text">ノードのサイズ</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={size}
+            onValueChange={(value) => {
+              if (value !== size) onResize(value as PlaybookNodeSize);
+            }}
+          >
+            {NODE_SIZE_OPTIONS.map((o) => (
+              <DropdownMenuRadioItem key={o.value} value={o.value}>
+                {o.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onStartMerge}>
             <CopyPlus aria-hidden="true" />
             ノードに追加

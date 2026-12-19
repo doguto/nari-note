@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import type { PlaybookNodeSize } from '@/lib/api/types';
+import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
 
 export interface DraftNode {
   sfen: string;
@@ -9,10 +11,11 @@ export interface DraftNode {
   label: string;
 }
 
-// 保存していない局面に付けた名前とメモ。あればその局面はノードになる
+// 保存していない局面に付けた名前・メモ・サイズ。あればその局面はノードになる
 export interface DraftShape {
   name: string;
   memo: string;
+  size: PlaybookNodeSize;
 }
 
 // sfen の局面を、targetSfen の局面が属するノードに加える。isFlipped なら、sfen の局面を反転すると targetSfen の局面に似ている
@@ -65,9 +68,9 @@ export function useResearchDraft() {
   const setShape = useCallback((sfen: string, fields: Partial<DraftShape>) => {
     setShapes((prev) => {
       const next = new Map(prev);
-      const shape = { name: '', memo: '', ...prev.get(sfen), ...fields };
-      // 保存済みのノードと同じく、名前もメモも消したらノードをやめる
-      const isCleared = shape.name.trim() === '' && shape.memo === '';
+      const shape = { name: '', memo: '', size: DEFAULT_NODE_SIZE, ...prev.get(sfen), ...fields };
+      // 保存済みのノードと同じく、名前もメモも消して小さくしたらノードをやめる
+      const isCleared = shape.name.trim() === '' && shape.memo === '' && shape.size === DEFAULT_NODE_SIZE;
       if (isCleared) next.delete(sfen);
       else next.set(sfen, shape);
       return next;

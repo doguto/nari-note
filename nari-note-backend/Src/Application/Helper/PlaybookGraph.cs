@@ -180,6 +180,7 @@ public class PlaybookGraph
         drop.Boards.Clear();
         keep.Memo = memo;
         if (keep.Name.Length == 0) keep.Name = drop.Name;
+        if (keep.Size == PlaybookNodeSize.Small) keep.Size = drop.Size;
         this.playbook.Nodes.Remove(drop);
         this.repository.RemoveNode(drop);
     }
