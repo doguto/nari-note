@@ -52,7 +52,7 @@ public class UnlinkPlaybookNodeServiceTest
         this.builder.Line("7g7f", "8c8d");
         var junction = this.builder.BoardAt(PlaybookBuilder.Play(this.Playbook.RootSfen, "7g7f"))!;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ArgumentException>(
             () => this.service.ExecuteAsync(this.owner.Id, Request(junction.Node!.Id))
         );
 

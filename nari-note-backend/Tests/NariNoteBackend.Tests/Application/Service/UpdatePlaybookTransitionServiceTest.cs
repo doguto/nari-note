@@ -51,7 +51,7 @@ public class UpdatePlaybookTransitionServiceTest
         this.builder.Line("7g7f", "3c3d");
         var transition = TransitionOf(PlaybookBuilder.Play(this.Playbook.RootSfen, "7g7f"), "3c3d");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ArgumentException>(
             () => this.service.ExecuteAsync(this.owner.Id, Request(transition.Id, "後手が角道を開けたら"))
         );
 

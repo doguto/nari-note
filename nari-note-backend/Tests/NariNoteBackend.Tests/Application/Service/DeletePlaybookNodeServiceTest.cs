@@ -49,7 +49,7 @@ public class DeletePlaybookNodeServiceTest
     {
         this.builder.Line("7g7f");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ArgumentException>(
             () => this.service.ExecuteAsync(this.owner.Id, Request(this.builder.Root.Node!.Id))
         );
 

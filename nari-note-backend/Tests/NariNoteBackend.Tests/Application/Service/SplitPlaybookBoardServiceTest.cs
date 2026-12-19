@@ -51,7 +51,7 @@ public class SplitPlaybookBoardServiceTest
     {
         var board = this.builder.Name(this.builder.Line("7g7f"), "角道を開けた形");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => this.service.ExecuteAsync(this.owner.Id, Request(board.Id)));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.service.ExecuteAsync(this.owner.Id, Request(board.Id)));
 
         await this.playbookRepository.DidNotReceive().SaveAsync();
     }
