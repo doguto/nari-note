@@ -2,7 +2,8 @@
 types.ts生成用テンプレート
 """
 
-from typing import List
+import re
+from typing import Dict, List
 from models import CSharpClass
 from helpers import csharp_type_to_typescript
 from .base import BaseTemplate
@@ -16,17 +17,31 @@ class TypesTemplate(BaseTemplate):
 // Do not edit manually
 """
 
-    def generate(self, classes: List[CSharpClass]) -> str:
+    def generate(self, classes: List[CSharpClass], enum_types: Dict[str, List[str]] | None = None) -> str:
         """
         完全なtypes.tsの内容を生成
 
         Args:
             classes: C#クラスのリスト
+            enum_types: enum 名 -> メンバー名。DTO のプロパティが参照する enum だけを型として出力する
 
         Returns:
             types.tsの完全な内容
         """
         lines = [self.get_header(), ""]
+
+        referenced = {
+            name
+            for cls in classes
+            for prop in cls.properties
+            for name in re.findall(r'\w+', prop.type)
+        }
+        for name, members in sorted((enum_types or {}).items()):
+            if name not in referenced:
+                continue
+            union = " | ".join(f"'{m}'" for m in members)
+            lines.append(f"export type {name} = {union};")
+            lines.append("")
 
         for cls in sorted(classes, key=lambda x: x.name):
             lines.extend(self._generate_interface(cls))

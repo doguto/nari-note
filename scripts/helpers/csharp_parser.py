@@ -34,6 +34,19 @@ def load_value_object_types(value_object_file: Path) -> Dict[str, str]:
     return value_object_types
 
 
+def load_enum_types(domain_dir: Path) -> Dict[str, List[str]]:
+    """Load enums from C# files. Returns mapping of enum name -> camelCase member names (JsonStringEnumConverter の出力と合わせる)."""
+    enum_types: Dict[str, List[str]] = {}
+    pattern = re.compile(r'public\s+enum\s+(\w+)\s*\{([^}]*)\}')
+    for file_path in domain_dir.rglob('*.cs'):
+        content = file_path.read_text(encoding='utf-8')
+        for match in pattern.finditer(content):
+            body = re.sub(r'//[^\n]*', '', match.group(2))
+            members = [m.split('=')[0].strip() for m in body.split(',')]
+            enum_types[match.group(1)] = [m[0].lower() + m[1:] for m in members if m]
+    return enum_types
+
+
 def csharp_type_to_typescript(csharp_type: str, value_object_types: Dict[str, str]) -> tuple[str, bool]:
     """Convert C# type to TypeScript type.
 
