@@ -173,18 +173,10 @@ EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果�
 
 ## 新機能実装の手順（概要）
 
-**バックエンド**（詳細は `.agents/skills/new-api-endpoint/SKILL.md` と `backend-implementation-guide.md`）
-1. 必要なら Entity（`Src/Domain/Entity/`）を定義し、マイグレーションを追加（`dotnet ef migrations add <名前>`）
-2. Repository のインターフェース / 実装を追加・拡張
-3. Request / Response DTO（`Src/Application/Dto/`）
-4. Service（`Src/Application/Service/`、API 一個につき一個）
-5. Controller にアクションを追加
-6. `ApplicationServiceInstaller` / `InfrastructureServiceInstaller` に DI 登録
-7. テストを追加（`nari-note-backend/Documents/testing-guide.md`）
-8. `scripts/api-generator.py` でフロントの API コードを再生成
+**バックエンド**: Entity / マイグレーション → Repository → DTO → Service → Controller → DI 登録 → テスト → `scripts/api-generator.py` でフロントの API コードを再生成、の順に進める。手順とテンプレートの正本は [backend-implementation-guide.md の「新規 API の追加手順」](nari-note-backend/Documents/backend-implementation-guide.md#新規-api-の追加手順)（スキル `new-api-endpoint` もこれに従う）
 
 **フロントエンド**（詳細は `nari-note-frontend/docs/implementation-guide.md`）
-1. API コードを生成（バックエンド側の手順 8）
+1. API コードを生成（`python scripts/api-generator.py`）
 2. 必要な Atom / Molecule を確認・作成
 3. `features/{feature}/` に Organism → Template → Page を実装
 4. `src/app/` にルートを追加
@@ -196,7 +188,6 @@ EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果�
 | コマンド | 内容 |
 | --- | --- |
 | `python scripts/api-generator.py` | バックエンドの Controller / DTO を解析し、`nari-note-frontend/src/lib/api/` の `types.ts` / `endpoints.ts` / `hooks.ts` / `server.ts` を上書き生成する。詳細: `.agents/skills/api-generator/SKILL.md` |
-| `python scripts/update-agent-docs.py --verbose` | `.github/agents/*.agent.md` のリンク切れ等を検証する（ファイルは書き換えない）。詳細: `.agents/skills/agent-doc-updater/SKILL.md` |
 | `scripts/deploy.sh` / `scripts/rollback.sh` | バックエンドの本番デプロイ / ロールバック（SSM Run Command）。詳細: `infrastruture/docs/infra-design.md` |
 | `scripts/deploy-engine.sh` | 将棋エンジンの WebAssembly 版を Docker でビルドし、画像 CDN のバケットの `engine/<版>/` に置く。詳細: `nari-note-engine/README.md` |
 

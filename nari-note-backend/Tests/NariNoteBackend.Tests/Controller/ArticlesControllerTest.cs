@@ -978,6 +978,48 @@ public class ArticlesControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task 存在しない記事にはいいねできない()
+    {
+        var reader = new UserBuilder().Build();
+        await SeedAsync(reader);
+
+        var response = await CreateClientAs(reader).PostAsync($"/api/articles/{Guid.CreateVersion7()}/like", null);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, await QueryAsync(db => db.Likes.CountAsync()));
+    }
+
+    [Fact]
+    public async Task 未公開の記事には作者以外はいいねできない()
+    {
+        var author = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var draft = new ArticleBuilder(author).Draft().Build();
+        var scheduled = new ArticleBuilder(author).PublishedAt(Now.AddHours(1)).Build();
+        await SeedAsync(author, reader, draft, scheduled);
+        var client = CreateClientAs(reader);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/api/articles/{draft.Id.Value}/like", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/api/articles/{scheduled.Id.Value}/like", null)).StatusCode);
+        Assert.Equal(0, await QueryAsync(db => db.Likes.CountAsync()));
+    }
+
+    [Fact]
+    public async Task 下書きに戻された記事でもいいね済みなら解除できる()
+    {
+        var author = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var draft = new ArticleBuilder(author).Draft().Build();
+        await SeedAsync(author, reader, draft, TestEntity.Like(reader, draft));
+
+        var response = await CreateClientAs(reader).PostAsync($"/api/articles/{draft.Id.Value}/like", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await ReadAsync<ToggleLikeResponse>(response)).IsLiked);
+        Assert.Equal(0, await QueryAsync(db => db.Likes.CountAsync()));
+    }
+
+    [Fact]
     public async Task 未認証ではいいねできない()
     {
         var author = new UserBuilder().Build();
@@ -1255,6 +1297,26 @@ public class ArticlesControllerTest : IntegrationTestBase
         );
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task 未公開の記事には作者だけがコメントできる()
+    {
+        var author = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var draft = new ArticleBuilder(author).Draft().Build();
+        var scheduled = new ArticleBuilder(author).PublishedAt(Now.AddHours(1)).Build();
+        await SeedAsync(author, reader, draft, scheduled);
+        var body = new { message = "コメント" };
+
+        foreach (var article in new[] { draft, scheduled })
+        {
+            var url = $"/api/articles/{article.Id.Value}/comments";
+            Assert.Equal(HttpStatusCode.NotFound, (await CreateClientAs(reader).PostAsJsonAsync(url, body)).StatusCode);
+            Assert.Equal(HttpStatusCode.Created, (await CreateClientAs(author).PostAsJsonAsync(url, body)).StatusCode);
+        }
+
+        Assert.Equal([author.Id, author.Id], await QueryAsync(db => db.Comments.Select(c => c.UserId).ToListAsync()));
     }
 
     [Fact]

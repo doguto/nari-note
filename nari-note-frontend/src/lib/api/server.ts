@@ -60,7 +60,6 @@ import type {
   GetFollowersResponse,
   GetFollowingsRequest,
   GetFollowingsResponse,
-  GetHealthResponse,
   GetLikedArticlesRequest,
   GetLikedArticlesResponse,
   GetMyArticlesResponse,
@@ -226,13 +225,6 @@ export async function getCourseContentForEdit(id: string): Promise<GetCourseCont
   const url = `${getBaseUrl()}/api/courses/${id}/for-edit`;
 
   return serverFetch<GetCourseContentForEditResponse>(url);
-}
-
-// Health Server Functions
-export async function getHealth(): Promise<GetHealthResponse> {
-  const url = `${getBaseUrl()}/api/health`;
-
-  return serverFetch<GetHealthResponse>(url);
 }
 
 // Playbooks Server Functions

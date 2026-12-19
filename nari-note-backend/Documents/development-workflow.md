@@ -27,10 +27,12 @@ docker compose logs -f api
 
 ## ビルドとテスト
 
+`global.json` の SDK 9 を使うため、`nari-note-backend/` の中で実行する。
+
 ```bash
 cd nari-note-backend
-dotnet build
-dotnet test
+dotnet build nari-note-backend.sln
+dotnet test nari-note-backend.sln
 ```
 
 テストの詳細は [testing-guide.md](./testing-guide.md)。

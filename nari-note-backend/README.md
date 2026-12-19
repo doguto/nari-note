@@ -10,12 +10,12 @@ nari-note の API サーバー（ASP.NET Core Web API / .NET 9、PostgreSQL 17 +
 docker compose up -d
 ```
 
-ビルドとテスト:
+ビルドとテスト（`global.json` の SDK 9 を使うため `nari-note-backend/` の中で実行する）:
 
 ```bash
 cd nari-note-backend
-dotnet build
-dotnet test   # 結合テストは Docker が必要
+dotnet build nari-note-backend.sln
+dotnet test nari-note-backend.sln   # 結合テストは Docker が必要
 ```
 
 詳細は [development-workflow.md](./Documents/development-workflow.md)。

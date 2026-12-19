@@ -43,7 +43,6 @@ import type {
   GetFollowersResponse,
   GetFollowingsRequest,
   GetFollowingsResponse,
-  GetHealthResponse,
   GetLikedArticlesRequest,
   GetLikedArticlesResponse,
   GetMyArticlesResponse,
@@ -243,14 +242,6 @@ export const coursesApi = {
   },
   updateCourse: async (data: UpdateCourseRequest): Promise<UpdateCourseResponse> => {
     const response = await apiClient.put<UpdateCourseResponse>(`/api/courses/${data.id}`, data);
-    return response;
-  },
-};
-
-// Health API
-export const healthApi = {
-  getHealth: async (): Promise<GetHealthResponse> => {
-    const response = await apiClient.get<GetHealthResponse>('/api/health');
     return response;
   },
 };
