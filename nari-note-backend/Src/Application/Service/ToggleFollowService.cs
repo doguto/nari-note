@@ -20,7 +20,7 @@ public class ToggleFollowService
         // 自分自身をフォローすることはできない
         if (userId == request.FollowingId)
         {
-            throw new InvalidOperationException("自分自身をフォローすることはできません");
+            throw new ArgumentException("自分自身をフォローすることはできません");
         }
 
         var existing = await followRepository.FindByFollowerAndFollowingAsync(userId, request.FollowingId);

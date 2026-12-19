@@ -48,7 +48,7 @@ public class UpdateArticleService
         {
             if (!article.CourseId.HasValue)
             {
-                throw new InvalidOperationException("講座に所属していない記事の順序は変更できません");
+                throw new ArgumentException("講座に所属していない記事の順序は変更できません");
             }
             article.ArticleOrder = request.ArticleOrder.Value;
         }

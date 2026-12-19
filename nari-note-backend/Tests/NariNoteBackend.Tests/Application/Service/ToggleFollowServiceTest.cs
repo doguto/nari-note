@@ -59,7 +59,7 @@ public class ToggleFollowServiceTest
     {
         var request = new ToggleFollowRequest { FollowingId = this.user.Id };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => this.service.ExecuteAsync(this.user.Id, request));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.service.ExecuteAsync(this.user.Id, request));
 
         await this.followRepository.DidNotReceive().CreateAsync(Arg.Any<Follow>());
     }
