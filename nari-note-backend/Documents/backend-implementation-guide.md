@@ -4,34 +4,14 @@
 
 ## コーディング規約
 
-### フィールドと `this.`
+命名・`private` 省略・`this.`・コメントの書き方などの基本規約はルートの [AGENTS.md](../../AGENTS.md#バックエンドc) が正本。ここではその補足を書く。
 
-- private フィールドは `_` を付けないキャメルケース。`readonly` を付ける
-- クラスフィールドの `private` 修飾子は省略する（`public` / `protected` / `internal` は明記する）
-- private フィールドへのアクセスには `this.` を付ける
+### ログ
 
-```csharp
-public class GetArticleContentService
-{
-    readonly IArticleRepository articleRepository;
-
-    public GetArticleContentService(IArticleRepository articleRepository)
-    {
-        this.articleRepository = articleRepository;
-    }
-}
-```
-
-
-### コメント
-
-- XML ドキュメントコメント（`/// <summary>` 等）は使わず、`//` で書く
-- コードを読めば分かることは書かない。書くのは「なぜそうしているか」（制約、セキュリティ上の理由、意図的な非対称など）
 - ログメッセージは英語のシステム的な文言にし、値は構造化ログのプレースホルダで渡す（例: `"Outbox message failed. Id={Id}"`）
 
 ### 日付時刻
 
-- 現在時刻は DI した `TimeProvider` から `timeProvider.UtcNow()` で取得する。`DateTime.UtcNow` / `DateTime.Now` は使わない（テストで時刻を固定できなくなるため）
 - Entity は自分で現在時刻を取得しない。判定に時刻が必要なら引数で受け取る（例: `article.IsPubliclyVisibleAt(now)`）
 - `CreatedAt` / `UpdatedAt` は未設定なら `NariNoteDbContext` が保存時に設定する。更新時の `UpdatedAt` は Service で明示的に設定する
 
@@ -96,14 +76,118 @@ Controller / Service / Repository で try-catch はしない。状況に合っ�
 
 ## 新規 API の追加手順
 
-詳細な手順とテンプレートはスキル [.agents/skills/new-api-endpoint/SKILL.md](../../.agents/skills/new-api-endpoint/SKILL.md) を参照。流れは次のとおり。
+パスは `nari-note-backend/` からの相対。`dotnet` のコマンドは `global.json` の SDK 9 を使うため `nari-note-backend/` の中で実行する（スクリプトはリポジトリルート）。
 
-1. 要件（HTTP メソッド・パス・認証レベル・入出力）を決める
-2. DB 変更が必要なら Entity を追加・変更し、マイグレーションを作成する（[development-workflow.md](./development-workflow.md#マイグレーション)）
-3. 必要なら Repository の interface と実装にメソッドを追加する（新しい Repository は `InfrastructureServiceInstaller` に登録）
-4. Request / Response DTO を作成する
-5. Service を作成し、`ApplicationServiceInstaller` に登録する
-6. Controller にアクションを追加する
-7. Service の単体テストと Controller の結合テストを書く（[testing-guide.md](./testing-guide.md)）
-8. `dotnet build` と `dotnet test` が通ることを確認する
-9. リポジトリルートで `python scripts/api-generator.py` を実行し、フロントエンドの API コードを再生成する
+### 1. 要件を決める
+
+- 目的、HTTP メソッドとパス、追加先の Controller（ルートは `api/[controller]`。例: `ArticlesController` → `/api/articles/...`）
+- 認証レベル。ログインが要る API は原則 `VerifiedEmail`。基準は [authentication-strategy.md](./authentication-strategy.md#認証レベル)
+- リクエスト（ボディ・パスパラメータ・クエリ）とレスポンス
+- DB 変更の有無
+
+類似の Service / Controller / Repository を先に読み、パターンを揃える。
+
+### 2. DB 変更（必要な場合）
+
+`Src/Domain/Entity/` の Entity を追加・変更し、マイグレーションを作る（[development-workflow.md](./development-workflow.md#マイグレーション)）。
+
+```bash
+dotnet ef migrations add <マイグレーション名>
+```
+
+### 3. Repository（必要な場合）
+
+interface（`Src/Domain/Repository/I{Name}Repository.cs`）と実装（`Src/Infrastructure/Repository/{Name}Repository.cs`）にメソッドを追加する。新しい Repository は `Src/Infrastructure/InfrastructureServiceInstaller.cs` に登録する。
+
+```csharp
+services.AddScoped<I{Name}Repository, {Name}Repository>();
+```
+
+### 4. Request / Response DTO
+
+`Src/Application/Dto/Request/{ActionName}Request.cs`（ボディもパラメータも無ければ不要）
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+
+namespace NariNoteBackend.Application.Dto.Request;
+
+public class {ActionName}Request
+{
+    [Required(ErrorMessage = "〜は必須です")]
+    [MaxLength(255, ErrorMessage = "〜は255文字以内で入力してください")]
+    public required string FieldName { get; set; }
+}
+```
+
+`Src/Application/Dto/Response/{ActionName}Response.cs`（返すデータが無くても空クラスを作る。`{アクション名}Response` にしておくと api-generator がレスポンス型を推測できる）
+
+```csharp
+namespace NariNoteBackend.Application.Dto.Response;
+
+public class {ActionName}Response
+{
+}
+```
+
+### 5. Service
+
+`Src/Application/Service/{ActionName}Service.cs` を作り、`Src/Application/ApplicationServiceInstaller.cs` に `services.AddScoped<{ActionName}Service>();` を追加する。
+
+```csharp
+using NariNoteBackend.Application.Dto.Request;
+using NariNoteBackend.Application.Dto.Response;
+using NariNoteBackend.Domain.Repository;
+using NariNoteBackend.Domain.ValueObject;
+
+namespace NariNoteBackend.Application.Service;
+
+public class {ActionName}Service
+{
+    readonly IUserRepository userRepository;
+
+    public {ActionName}Service(IUserRepository userRepository)
+    {
+        this.userRepository = userRepository;
+    }
+
+    public async Task<{ActionName}Response> ExecuteAsync(UserId userId, {ActionName}Request request)
+    {
+        return new {ActionName}Response();
+    }
+}
+```
+
+認証不要の API では `UserId` 引数を省略する。
+
+### 6. Controller
+
+対象 Controller にフィールド・コンストラクタ引数・アクションを追加する。
+
+```csharp
+[HttpPost("path")]
+[Auth(AuthLevel.VerifiedEmail)]
+[ValidateModelState]
+public async Task<ActionResult<{ActionName}Response>> {ActionName}([FromBody] {ActionName}Request request)
+{
+    var response = await this.{actionName}Service.ExecuteAsync(UserId!.Value, request);
+    return Ok(response);
+}
+```
+
+### 7. テスト
+
+Service の単体テストと Controller の結合テストを書き（[testing-guide.md](./testing-guide.md)）、ビルドとテストを通す。結合テストは Docker が必要。
+
+```bash
+dotnet build nari-note-backend.sln
+dotnet test nari-note-backend.sln
+```
+
+### 8. フロントエンドの API コード生成
+
+リポジトリルートで実行し、`nari-note-frontend/src/lib/api/` を再生成する。`Skipped methods` に今回のアクションが出たら、戻り値を `ActionResult<{ActionName}Response>` にする。詳細は [api-generator スキル](../../.agents/skills/api-generator/SKILL.md)。
+
+```bash
+PYTHONIOENCODING=utf-8 python scripts/api-generator.py --verbose
+```

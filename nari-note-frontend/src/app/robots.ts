@@ -15,7 +15,6 @@ export default function robots(): MetadataRoute.Robots {
           '/courses/my-courses',
           '/courses/*/edit',
           '/settings/',
-          '/debug/',
         ],
       },
     ],

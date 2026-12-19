@@ -27,7 +27,7 @@ public class CorsPolicyTest : IntegrationTestBase
 
     async Task<HttpResponseMessage> SendWithOriginAsync(string origin)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/health");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/health");
         request.Headers.Add("Origin", origin);
         return await CreateClient().SendAsync(request);
     }

@@ -1,18 +1,13 @@
-.build/
-
 # Personal settings
 .idea/
-scripts/.env
 scripts/tsume/
 scripts/post-article/
 scripts/ebs-encryption/
 **/*.env
 
 .mcp.json
+**/.claude/settings.local.json
 
-
-# archived source
-archive/
 docs/memo/
 
 # solution files
@@ -22,13 +17,9 @@ nari-note.sln
 __pycache__/
 
 bash.exe.stackdump
-SECURITY_AUDIT_TASKS.md
 
 *.dump
 
 google-analytics-mcp/
-
-# LT slides
-lt/
 
 experiments/

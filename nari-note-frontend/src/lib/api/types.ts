@@ -303,11 +303,6 @@ export interface GetFollowingsResponse {
   totalCount: number;
 }
 
-export interface GetHealthResponse {
-  statusCode: number;
-  message: string;
-}
-
 export interface GetLikedArticlesRequest {
   userId?: string;
   limit: number;
@@ -370,10 +365,6 @@ export interface GetUserProfileResponse {
   likedArticleCount: number;
   userIconImageUrl?: string;
   xAccountName?: string;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface HealthCheckRequest {
 }
 
 export interface InspectPlaybookBoardRequest {
