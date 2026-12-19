@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BookOpen, FileText } from 'lucide-react';
-import { ArticleCard, CourseCard, Pagination, toArticleCardProps } from '@/components/molecules';
+import { ArticleCard, CourseCard, Pagination, toArticleCardProps, toCourseCardProps } from '@/components/molecules';
 import { EmptyState } from '@/components/ui';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ArticleThumbnailDto, CourseDto } from '@/lib/api/types';
@@ -83,16 +83,7 @@ export function TagArticleListTemplate({
         ) : (
           <div className="space-y-4">
             {courses.map((course) => (
-              <CourseCard
-                key={course.id}
-                id={course.id}
-                name={course.name ?? ''}
-                userId={course.userId ?? 0}
-                userName={course.userName ?? ''}
-                userIconImageUrl={course.userIconImageUrl}
-                articleCount={course.articleIds?.length ?? 0}
-                likeCount={course.likeCount ?? 0}
-              />
+              <CourseCard key={course.id} {...toCourseCardProps(course)} />
             ))}
           </div>
         )

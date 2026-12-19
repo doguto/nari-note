@@ -113,7 +113,7 @@ export function ArticleDetailTemplate({
         <NarinoteMarkdown content={article.article.body} kifuList={article.article.kifus} />
       </div>
 
-      {article.article.tags && article.article.tags.length > 0 && (
+      {article.article.tags.length > 0 && (
         <ArticleTagList tags={article.article.tags} />
       )}
 

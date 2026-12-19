@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { CourseCard } from '@/components/molecules';
+import { CourseCard, toCourseCardProps } from '@/components/molecules';
 import { EmptyState, LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { CourseDto } from '@/lib/api/types';
 
@@ -48,17 +48,7 @@ export function CourseList({
   return (
     <div className="space-y-4">
       {courses.map((course) => (
-        <CourseCard
-          key={course.id}
-          id={course.id!}
-          name={course.name ?? ''}
-          userId={course.userId ?? 0}
-          userName={course.userName ?? '不明なユーザー'}
-          userIconImageUrl={course.userIconImageUrl}
-          articleCount={course.articleIds?.length ?? 0}
-          likeCount={course.likeCount ?? 0}
-          showAuthor={showAuthor}
-        />
+        <CourseCard key={course.id} {...toCourseCardProps(course)} showAuthor={showAuthor} />
       ))}
     </div>
   );

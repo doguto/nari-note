@@ -1,10 +1,10 @@
 import { ChevronDown } from 'lucide-react';
-import { Comment } from '@/types/comment';
+import type { CommentDto } from '@/lib/api/types';
 import { Button } from '@/components/ui/button';
 import { CommentItem } from './CommentItem';
 
 export interface CommentListProps {
-  comments: Comment[];
+  comments: CommentDto[];
   totalCount: number;
   hasMore: boolean;
   isLoading: boolean;

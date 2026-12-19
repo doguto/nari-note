@@ -81,16 +81,9 @@ export function UnifiedSearchPage({ searchKeyword, activeTab, page }: UnifiedSea
 
   // 検索結果表示の判定
   const hasSearched = searchKeyword.length > 0;
-  const hasArticleResults = !!(articleData?.articles && articleData.articles.length > 0);
-  const hasCourseResults = !!(courseData?.courses && courseData.courses.length > 0);
+  const hasArticleResults = (articleData?.articles.length ?? 0) > 0;
+  const hasCourseResults = (courseData?.courses.length ?? 0) > 0;
 
-  // IDが存在しない記事・講座をフィルタリング
-  const articlesWithId = (articleData?.articles || []).filter(
-    (article) => article.id !== null && article.id !== undefined
-  );
-  const coursesWithId = (courseData?.courses || []).filter(
-    (course) => course.id !== null && course.id !== undefined
-  );
 
   // ローディング表示
   if (hasSearched && (articleLoading || courseLoading)) {
@@ -118,8 +111,8 @@ export function UnifiedSearchPage({ searchKeyword, activeTab, page }: UnifiedSea
       hasSearched={hasSearched}
       hasArticleResults={hasArticleResults}
       hasCourseResults={hasCourseResults}
-      articles={articlesWithId}
-      courses={coursesWithId}
+      articles={articleData?.articles ?? []}
+      courses={courseData?.courses ?? []}
       activeTab={activeTab}
       articlePage={articlePage}
       coursePage={coursePage}

@@ -8,7 +8,7 @@ interface CourseArticleEditListProps {
 }
 
 export function CourseArticleEditList({ articles, courseId }: CourseArticleEditListProps) {
-  if (!articles || articles.length === 0) {
+  if (articles.length === 0) {
     return (
       <div className="space-y-2">
         <div className="flex items-center justify-between mb-4">

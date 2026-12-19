@@ -13,7 +13,7 @@ interface CourseArticleListProps {
  * 記事のタイトル、順序、公開状態を表示します
  */
 export function CourseArticleList({ articles }: CourseArticleListProps) {
-  if (!articles || articles.length === 0) {
+  if (articles.length === 0) {
     return (
       <div className="text-center py-8 text-gray-500">
         <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-50" />

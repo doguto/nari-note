@@ -1,8 +1,8 @@
-import { Comment } from '@/types/comment';
+import type { CommentDto } from '@/lib/api/types';
 import { UserAvatar } from '@/components/ui';
 
 interface CommentItemProps {
-  comment: Comment;
+  comment: CommentDto;
 }
 
 /**

@@ -5,7 +5,7 @@ export { TagInput } from './TagInput';
 export { UserListItem } from './UserListItem';
 export { UserAvatarLink } from './UserAvatarLink';
 export { ArticleCard, toArticleCardProps } from './ArticleCard';
-export { CourseCard } from './CourseCard';
+export { CourseCard, toCourseCardProps } from './CourseCard';
 export { UnauthorizedModal } from './UnauthorizedModal';
 export { ForbiddenModal } from './ForbiddenModal';
 export { EmailVerificationRequiredModal } from './EmailVerificationRequiredModal';

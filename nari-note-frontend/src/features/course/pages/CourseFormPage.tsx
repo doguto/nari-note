@@ -32,12 +32,7 @@ export function CourseFormPage(props: CourseFormPageProps) {
   
   const createCourse = useCreateCourse({
     onSuccess: (data) => {
-      if (data.course?.id) {
-        router.push(`/courses/${data.course.id}`);
-      } else {
-        // Fallback: redirect to my courses list if ID is not available
-        router.push('/courses/my-courses');
-      }
+      router.push(`/courses/${data.course.id}`);
     },
     onError: (error) => {
       console.error('講座の作成に失敗しました:', error);

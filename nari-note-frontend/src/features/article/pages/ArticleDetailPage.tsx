@@ -32,7 +32,7 @@ export function ArticleDetailPage({ articleId, justPublished = false }: ArticleD
   };
 
   // 自分の記事かどうかを判定
-  const isOwnArticle = userId === article?.article?.authorId;
+  const isOwnArticle = userId === article?.article.authorId;
 
   return (
     <PageWithSidebar wide>

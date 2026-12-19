@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Heart, BookOpen } from 'lucide-react';
 import { UserAvatarLink } from '@/components/molecules';
+import type { CourseDto } from '@/lib/api/types';
 
 interface CourseCardProps {
   id: string;
@@ -13,6 +14,17 @@ interface CourseCardProps {
   showAuthor?: boolean;
 }
 
+export function toCourseCardProps(course: CourseDto): CourseCardProps {
+  return {
+    id: course.id,
+    name: course.name,
+    userId: course.userId,
+    userName: course.userName ?? '不明なユーザー',
+    userIconImageUrl: course.userIconImageUrl,
+    articleCount: course.articleIds.length,
+    likeCount: course.likeCount,
+  };
+}
 
 export function CourseCard({
   id,
