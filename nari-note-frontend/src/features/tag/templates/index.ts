@@ -1,2 +1,1 @@
-// Templates
-export { TagArticleListTemplate } from './TagArticleListTemplate';
+export { TagArticleListTemplate, type TagTab } from './TagArticleListTemplate';

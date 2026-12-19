@@ -1,7 +1,7 @@
 import { Users } from 'lucide-react';
 import { EmptyState, LoadingSpinner, ErrorMessage } from '@/components/ui';
-import { UserListItem } from '@/components/molecules';
 import type { FollowerUserDto } from '@/lib/api/types';
+import { UserListItem } from './UserListItem';
 
 interface UserFollowersListProps {
   users?: FollowerUserDto[];

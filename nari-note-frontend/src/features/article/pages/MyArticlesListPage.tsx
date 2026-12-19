@@ -7,8 +7,8 @@ import { useGetMyArticles, useDeleteArticle } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
-import { DeleteConfirmModal } from '@/components/molecules/DeleteConfirmModal';
-import { MyArticlesListTemplate } from '../templates/MyArticlesListTemplate';
+import { DeleteConfirmModal } from '@/components/molecules';
+import { MyArticlesListTemplate } from '../templates';
 
 export function MyArticlesListPage() {
   const router = useRouter();

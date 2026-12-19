@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useResetPassword } from '@/lib/api';
-import { AuthPageLayout } from '@/components/molecules';
-import { ResetPasswordTemplate } from '../templates/ResetPasswordTemplate';
+import { ResetPasswordTemplate } from '../templates';
+import { AuthPageLayout } from '../organisms';
 
 export function ResetPasswordPage() {
   const searchParams = useSearchParams();

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useSearchArticles, useSearchCourses } from '@/lib/api';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
-import { UnifiedSearchTemplate, type SearchTab } from '../templates/UnifiedSearchTemplate';
+import { UnifiedSearchTemplate, type SearchTab } from '../templates';
 
 const PAGE_SIZE = 20;
 

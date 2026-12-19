@@ -1,9 +1,8 @@
-import { DraftArticleCard } from '@/components/molecules/DraftArticleCard';
-import { PublishedArticleCard } from '@/components/molecules/PublishedArticleCard';
 import { LoadingSpinner, ErrorAlert } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { ArticleThumbnailDto } from '@/lib/api/types';
+import { DraftArticleCard, PublishedArticleCard } from '../organisms';
 
 interface MyArticlesListTemplateProps {
   activeTab: 'published' | 'drafts';

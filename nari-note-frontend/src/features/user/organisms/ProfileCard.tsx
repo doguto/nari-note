@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { FollowButton, ProfileStat, UserAvatar, XLogo } from '@/components/ui';
+import { UserAvatar, XLogo } from '@/components/ui';
 import type { GetUserProfileResponse } from '@/lib/api/types';
+import { FollowButton } from './FollowButton';
+import { ProfileStat } from './ProfileStat';
 
 interface ProfileCardProps {
   user: GetUserProfileResponse;

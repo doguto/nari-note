@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignIn } from '@/lib/api';
 import { useAuth } from '@/lib/providers/AuthProvider';
-import { AuthPageLayout } from '@/components/molecules';
-import { LoginTemplate } from '../templates/LoginTemplate';
+import { LoginTemplate } from '../templates';
+import { AuthPageLayout } from '../organisms';
 
 
 export function LoginPage() {

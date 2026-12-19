@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCreateArticle, useUpdateArticle, useGetArticleContent } from '@/lib/api';
 import { PageWithoutSidebar } from '@/features/global/organisms';
-import { ArticleFormTemplate } from '../templates/ArticleFormTemplate';
+import { ArticleFormTemplate } from '../templates';
 import { useAuth } from '@/lib/providers/AuthProvider';
 import type { KifuDto } from '@/lib/api/types';
 import type { KifuItem } from '../types/kifu';

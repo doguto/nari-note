@@ -1,5 +1,5 @@
 import { PageWithoutSidebar } from '@/features/global/organisms';
-import { PrivacyPolicyTemplate } from '../templates/PrivacyPolicyTemplate';
+import { PrivacyPolicyTemplate } from '../templates';
 
 /**
  * PrivacyPolicyPage - Page Component

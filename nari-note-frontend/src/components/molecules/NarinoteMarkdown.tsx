@@ -2,11 +2,10 @@
 
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import { ShogiBoard } from './ShogiBoard';
 import { LinkCard } from './LinkCard';
 import { XPostEmbed } from './XPostEmbed';
 import { remarkLinkCard, LINK_CARD_ATTRIBUTE, getXPostId } from '@/lib/link-preview';
-import { KifPlayer, parseKifuEmbed } from '@/lib/kif-player';
+import { KifPlayer, ShogiBoard, parseKifuEmbed } from '@/lib/kif-player';
 import { useMediaQuery } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 
@@ -51,7 +50,7 @@ export function NarinoteMarkdown({ content, className, kifuList = [] }: Narinote
             if (className?.includes('language-bod')) {
               return (
                 <div className="flex justify-center">
-                  <ShogiBoard bodText={String(children)} size={boardSize} />
+                  <ShogiBoard bodText={String(children)} size={boardSize} className="my-4" />
                 </div>
               );
             }

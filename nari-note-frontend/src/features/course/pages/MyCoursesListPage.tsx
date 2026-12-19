@@ -7,8 +7,8 @@ import { useGetMyCourses, useDeleteCourse } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
-import { DeleteConfirmModal } from '@/components/molecules/DeleteConfirmModal';
-import { MyCoursesListTemplate } from '../templates/MyCoursesListTemplate';
+import { DeleteConfirmModal } from '@/components/molecules';
+import { MyCoursesListTemplate } from '../templates';
 
 export function MyCoursesListPage() {
   const router = useRouter();

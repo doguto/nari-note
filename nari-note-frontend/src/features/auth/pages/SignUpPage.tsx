@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useSignUp } from '@/lib/api';
-import { AuthPageLayout } from '@/components/molecules';
-import { SignUpTemplate } from '../templates/SignUpTemplate';
+import { SignUpTemplate } from '../templates';
+import { AuthPageLayout } from '../organisms';
 
 
 export function SignUpPage() {

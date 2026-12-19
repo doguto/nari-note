@@ -1,5 +1,5 @@
 import { PageWithSidebar } from '@/features/global/organisms';
-import { TagArticleListTemplate, type TagTab } from '../templates/TagArticleListTemplate';
+import { TagArticleListTemplate, type TagTab } from '../templates';
 import { getArticlesByTag, getCoursesByTag } from '@/lib/api/server';
 
 const PAGE_SIZE = 20;

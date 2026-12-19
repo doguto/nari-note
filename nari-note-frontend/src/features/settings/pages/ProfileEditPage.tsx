@@ -7,7 +7,7 @@ import { useGetUserProfile, useUpdateUserProfile, useUploadUserIcon } from '@/li
 import { useAuth } from '@/lib/providers/AuthProvider';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import type { GetUserProfileResponse } from '@/lib/api/types';
-import { ProfileEditTemplate } from '../templates/ProfileEditTemplate';
+import { ProfileEditTemplate } from '../templates';
 
 const X_ACCOUNT_NAME_PATTERN = /^[a-zA-Z0-9_]{1,15}$/;
 

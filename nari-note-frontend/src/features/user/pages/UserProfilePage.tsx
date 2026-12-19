@@ -6,7 +6,7 @@ import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { useAuth } from '@/lib/providers/AuthProvider';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { PageWithSidebar } from '@/features/global/organisms';
-import { UserProfileTemplate } from '../templates/UserProfileTemplate';
+import { UserProfileTemplate } from '../templates';
 
 const PAGE_SIZE = 20;
 

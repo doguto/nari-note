@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCreateCourse, useUpdateCourse, useGetCourseContentForEdit } from '@/lib/api';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithoutSidebar } from '@/features/global/organisms';
-import { CourseFormTemplate } from '../templates/CourseFormTemplate';
+import { CourseFormTemplate } from '../templates';
 
 type CourseFormPageProps =
   | { mode: 'create' }
