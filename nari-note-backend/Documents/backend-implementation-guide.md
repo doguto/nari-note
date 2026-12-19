@@ -76,7 +76,7 @@ Controller / Service / Repository で try-catch はしない。状況に合っ�
 
 ## 新規 API の追加手順
 
-パスは `nari-note-backend/` からの相対。コマンドは `nari-note-backend/` で実行する（スクリプトはリポジトリルート）。
+パスは `nari-note-backend/` からの相対。`dotnet` のコマンドは `global.json` の SDK 9 を使うため `nari-note-backend/` の中で実行する（スクリプトはリポジトリルート）。
 
 ### 1. 要件を決める
 
@@ -180,8 +180,8 @@ public async Task<ActionResult<{ActionName}Response>> {ActionName}([FromBody] {A
 Service の単体テストと Controller の結合テストを書き（[testing-guide.md](./testing-guide.md)）、ビルドとテストを通す。結合テストは Docker が必要。
 
 ```bash
-dotnet build
-dotnet test
+dotnet build nari-note-backend.sln
+dotnet test nari-note-backend.sln
 ```
 
 ### 8. フロントエンドの API コード生成

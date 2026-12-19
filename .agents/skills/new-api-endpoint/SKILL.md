@@ -13,7 +13,7 @@ description: nari-noteバックエンドに新しいAPIエンドポイントを�
    - 認証レベルは `nari-note-backend/Documents/authentication-strategy.md` の「認証レベル」の基準で決める。ログインが要る API は原則 `VerifiedEmail`
 2. 追加先の Controller と、類似の Service / Repository を読んでパターンを揃える
 3. ガイドの手順どおり Entity / マイグレーション → Repository → DTO → Service → Controller → DI 登録 → テストの順に実装する
-4. `nari-note-backend/` で `dotnet build` と `dotnet test` を通す
+4. `nari-note-backend/` の中で `dotnet build nari-note-backend.sln` と `dotnet test nari-note-backend.sln` を通す（リポジトリルートで実行すると `global.json` が効かず別の SDK が選ばれる）
 5. リポジトリルートで `PYTHONIOENCODING=utf-8 python scripts/api-generator.py --verbose` を実行し、`Skipped methods` に今回のアクションが出ていないことを確認する（詳細は `api-generator` スキル）
 
 ## 完了の確認
