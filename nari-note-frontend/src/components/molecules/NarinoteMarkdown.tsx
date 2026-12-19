@@ -15,12 +15,6 @@ interface NarinoteMarkdownProps {
   kifuList?: Array<{ name: string; kifuText: string }>;
 }
 
-/**
- * NarinoteMarkdown - Molecule Component
- *
- * Markdownコンテンツを一貫したスタイルでレンダリング
- * コードブロック内の将棋盤面（language-bod）も自動的に表示
- */
 export function NarinoteMarkdown({ content, className, kifuList = [] }: NarinoteMarkdownProps) {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const boardSize = isMobile ? 'sm' : 'md';

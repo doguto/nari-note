@@ -8,11 +8,6 @@ interface CourseFormActionsProps {
   isEditMode: boolean;
 }
 
-/**
- * CourseFormActions - Organism Component
- * 
- * 講座フォームのアクションボタン群（保存・投稿設定）
- */
 export function CourseFormActions({
   onSave,
   onOpenPublishSettings,

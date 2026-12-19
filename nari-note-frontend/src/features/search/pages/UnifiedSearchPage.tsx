@@ -25,13 +25,7 @@ function buildSearchQuery(keyword: string, tab: SearchTab): Record<string, strin
   return query;
 }
 
-/**
- * UnifiedSearchPage - Page Component
- * 
- * 統合検索ページ（記事・講座）のロジックを管理するコンポーネント
- * データフェッチング、状態管理、ビジネスロジックを担当
- * キーワード・タブ・ページは URL（`?q=&tab=&page=`）で管理し、ページ送りやブラウザバックで復元できるようにする
- */
+// ブラウザバックでページを復元できるよう、キーワード・タブ・ページを URL（`?q=&tab=&page=`）で持つ
 export function UnifiedSearchPage({ searchKeyword, activeTab, page }: UnifiedSearchPageProps) {
   const router = useRouter();
   const [keyword, setKeyword] = useState(searchKeyword);
@@ -83,7 +77,6 @@ export function UnifiedSearchPage({ searchKeyword, activeTab, page }: UnifiedSea
   const hasSearched = searchKeyword.length > 0;
   const hasArticleResults = (articleData?.articles.length ?? 0) > 0;
   const hasCourseResults = (courseData?.courses.length ?? 0) > 0;
-
 
   // ローディング表示
   if (hasSearched && (articleLoading || courseLoading)) {

@@ -6,12 +6,6 @@ interface CourseArticleListProps {
   articles: CourseArticleDto[];
 }
 
-/**
- * CourseArticleList - Organism Component
- * 
- * 講座に含まれる記事の一覧を表示するコンポーネント
- * 記事のタイトル、順序、公開状態を表示します
- */
 export function CourseArticleList({ articles }: CourseArticleListProps) {
   if (articles.length === 0) {
     return (

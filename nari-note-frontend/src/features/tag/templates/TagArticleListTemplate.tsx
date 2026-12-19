@@ -17,12 +17,6 @@ interface TagArticleListTemplateProps {
   pageSize: number;
 }
 
-/**
- * TagArticleListTemplate - Template Component
- *
- * タグ別一覧ページのUI構成を担当するテンプレートコンポーネント
- * 記事と講座をタブで切り替えて表示する（タブは URL の `?tab=` で管理する）
- */
 export function TagArticleListTemplate({
   tag,
   activeTab,

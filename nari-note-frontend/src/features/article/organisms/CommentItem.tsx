@@ -5,11 +5,6 @@ interface CommentItemProps {
   comment: CommentDto;
 }
 
-/**
- * CommentItem - Molecule Component
- *
- * 個別のコメント表示コンポーネント
- */
 export function CommentItem({ comment }: CommentItemProps) {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

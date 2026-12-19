@@ -13,11 +13,6 @@ interface FormFieldProps {
   helperText?: string;
 }
 
-/**
- * FormField - Atom Component
- * 
- * ラベルと入力フィールドをセットにした基本コンポーネント
- */
 export function FormField({
   id,
   label,

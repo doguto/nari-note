@@ -15,13 +15,6 @@ interface CommentFormProps {
   onSuccess?: () => void;
 }
 
-/**
- * CommentForm - Organism Component
- * 
- * 記事へのコメント投稿フォーム
- * Atomic Designパターンにおける Organism として、
- * ビジネスロジックと UI を統合
- */
 export function CommentForm({ articleId, onSuccess }: CommentFormProps) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string>('');
@@ -43,7 +36,6 @@ export function CommentForm({ articleId, onSuccess }: CommentFormProps) {
     e.preventDefault();
 
     if (!ensureVerifiedEmail()) return;
-
 
     // バリデーション
     if (!message.trim()) {

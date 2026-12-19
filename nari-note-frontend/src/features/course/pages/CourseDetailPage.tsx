@@ -9,12 +9,6 @@ interface CourseDetailPageProps {
   courseId: string;
 }
 
-/**
- * CourseDetailPage - Page Component
- * 
- * 講座詳細ページのロジックを管理するコンポーネント
- * データフェッチング、状態管理、ビジネスロジックを担当
- */
 export function CourseDetailPage({ courseId }: CourseDetailPageProps) {
   const { data, isLoading, error, refetch } = useGetCourseContent({ id: courseId });
   const course = data?.course;

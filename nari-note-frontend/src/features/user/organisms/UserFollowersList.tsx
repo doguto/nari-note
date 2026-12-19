@@ -13,12 +13,6 @@ interface UserFollowersListProps {
   emptyMessage: string;
 }
 
-/**
- * UserFollowersList - Organism Component
- *
- * フォロワー/フォロー中のユーザー一覧
- * ローディング、エラー、空状態、一覧表示を管理
- */
 export function UserFollowersList({
   users,
   isLoading,

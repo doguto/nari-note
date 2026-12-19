@@ -8,12 +8,6 @@ interface LikeButtonProps {
   disabled?: boolean;
 }
 
-/**
- * LikeButton - Atom Component
- *
- * いいねボタン
- * いいね済みはハートを塗りつぶし、背景を淡い赤にする
- */
 export function LikeButton({ isLiked, likeCount, onClick, disabled = false }: LikeButtonProps) {
   return (
     <button

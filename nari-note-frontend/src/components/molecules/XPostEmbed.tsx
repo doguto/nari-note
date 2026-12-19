@@ -13,12 +13,6 @@ interface XPostEmbedProps {
   postId: string;
 }
 
-/**
- * XPostEmbed - Molecule Component
- *
- * X の投稿を公式の埋め込みで表示する。
- * 描画されるまでの間と、削除済み・非公開などで描画できない場合は LinkCard を表示する
- */
 export function XPostEmbed({ url, postId }: XPostEmbedProps) {
   const debouncedPostId = useDebouncedValue(postId, EMBED_DEBOUNCE_MS);
   const containerRef = useRef<HTMLDivElement>(null);

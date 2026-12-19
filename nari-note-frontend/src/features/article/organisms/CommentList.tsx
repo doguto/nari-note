@@ -14,11 +14,6 @@ export interface CommentListProps {
   onRetry: () => void;
 }
 
-/**
- * CommentList - Organism Component
- *
- * コメント一覧を古い順に表示し、続きを「さらに表示」で追加読み込みする
- */
 export function CommentList({
   comments,
   totalCount,

@@ -8,11 +8,6 @@ interface CommentFieldProps {
   maxLength?: number;
 }
 
-/**
- * CommentField - Molecule Component
- *
- * コメント入力フィールド
- */
 export function CommentField({
   value,
   onChange,

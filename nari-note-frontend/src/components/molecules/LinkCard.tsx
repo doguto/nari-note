@@ -19,11 +19,6 @@ function getHostname(url: string): string {
   }
 }
 
-/**
- * LinkCard - Molecule Component
- *
- * URL の OGP 情報（タイトル・説明・画像）をカード形式で表示する
- */
 export function LinkCard({ url }: LinkCardProps) {
   const debouncedUrl = useDebouncedValue(url, FETCH_DEBOUNCE_MS);
   const { data } = useLinkPreview(debouncedUrl);

@@ -9,12 +9,6 @@ interface SearchInputProps {
   className?: string;
 }
 
-/**
- * SearchInput - Atom Component
- * 
- * 検索入力フィールドの最小単位コンポーネント
- * 検索アイコン付きのインプットフィールド
- */
 export function SearchInput({ 
   value, 
   onChange, 

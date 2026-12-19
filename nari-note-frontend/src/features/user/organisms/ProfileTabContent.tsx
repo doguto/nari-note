@@ -31,11 +31,6 @@ interface ProfileTabContentProps {
   onFollowingsRetry: () => void;
 }
 
-/**
- * ProfileTabContent - Organism Component
- *
- * 選択中のタブに応じた一覧とページネーション
- */
 export function ProfileTabContent({
   activeTab,
   basePath,

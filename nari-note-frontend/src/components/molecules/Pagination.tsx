@@ -49,11 +49,6 @@ const currentClass = `${baseClass} border-brand-text bg-brand-text text-white fo
 const disabledClass = `${baseClass} border-brand-border/60 bg-white/60 text-gray-400`;
 const stepClass = 'w-11 sm:w-auto sm:px-3.5 gap-1 font-medium';
 
-/**
- * Pagination - Molecule Component
- *
- * `?page=N` のクエリでページを切り替えるページ送り
- */
 export function Pagination({ currentPage, basePath, query, totalCount, pageSize, hasNext: hasNextPage }: PaginationProps) {
   const totalPages = totalCount !== undefined && pageSize !== undefined ? Math.ceil(totalCount / pageSize) : undefined;
   const hasPrev = currentPage > 1;

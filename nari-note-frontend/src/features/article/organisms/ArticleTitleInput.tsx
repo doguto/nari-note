@@ -6,11 +6,6 @@ interface ArticleTitleInputProps {
   onChange: (value: string) => void;
 }
 
-/**
- * ArticleTitleInput - Molecule Component
- * 
- * 記事タイトル入力フィールド
- */
 export function ArticleTitleInput({ value, onChange }: ArticleTitleInputProps) {
   return (
     <div className="space-y-2">

@@ -14,12 +14,6 @@ interface LoginTemplateProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
-/**
- * LoginTemplate - Template Component
- * 
- * ログインページのUI構成に責任を持つ
- * レスポンシブ対応とレイアウトを担当
- */
 export function LoginTemplate({
   email,
   password,
