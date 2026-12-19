@@ -3,10 +3,13 @@ import { CourseDetailHeader, CourseArticleList } from '../organisms';
 
 interface CourseDetailTemplateProps {
   course: CourseContentDto;
+  isLiked: boolean;
+  isLikePending: boolean;
+  onLikeClick: () => void;
 }
 
 
-export function CourseDetailTemplate({ course }: CourseDetailTemplateProps) {
+export function CourseDetailTemplate({ course, isLiked, isLikePending, onLikeClick }: CourseDetailTemplateProps) {
   return (
     <div>
       <CourseDetailHeader
@@ -16,6 +19,9 @@ export function CourseDetailTemplate({ course }: CourseDetailTemplateProps) {
         userName={course.userName || '不明なユーザー'}
         userIconImageUrl={course.userIconImageUrl}
         likeCount={course.likeCount || 0}
+        isLiked={isLiked}
+        isLikePending={isLikePending}
+        onLikeClick={onLikeClick}
         articleCount={course.articles?.length || 0}
         createdAt={course.createdAt}
       />
