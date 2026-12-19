@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/lib/hooks';
-import type { PlaybookMemberDto, PlaybookSimilarBoardDto } from '@/lib/api/types';
+import type { PlaybookMemberDto, PlaybookNodeSize, PlaybookSimilarBoardDto } from '@/lib/api/types';
 import type { EngineLine } from '../hooks/usePlaybookAnalysis';
 import type { AnalysisDuration, AnalysisEngineId, AnalysisLineCount } from '../utils/analysisEngine';
 import type { PlaybookTree } from '../utils/playbookTree';
@@ -53,7 +53,7 @@ export interface ResearchShape {
   isRoot: boolean;
   name: string;
   memo: string;
-  nameSuggestions: string[];
+  size: PlaybookNodeSize;
   members: PlaybookMemberDto[];
   similar: PlaybookSimilarBoardDto[];
   // 類似局面と統合局面はサーバーで求めるので、届くまで空になる
@@ -102,6 +102,7 @@ interface PlaybookResearchTemplateProps {
   onDeleteEdge: ComponentProps<typeof PlaybookGraph>['onDeleteEdge'];
   onDeletePosition: () => void;
   onRename: (name: string) => void;
+  onResize: (size: PlaybookNodeSize) => void;
   onSaveMemo: (memo: string) => void;
   onMerge: (boardId: string) => void;
   // 表示中の局面を、指定した局面のノードへ加える
@@ -168,6 +169,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
     onDeleteEdge,
     onDeletePosition,
     onRename,
+    onResize,
     onSaveMemo,
     onMerge,
     onMergeInto,
@@ -219,11 +221,24 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const currentNodeId = tree.boards.get(view.sfen)?.nodeId;
   const nodeBoards = currentNodeId === undefined ? [] : [...tree.boards.values()].filter((b) => b.nodeId === currentNodeId);
   const nodeBoardIndex = nodeBoards.findIndex((b) => b.sfen === view.sfen);
+  const firstBoardOf = new Map<number, string>();
+  for (const b of tree.boards.values()) {
+    if (b.nodeId !== undefined && !firstBoardOf.has(b.nodeId)) firstBoardOf.set(b.nodeId, b.sfen);
+  }
+  const existingNodes = [...tree.nodes.values()]
+    .filter((n) => n.name && n.id !== currentNodeId && firstBoardOf.has(n.id))
+    .map((n) => ({ id: n.id, name: n.name }));
+  // 「ノードに追加」で選んだときと同じく、反転してノードに加わった局面ならその向きのまま加える
+  const joinNode = (nodeId: number) => {
+    const targetSfen = firstBoardOf.get(nodeId);
+    if (targetSfen) onMergeInto(targetSfen, view.isFlippedInNode);
+  };
   const shapeHeader = (
     <ShapeHeader
       sfen={view.sfen}
       name={shape.name}
-      nameSuggestions={shape.nameSuggestions}
+      existingNodes={existingNodes}
+      size={shape.size}
       isDraft={view.isDraft}
       canDelete={!shape.isRoot}
       isBusy={isBusy}
@@ -234,6 +249,8 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
         onSwitch: (offset) => onNavigate(nodeBoards[(nodeBoardIndex + offset + nodeBoards.length) % nodeBoards.length].sfen),
       }}
       onRename={onRename}
+      onJoin={joinNode}
+      onResize={onResize}
       onDelete={onDeletePosition}
       onShowSimilar={() => (isWide ? dockRef.current?.show('similar') : setTab('similar'))}
       onStartMerge={startMerge}

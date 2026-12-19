@@ -21,7 +21,7 @@ public class UpdatePlaybookNodeService
         this.timeProvider = timeProvider;
     }
 
-    // ノードでない局面ならノードにする。名前もメモも消したノードは、まとめた局面が無く解除できれば手順の途中に戻す
+    // ノードでない局面ならノードにする。名前もメモも消して小さくしたノードは、まとめた局面が無く解除できれば手順の途中に戻す
     public async Task<UpdatePlaybookNodeResponse> ExecuteAsync(UserId userId, UpdatePlaybookNodeRequest request)
     {
         var playbook = await this.playbookRepository.FindForceGraphByIdAsync(request.Id);
@@ -33,8 +33,9 @@ public class UpdatePlaybookNodeService
         var node = graph.EnsureNode(board);
         if (request.Name != null) node.Name = request.Name.Trim();
         if (request.Memo != null) node.Memo = request.Memo;
+        if (request.Size != null) node.Size = request.Size.Value;
 
-        var isCleared = (request.Name != null || request.Memo != null) && node.Name.Length == 0 && node.Memo.Length == 0;
+        var isCleared = (request.Name != null || request.Memo != null || request.Size != null) && node.IsBlank;
         if (!isCreated && isCleared && node.Boards.Count == 1 && graph.CanUnlink(node))
         {
             graph.Unlink(node);

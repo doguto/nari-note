@@ -2,6 +2,8 @@
 // Do not edit manually
 
 
+export type PlaybookNodeSize = 'small' | 'medium' | 'large';
+
 export interface ArticleDto {
   id: string;
   title: string;
@@ -381,7 +383,6 @@ export interface InspectPlaybookBoardRequest {
 
 export interface InspectPlaybookBoardResponse {
   boardId: string;
-  nameSuggestions: string[];
   members: PlaybookMemberDto[];
   similar: PlaybookSimilarBoardDto[];
   conditionSuggestions: PlaybookConditionSuggestionDto[];
@@ -442,6 +443,7 @@ export interface PlaybookLineNodeDto {
   sfen: string;
   name?: string;
   memo?: string;
+  size?: PlaybookNodeSize;
 }
 
 export interface PlaybookMemberDto {
@@ -456,6 +458,7 @@ export interface PlaybookNodeDto {
   id: number;
   name: string;
   memo: string;
+  size: PlaybookNodeSize;
 }
 
 export interface PlaybookSimilarBoardDto {
@@ -615,6 +618,7 @@ export interface UpdatePlaybookNodeRequest {
   sfen: string;
   name?: string;
   memo?: string;
+  size?: PlaybookNodeSize;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

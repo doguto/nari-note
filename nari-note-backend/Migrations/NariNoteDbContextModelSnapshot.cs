@@ -594,6 +594,11 @@ namespace NariNoteBackend.Migrations
                     b.Property<Guid>("PlaybookId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

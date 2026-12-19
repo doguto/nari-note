@@ -29,12 +29,7 @@ public class InspectPlaybookBoardService
         var graph = new PlaybookGraph(playbook, this.playbookRepository);
         var board = graph.FindForceBoard(ShogiBoard.Normalize(request.Sfen));
         var shogi = ShogiBoard.FromSfen(board.Sfen);
-        var name = board.Node?.Name ?? "";
-        var response = new InspectPlaybookBoardResponse
-        {
-            BoardId = board.Id,
-            NameSuggestions = ShogiFeatures.NameSuggestions(NodeView(board)).Where(n => n != name).ToList(),
-        };
+        var response = new InspectPlaybookBoardResponse { BoardId = board.Id };
         if (board.Node is not { } node) return response;
 
         var representative = PlaybookAccess.Representative(node);
@@ -54,7 +49,7 @@ public class InspectPlaybookBoardService
         return response;
     }
 
-    // 名前や条件は、グラフに描くノードの向きで書く
+    // 条件は、グラフに描くノードの向きで書く
     static ShogiBoard NodeView(PlaybookBoard board)
     {
         var shogi = ShogiBoard.FromSfen(board.Sfen);

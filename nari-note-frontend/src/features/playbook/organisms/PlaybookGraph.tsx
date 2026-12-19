@@ -14,8 +14,9 @@ import {
   isChipOf,
   isStubId,
 } from '../utils/collapseGraph';
-import { type BaseLayout, NODE_HEIGHT, expandLabels, layoutGraph } from '../utils/graphLayout';
+import { type BaseLayout, NODE_DIMENSIONS, expandLabels, layoutGraph } from '../utils/graphLayout';
 import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
+import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
 import type { PlaybookTree } from '../utils/playbookTree';
 import { usePanZoom } from '../hooks/usePanZoom';
 
@@ -282,10 +283,11 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
 
           {layout.nodes
             .filter(({ node }) => !node.isStub && !node.isFork)
-            .map(({ node, x, y, width }) => {
+            .map(({ node, x, y, width, height }) => {
               const isCurrent = node.id === currentNodeId;
               const isDraft = isDraftNodeId(node.id);
               const isPicked = pick?.selectedNodeId === node.id;
+              const isEnlarged = node.size !== DEFAULT_NODE_SIZE;
               const isUnpickable = isPicking && node.id === current;
               const currentRing = isCurrent && !isPicking && CURRENT_RING;
               const onClick = () => (pick ? pick.onPick(node.id) : onSelect(node.sfen));
@@ -326,23 +328,27 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
                   aria-pressed={isPicking ? isPicked : undefined}
                   disabled={isUnpickable}
                   className={cn(
-                    'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13px] font-bold text-brand-text outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
+                    'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 font-bold text-brand-text outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
                     isCurrent
-                      ? 'border border-brand-primary-dark bg-brand-primary-light'
+                      ? cn('bg-brand-primary-light', isEnlarged ? 'border-2 border-black' : 'border border-brand-primary-dark')
                       : isPicked
                         ? 'border-2 border-orange-700 bg-orange-50'
                         : highlightedNodeIds?.has(node.id)
                           ? 'border-2 border-dashed border-orange-700 bg-orange-50'
-                          : 'border border-brand-border bg-white hover:border-brand-primary-dark',
+                          : cn('bg-white hover:border-brand-primary-dark', isEnlarged ? 'border-2 border-black' : 'border border-brand-border'),
                     isDraft && 'border-dashed',
                     isUnpickable && 'opacity-50',
                     currentRing,
                   )}
-                  style={{ left: x, top: y, width, height: NODE_HEIGHT }}
+                  style={{ left: x, top: y, width, height, fontSize: NODE_DIMENSIONS[node.size].fontSize }}
                   onClick={onClick}
                 >
                   {node.label}
-                  {node.positionCount > 1 && <span className="text-[10px] text-brand-primary-dark">×{node.positionCount}</span>}
+                  {node.positionCount > 1 && (
+                    <span className="text-brand-primary-dark" style={{ fontSize: NODE_DIMENSIONS[node.size].countFontSize }}>
+                      ×{node.positionCount}
+                    </span>
+                  )}
                 </button>
               );
             })}

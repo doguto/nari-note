@@ -1,3 +1,5 @@
+import type { PlaybookNodeSize } from '@/lib/api/types';
+import { DEFAULT_NODE_SIZE } from './nodeSize';
 import { type PlaybookTree, type TreeBoard, type TreeMove, nodeIdOf } from './playbookTree';
 import { destinationOf, flipSfen, flipUsi, moveLabel } from './shogiRules';
 
@@ -43,9 +45,10 @@ export interface CollapsedNode {
   id: number;
   label: string;
   positionCount: number;
+  size: PlaybookNodeSize;
   sfen: string;
   isStub: boolean;
-  // 名前もメモも無いノードは、分岐・合流のためのもので本質ではないので点を描かない
+  // 名前もメモも無く小さいノードは、分岐・合流のためのもので本質ではないので点を描かない
   isJunction: boolean;
   // 札の先で行き先が分かれるところ。線の分かれ目としてだけ使う
   isFork: boolean;
@@ -157,11 +160,12 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
 
   const allNodes = [...tree.nodes.values()].map((n): CollapsedNode => {
     const boards = boardsOf(n.id);
-    const isJunction = n.id !== rootId && !n.name && !n.memo && boards.length === 1;
+    const isJunction = n.id !== rootId && !n.name && !n.memo && n.size === DEFAULT_NODE_SIZE && boards.length === 1;
     return {
       id: n.id,
       label: isJunction ? '' : n.name || (n.id === rootId ? ROOT_LABEL : UNNAMED_LABEL),
       positionCount: boards.length,
+      size: n.size,
       sfen: n.id === rootId ? tree.rootSfen : boards[0].sfen,
       isStub: false,
       isJunction,
@@ -187,7 +191,7 @@ export function collapseGraph(tree: PlaybookTree, keepsAll = false): CollapsedGr
   const addNode = (kind: 'isStub' | 'isFork', sfen: string) => {
     extraCount += 1;
     const id = kind === 'isStub' ? -extraCount : FORK_ID_BASE + extraCount;
-    nodes.push({ id, label: '', positionCount: 1, sfen, isStub: false, isJunction: false, isFork: false, [kind]: true });
+    nodes.push({ id, label: '', positionCount: 1, size: DEFAULT_NODE_SIZE, sfen, isStub: false, isJunction: false, isFork: false, [kind]: true });
     return id;
   };
   const startOf = (e: Edge): ChainStart => ({ sfen: e.moves[0].sfen, transitionId: e.transitionId });

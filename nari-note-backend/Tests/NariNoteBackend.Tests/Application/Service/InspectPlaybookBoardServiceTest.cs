@@ -73,7 +73,7 @@ public class InspectPlaybookBoardServiceTest
     }
 
     [Fact]
-    public async Task ノードに属さない局面は名前の候補だけを返す()
+    public async Task ノードに属さない局面は局面のIDだけを返す()
     {
         this.builder.Line("7g7f", "3c3d", "2g2f");
         var sfen = PlaybookBuilder.Play(this.builder.Build().RootSfen, "7g7f");
@@ -83,6 +83,7 @@ public class InspectPlaybookBoardServiceTest
         Assert.Equal(this.builder.BoardAt(sfen)!.Id, response.BoardId);
         Assert.Empty(response.Members);
         Assert.Empty(response.Similar);
+        Assert.Empty(response.ConditionSuggestions);
     }
 
     [Fact]

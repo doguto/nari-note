@@ -1,5 +1,6 @@
-import type { PlaybookBoardTransitionDto, PlaybookNodeDto } from '@/lib/api/types';
+import type { PlaybookBoardTransitionDto, PlaybookNodeDto, PlaybookNodeSize } from '@/lib/api/types';
 import type { DraftJoin, DraftNode, DraftShape } from '../hooks/useResearchDraft';
+import { DEFAULT_NODE_SIZE } from './nodeSize';
 import type { PlaybookTree, TreeBoard, TreeMove } from './playbookTree';
 
 // 手元の ID は保存済みの ID と重ならず、行き止まりの仮ノード（負の ID）とも重ならない値にする
@@ -44,20 +45,20 @@ export function withDraft(
     transitions.push(transition);
   }
 
-  const makeNode = (board: TreeBoard, name: string, memo: string) => {
-    const node: PlaybookNodeDto = { id: nextId++, name, memo };
+  const makeNode = (board: TreeBoard, name = '', memo = '', size: PlaybookNodeSize = DEFAULT_NODE_SIZE) => {
+    const node: PlaybookNodeDto = { id: nextId++, name, memo, size };
     nodes.set(node.id, node);
     board.nodeId = node.id;
     return node;
   };
   for (const [sfen, shape] of draftShapes) {
     const board = boards.get(sfen);
-    if (board && board.nodeId === undefined) makeNode(board, shape.name, shape.memo);
+    if (board && board.nodeId === undefined) makeNode(board, shape.name, shape.memo, shape.size);
   }
   for (const board of boards.values()) {
-    if (board.nodeId === undefined && (children.get(board.sfen)?.length ?? 0) > 1) makeNode(board, '', '');
+    if (board.nodeId === undefined && (children.get(board.sfen)?.length ?? 0) > 1) makeNode(board);
   }
-  const nodeOf = (board: TreeBoard) => (board.nodeId !== undefined ? nodes.get(board.nodeId) : undefined) ?? makeNode(board, '', '');
+  const nodeOf = (board: TreeBoard) => (board.nodeId !== undefined ? nodes.get(board.nodeId) : undefined) ?? makeNode(board);
   for (const join of draftJoins) {
     const target = boards.get(join.targetSfen);
     const board = boards.get(join.sfen);
@@ -69,7 +70,8 @@ export function withDraft(
     const toggle = board.isFlipped !== target.isFlipped !== join.isFlipped;
     for (const b of boards.values()) if (b.nodeId === drop.id && toggle) b.isFlipped = !b.isFlipped;
     const memo = [keep.memo, drop.memo].filter((m) => m.length > 0).join('\n');
-    nodes.set(keep.id, { ...keep, name: keep.name || drop.name, memo });
+    const size = keep.size === DEFAULT_NODE_SIZE ? drop.size : keep.size;
+    nodes.set(keep.id, { ...keep, name: keep.name || drop.name, memo, size });
     nodes.delete(drop.id);
     for (const b of boards.values()) if (b.nodeId === drop.id) b.nodeId = keep.id;
   }

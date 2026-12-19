@@ -1,9 +1,11 @@
 import type { ElkExtendedEdge, ElkNode, ElkPoint } from 'elkjs/lib/elk-api';
+import type { PlaybookNodeSize } from '@/lib/api/types';
 
 export interface LayoutNode {
   id: number;
   label: string;
   positionCount: number;
+  size: PlaybookNodeSize;
   // 行き止まりの手順の先。ノードとしては描かない
   isStub: boolean;
 }
@@ -20,6 +22,7 @@ export interface PlacedNode<N extends LayoutNode> {
   x: number;
   y: number;
   width: number;
+  height: number;
 }
 
 export interface PlacedEdge<E extends LayoutEdge> {
@@ -36,9 +39,12 @@ export interface GraphLayout<N extends LayoutNode, E extends LayoutEdge> {
   height: number;
 }
 
-export const NODE_HEIGHT = 30;
-const CHAR_WIDTH = 13;
-const COUNT_WIDTH = 26;
+// 札の幅は文字数から見積もるので、文字の大きさと 1 文字の幅をそろえる
+export const NODE_DIMENSIONS: Record<PlaybookNodeSize, { height: number; fontSize: number; countFontSize: number; charWidth: number; countWidth: number }> = {
+  small: { height: 30, fontSize: 13, countFontSize: 10, charWidth: 13, countWidth: 26 },
+  medium: { height: 40, fontSize: 17, countFontSize: 12, charWidth: 17, countWidth: 30 },
+  large: { height: 52, fontSize: 22, countFontSize: 14, charWidth: 22, countWidth: 36 },
+};
 const RADIUS = 8;
 
 const LAYOUT_OPTIONS = {
@@ -77,7 +83,12 @@ function loadElk() {
 
 function nodeWidth(node: LayoutNode): number {
   if (!node.label) return 0;
-  return node.label.length * CHAR_WIDTH + 24 + (node.positionCount > 1 ? COUNT_WIDTH : 0);
+  const { charWidth, countWidth } = NODE_DIMENSIONS[node.size];
+  return node.label.length * charWidth + 24 + (node.positionCount > 1 ? countWidth : 0);
+}
+
+function nodeHeight(node: LayoutNode): number {
+  return node.label ? NODE_DIMENSIONS[node.size].height : 0;
 }
 
 function roundedPath(points: Point[]): string {
@@ -127,7 +138,7 @@ function sectionPoints(edge: ElkExtendedEdge | undefined): Point[] {
 
 // ELK で並べた後に札が伸びても、並べ直さずに下をずらして収めるための配置
 export interface BaseLayout<N extends LayoutNode> {
-  nodes: (PlacedNode<N> & { height: number })[];
+  nodes: PlacedNode<N>[];
   edges: { index: number; labelHeight: number; points: Point[]; lane: PlacedEdge<LayoutEdge>['lane']; isOpen: boolean }[];
   width: number;
   height: number;
@@ -148,7 +159,7 @@ export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(no
     .map((n) => ({
       id: nodeKey(n.id),
       width: nodeWidth(n),
-      height: n.label ? NODE_HEIGHT : 0,
+      height: nodeHeight(n),
       layoutOptions: n.id === rootId ? { 'elk.layered.layering.layerConstraint': 'FIRST' } : undefined,
     }));
   const elkEdges: ElkExtendedEdge[] = [];
@@ -236,9 +247,9 @@ export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: B
     return { edge: edges[p.index], path: roundedPath(points), lane };
   });
   const stubLane = new Map(placedEdges.filter((_, i) => base.edges[i].isOpen).map((p) => [p.edge.to, p.lane]));
-  const placedNodes = base.nodes.map(({ node, x, y, width }): PlacedNode<N> => {
+  const placedNodes = base.nodes.map(({ node, x, y, width, height }): PlacedNode<N> => {
     const lane = node.isStub ? stubLane.get(node.id) : undefined;
-    return lane ? { node, x: lane.x, y: lane.bottom, width: 0 } : { node, x, y: y + shift(y), width };
+    return lane ? { node, x: lane.x, y: lane.bottom, width: 0, height: 0 } : { node, x, y: y + shift(y), width, height };
   });
 
   return { nodes: placedNodes, edges: placedEdges, width: base.width, height: base.height + shifts.reduce((sum, [, extra]) => sum + extra, 0) };

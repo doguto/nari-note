@@ -16,6 +16,7 @@ import {
   useUpdatePlaybookNode,
   useUpdatePlaybookTransition,
 } from '@/lib/api';
+import type { PlaybookNodeSize } from '@/lib/api/types';
 import { useAnalysisDuration, useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
 import { useKifuAnalysis } from '../hooks/useKifuAnalysis';
 import { usePlaybookAnalysis } from '../hooks/usePlaybookAnalysis';
@@ -23,6 +24,7 @@ import { useResearchDraft } from '../hooks/useResearchDraft';
 import type { KifuMoveState, ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
 import { isDraftBoard, withDraft } from '../utils/draftTree';
+import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
 import { type Kifu, decodeKifuFile, readKifu } from '../utils/kifu';
 import { type TreeMove, buildPlaybookTree, contains, edgeThrough, isFlippedAt, nodeIdOf, pathTo } from '../utils/playbookTree';
 import { type RouteStep, movesFrom, routeTo } from '../utils/route';
@@ -76,7 +78,9 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   }, [tree, current, draft, kifuPositions]);
 
   const isSaved = !!tree && !!sfen && contains(tree, sfen);
-  const inspection = useInspectPlaybookBoard({ id: playbookId, sfen: sfen ?? '' }, { enabled: isSaved, staleTime: 30_000 });
+  // 統合局面・類似局面・条件の候補はノードにしか無い
+  const isSavedNode = isSaved && tree.boards.get(sfen)?.nodeId !== undefined;
+  const inspection = useInspectPlaybookBoard({ id: playbookId, sfen: sfen ?? '' }, { enabled: isSavedNode, staleTime: 30_000 });
   const isFollowingKifu = !!sfen && kifuPositions[kifuPly] === sfen;
   // 反転してノードに加わった局面は、初めからノードの向きで見せる。棋譜は実戦の向きで並べるので、たどっている間は反転しておかない
   const isFlippedInNode = !!graphTree && !!sfen && isFlippedAt(graphTree, sfen);
@@ -233,7 +237,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
         isRoot: false,
         name: graphNode?.name ?? '',
         memo: graphNode?.memo ?? '',
-        nameSuggestions: [],
+        size: graphNode?.size ?? DEFAULT_NODE_SIZE,
         members: [],
         similar: [],
         isInspecting: false,
@@ -245,7 +249,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
       isRoot: sfen === tree?.rootSfen,
       name: graphNode?.name ?? '',
       memo: graphNode?.memo ?? '',
-      nameSuggestions: info?.nameSuggestions ?? [],
+      size: graphNode?.size ?? DEFAULT_NODE_SIZE,
       // 小さな盤は表示中の盤と同じ向きで比べられるよう反転し、表示中の局面から見て反転しているかを印にする
       members: (info?.members ?? []).map((m) => {
         const isFlipped = m.isFlipped !== (board?.isFlipped ?? false);
@@ -412,12 +416,12 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
 
   const isBusy =
     save.isPending || updateNode.isPending || split.isPending || deleteNode.isPending || deleteTransition.isPending;
-  // 保存していない局面の名前・メモは手元に置き、保存のときに送る
-  const updateNodeHere = (fields: { name?: string; memo?: string }) => {
+  // 保存していない局面の名前・メモ・サイズは手元に置き、保存のときに送る
+  const updateNodeHere = (fields: { name?: string; memo?: string; size?: PlaybookNodeSize }) => {
     if (isSaved) updateNode.mutate({ id: playbookId, sfen, ...fields });
     else if (addKifuPosition()) draft.setShape(sfen, fields);
   };
-  // 名前・メモ・ノードへの追加は、その局面までの手順と一緒に送らないと保存できない
+  // 名前・メモ・サイズ・ノードへの追加は、その局面までの手順と一緒に送らないと保存できない
   const addKifuPosition = () => {
     setErrorMessage(undefined);
     if (!isKifuOnly) return true;
@@ -545,6 +549,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           if (transition) confirmDeleteTransition(transition.id, 'この局面から先を削除しますか？');
         }}
         onRename={(name) => updateNodeHere({ name })}
+        onResize={(size) => updateNodeHere({ size })}
         onSaveMemo={(memo) => updateNodeHere({ memo })}
         onMerge={(otherBoardId) => {
           const other = tree.boardsById.get(otherBoardId);

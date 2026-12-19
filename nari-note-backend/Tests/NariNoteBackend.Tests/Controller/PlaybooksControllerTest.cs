@@ -145,7 +145,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var response = await client.PostAsJsonAsync($"/api/playbooks/{id}", new
         {
             lines = new[] { new { usis = new[] { "7g7f", "3c3d", "2g2f" } } },
-            nodes = new[] { new { sfen = middle, name = " 角道を開け合った形 ", memo = "次は飛車先" } },
+            nodes = new[] { new { sfen = middle, name = " 角道を開け合った形 ", memo = "次は飛車先", size = "medium" } },
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -153,6 +153,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var node = playbook.Nodes.Single(n => n.Id == NodeIdAfter(playbook, "7g7f", "3c3d"));
         Assert.Equal("角道を開け合った形", node.Name);
         Assert.Equal("次は飛車先", node.Memo);
+        Assert.Equal(PlaybookNodeSize.Medium, node.Size);
     }
 
     [Fact]
@@ -289,6 +290,39 @@ public class PlaybooksControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task ノードのサイズは小が既定で中や大にでき小に戻すとノードでなくなる()
+    {
+        var (client, id) = await CreatePlaybookAsync();
+        await SaveAsync(client, id, ["7g7f", "3c3d", "2g2f"]);
+        var middle = PlaybookBuilder.Play(Root, "7g7f", "3c3d");
+
+        var initial = await GetAsync(client, id);
+        Assert.Equal(PlaybookNodeSize.Small, Assert.Single(initial.Nodes).Size);
+
+        var resized = await client.PutAsJsonAsync($"/api/playbooks/{id}/nodes", new { sfen = middle, size = "large" });
+
+        Assert.Equal(HttpStatusCode.OK, resized.StatusCode);
+        var playbook = await GetAsync(client, id);
+        var node = playbook.Nodes.Single(n => n.Id == NodeIdAfter(playbook, "7g7f", "3c3d"));
+        Assert.Equal(PlaybookNodeSize.Large, node.Size);
+        Assert.Equal("", node.Name);
+
+        await client.PutAsJsonAsync($"/api/playbooks/{id}/nodes", new { sfen = middle, size = "small" });
+
+        Assert.Null(NodeIdAfter(await GetAsync(client, id), "7g7f", "3c3d"));
+    }
+
+    [Fact]
+    public async Task 決められた以外のノードのサイズにはできない()
+    {
+        var (client, id) = await CreatePlaybookAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/playbooks/{id}/nodes", new { sfen = Root, size = "huge" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task 似た局面をまとめると一つのノードになり分けると戻る()
     {
         var (client, id) = await CreatePlaybookAsync();
@@ -296,7 +330,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var b = PlaybookBuilder.Play(Root, "9g9f", "9c9d", "7g7f", "3c3d", "2g2f");
         await SaveAsync(client, id, ["7g7f", "3c3d", "2g2f"], ["9g9f", "9c9d", "7g7f", "3c3d", "2g2f"]);
         await client.PutAsJsonAsync($"/api/playbooks/{id}/nodes", new { sfen = a, name = "角道を開けた形" });
-        await client.PutAsJsonAsync($"/api/playbooks/{id}/nodes", new { sfen = b, memo = "端歩の研究" });
+        await client.PutAsJsonAsync($"/api/playbooks/{id}/nodes", new { sfen = b, memo = "端歩の研究", size = "large" });
         var before = await GetAsync(client, id);
 
         var inspection = await ReadAsync<InspectPlaybookBoardResponse>(await client.GetAsync($"/api/playbooks/{id}/inspection?sfen={Uri.EscapeDataString(b)}"));
@@ -309,6 +343,7 @@ public class PlaybooksControllerTest : IntegrationTestBase
         var merged = await GetAsync(client, id);
         var node = Assert.Single(merged.Nodes, n => n.Name == "角道を開けた形");
         Assert.Equal("端歩の研究", node.Memo);
+        Assert.Equal(PlaybookNodeSize.Large, node.Size);
         Assert.Equal(2, merged.Boards.Count(x => x.NodeId == node.Id));
 
         var split = await client.PostAsync($"/api/playbooks/{id}/boards/{BoardIdOf(merged, b)}/split", null);
