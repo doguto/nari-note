@@ -165,38 +165,6 @@ namespace NariNoteBackend.Migrations
                     b.ToTable("Courses");
                 });
 
-            modelBuilder.Entity("NariNoteBackend.Domain.Entity.CourseLike", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("CourseId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CourseId");
-
-                    b.HasIndex("UserId", "CourseId")
-                        .IsUnique();
-
-                    b.HasIndex("UserId", "CreatedAt");
-
-                    b.ToTable("CourseLikes");
-                });
-
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.EmailVerification", b =>
                 {
                     b.Property<int>("Id")
@@ -342,40 +310,6 @@ namespace NariNoteBackend.Migrations
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("Likes");
-                });
-
-            modelBuilder.Entity("NariNoteBackend.Domain.Entity.Notification", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("ArticleId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsRead")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ArticleId");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("UserId", "IsRead", "CreatedAt");
-
-                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.OutboxMessage", b =>
@@ -756,25 +690,6 @@ namespace NariNoteBackend.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NariNoteBackend.Domain.Entity.CourseLike", b =>
-                {
-                    b.HasOne("NariNoteBackend.Domain.Entity.Course", "Course")
-                        .WithMany("CourseLikes")
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
-                        .WithMany("CourseLikes")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Course");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.EmailVerification", b =>
                 {
                     b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
@@ -826,25 +741,6 @@ namespace NariNoteBackend.Migrations
 
                     b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
                         .WithMany("Likes")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Article");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("NariNoteBackend.Domain.Entity.Notification", b =>
-                {
-                    b.HasOne("NariNoteBackend.Domain.Entity.Article", "Article")
-                        .WithMany()
-                        .HasForeignKey("ArticleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NariNoteBackend.Domain.Entity.User", "User")
-                        .WithMany("Notifications")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -945,8 +841,6 @@ namespace NariNoteBackend.Migrations
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.Course", b =>
                 {
                     b.Navigation("Articles");
-
-                    b.Navigation("CourseLikes");
                 });
 
             modelBuilder.Entity("NariNoteBackend.Domain.Entity.Playbook", b =>
@@ -974,8 +868,6 @@ namespace NariNoteBackend.Migrations
 
                     b.Navigation("Comments");
 
-                    b.Navigation("CourseLikes");
-
                     b.Navigation("Courses");
 
                     b.Navigation("EmailVerifications");
@@ -985,8 +877,6 @@ namespace NariNoteBackend.Migrations
                     b.Navigation("Followings");
 
                     b.Navigation("Likes");
-
-                    b.Navigation("Notifications");
                 });
 #pragma warning restore 612, 618
         }
