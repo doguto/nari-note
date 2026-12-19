@@ -9,7 +9,7 @@
 2. **既存部品を探す**
    `components/ui`（Atom）、`components/molecules`、`components/organisms`、`features/global/organisms` に使えるものが無いか確認する。足りない汎用部品はここに追加する。
 3. **Organism を作る**（機能固有の UI がある場合）
-   `features/{feature}/organisms/` に置く。2 つ以上の機能で使うことになったら `components/organisms/` へ移す。
+   `features/{feature}/organisms/` に置く。1 機能でしか使わないボタンや入力欄などの小さな部品もここに置く。2 つ以上の機能で使うことになったら `components/` の該当する層へ移す。
 4. **Template を作る**
    `features/{feature}/templates/{Name}Template.tsx`。props で受けたデータとコールバックだけで描画し、レイアウトとレスポンシブ対応を担う。
 5. **Page を作る**
@@ -17,7 +17,8 @@
 6. **ルートを追加する**
    `app/(with-layout)/{route}/page.tsx` を作る。Server Component として `params` / `searchParams` を解決し、Page に渡す。
    - 公開ページ: `generateMetadata` で `lib/api/server.ts` の関数を呼び、`buildPageMetadata`（`lib/metadata.ts`）で metadata を返す。取得失敗時は `{}` を返す。
-   - ログイン必須ページ: `metadata` に `robots: { index: false, follow: false }` を設定し、`AuthGuard redirectPath="..."` で包む。メール認証が必要なら内側を `VerifiedEmailGuard` で包む。
+   - ログイン必須ページ: `metadata` に `robots: NO_INDEX_ROBOTS`（`lib/metadata.ts`）を設定し、`AuthGuard redirectPath="..."` で包む。メール認証が必要なら内側を `VerifiedEmailGuard` で包む。
+   - metadata は `page.tsx` で export し、そのためだけの `layout.tsx` は作らない。
    - 検索エンジンに載せたい公開ページなら `app/sitemap.ts` への追加も検討する。
 7. **再エクスポート**
    追加したコンポーネントを各ディレクトリの `index.ts` に追加する。
@@ -40,8 +41,10 @@ export default async function UserProfilePageRoute({ params }: { params: Promise
 
 - props はすべて `interface {Name}Props` で明示的に型を付ける。API のデータは `@/lib/api/types` の型をそのまま使う。
 - `export function` の名前付きエクスポートにする（`app/` の `page.tsx` / `layout.tsx` のみ default export）。
-- import はパスエイリアス `@/` を使う。
+- import はパスエイリアス `@/` を使い、ディレクトリの `index.ts` 経由にする（shadcn/ui の部品と、同じディレクトリ内の部品を除く）。
 - `'use client'` は Page、フックや状態を使うコンポーネント、ブラウザ API を使うコンポーネントにだけ付ける。
+- コンポーネント名や層を繰り返すだけのコメント（`/** X - Molecule Component */` など）は書かない。コメントは理由が必要なときだけ書く。
+- 生成型で必須のフィールドに `?? ''` や `!` を付けない。記事・講座のカードには `toArticleCardProps` / `toCourseCardProps` で DTO を渡す。
 - UI・コード・メッセージに絵文字を使わない（環境によって表示が崩れるため）。アイコンは `lucide-react` を使う。
 - ブラウザの `alert` / `confirm` / `prompt` は使わない。確認は `DeleteConfirmModal` などのモーダル（`components/ui/dialog` ベース）で、結果の通知は `ErrorAlert` / `SuccessAlert` などの画面内表示で行う。
 - 色はブランドトークンを使う（`globals.css` で定義。例: `bg-brand-primary`、`text-brand-text`、`border-brand-border`）。カラーコードを直接書かない。

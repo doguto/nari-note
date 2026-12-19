@@ -30,16 +30,15 @@ flowchart LR
 | パス | 役割 |
 |---|---|
 | `src/app/` | ルーティングのみ。`page.tsx` は metadata の生成と Guard の適用を行い、`features/*/pages` に委譲する |
-| `src/features/{feature}/` | 機能ごとのモジュール。`pages/` `templates/` `organisms/` と、必要に応じて機能固有の `types/` など |
+| `src/features/{feature}/` | 機能ごとのモジュール。`pages/` `templates/` `organisms/` と、必要に応じて機能固有の `hooks/` `types/` など |
 | `src/features/global/organisms/` | ヘッダー・フッター・サイドバー・レイアウト・`AuthGuard` など、全体で使う機能ブロック |
-| `src/components/ui/` | Atom（shadcn/ui ベースの部品と自作の最小部品） |
+| `src/components/ui/` | Atom（shadcn/ui ベースの部品と、機能をまたいで使う自作の最小部品） |
 | `src/components/molecules/` | 機能をまたいで使う Molecule |
 | `src/components/organisms/` | 機能をまたいで使う Organism（記事一覧など） |
 | `src/lib/api/` | API クライアントと生成コード（[api-usage.md](./api-usage.md)） |
 | `src/lib/providers/` | React Context プロバイダー（Query / Auth / Unauthorized / Forbidden） |
 | `src/lib/hooks/` | 機能をまたぐカスタムフック |
-| `src/lib/` のその他 | 棋譜プレイヤー（`kif-player/`）、OG 画像、リンクプレビュー、metadata 生成などの共通ロジック |
-| `src/types/` | API 型以外で機能をまたぐ型 |
+| `src/lib/` のその他 | 棋譜プレイヤー（`kif-player/`）、OG 画像、リンクプレビュー、metadata 生成（`metadata.ts`）、サーバー側の環境変数の読み取り（`env.ts`）などの共通ロジック |
 
 個々のファイル一覧は実際のディレクトリを参照すること。
 
@@ -67,9 +66,10 @@ flowchart TD
 
 配置ルール:
 
-- 2 つ以上の機能で使うものは `components/` に置く（`ui` / `molecules` / `organisms`）。1 機能でしか使わない Organism は `features/{feature}/organisms/` に置く。
+- 2 つ以上の機能で使うものは `components/` に置く（`ui` / `molecules` / `organisms`）。1 機能でしか使わない部品は、Atom・Molecule 相当の小さなものも含めて `features/{feature}/organisms/` に置く。
 - 機能をまたぐページ枠（`MainLayout`、`PageWithSidebar` など）や Guard は `features/global/organisms/` に置く。
-- 各ディレクトリの `index.ts` から再エクスポートし、`@/components/ui` のようにディレクトリ単位で import する。
+- 各ディレクトリの `index.ts` から再エクスポートし、`@/components/molecules` や `../organisms` のようにディレクトリ単位で import する。同じディレクトリ内の部品は `./{Name}` で import する（`index.ts` を経由すると循環参照になるため）。
+- shadcn/ui の部品は CLI の生成どおり `index.ts` に含めず、`@/components/ui/button` のようにファイル単位で import する。
 
 ## レンダリング方針
 
@@ -96,8 +96,9 @@ sequenceDiagram
   C-->>B: 本文を描画
 ```
 
-- `app/` の `page.tsx` は原則 Server Component とし、`params` / `searchParams` を解決して `features/*/pages` の Page に渡すだけにする。公開ページは `generateMetadata` で `lib/api/server.ts` を使い、`lib/metadata.ts` の `buildPageMetadata` で metadata を組み立てる。取得に失敗しても `{}` を返してページ自体は表示する。
-- ログイン必須のページは metadata に `robots: { index: false }` を設定し、`AuthGuard`（必要なら `VerifiedEmailGuard`）で Page を包む。
+- `app/` の `page.tsx` は Server Component とし、`params` / `searchParams` を `await` で解決して `features/*/pages` の Page に渡すだけにする。クライアントの `useParams` は使わない。公開ページは `generateMetadata` で `lib/api/server.ts` を使い、`lib/metadata.ts` の `buildPageMetadata` で metadata を組み立てる。取得に失敗しても `{}` を返してページ自体は表示する。
+- metadata は `page.tsx` で export する。metadata のためだけの `layout.tsx` は置かない。
+- ログイン必須のページは metadata に `robots: NO_INDEX_ROBOTS`（`lib/metadata.ts`）を設定し、`AuthGuard`（必要なら `VerifiedEmailGuard`）で Page を包む。
 - Page 以下は Client Component で、データは TanStack Query で取得する。
 - `server.ts` の fetch は `cache: 'no-store'` で、ページ単位のキャッシュは行わない。
 - `sitemap.ts` / `robots.ts`、OG 画像（`app/api/og`）も `server.ts` を使ってサーバー側で生成する。
@@ -145,7 +146,7 @@ flowchart TD
 ```
 
 - `AuthProvider` は `useGetCurrentUser`（`GET /api/auth/me`）の結果から `userId` / `isLoggedIn` / `isEmailVerified` などを `useAuth()` で提供する。メール未認証のときだけ、ウィンドウフォーカスで再取得して別タブでの認証完了を反映する。
-- Cookie の発行・削除はバックエンドが行う。ログイン・ログアウト後は現在ユーザーのクエリを取り直して認証状態を更新する（後述の invalidate、または `useAuth().refetch()`）。
+- Cookie の発行・削除はバックエンドが行う。ログイン・ログアウト・メール認証は `auth` の Mutation なので、成功時に現在ユーザーのクエリが invalidate されて認証状態が更新される（後述）。
 - `AuthGuard` は未ログインなら `/login?redirect=...` に遷移させる（`useRequireAuth`）。ハイドレーション不一致を避けるため、マウント前と読み込み中はローディングを表示する。
 - `VerifiedEmailGuard` / `useRequireVerifiedEmail` はメール未認証ユーザーの操作を止め、確認メールの再送導線を出す。ボタン操作の前に `ensureVerifiedEmail()` を呼ぶ使い方もある。
 - `unauthorizedHandler` / `forbiddenHandler` は React の外（axios インターセプター）から Provider のモーダルを開くための橋渡し。Provider がマウント時にコールバックを登録し、インターセプターが 401 / 403 で `trigger()` する。401 のモーダルからは現在の URL を `redirect` に付けてログインページへ遷移する。
