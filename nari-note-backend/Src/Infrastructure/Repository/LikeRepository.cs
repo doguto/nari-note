@@ -18,19 +18,19 @@ public class LikeRepository : ILikeRepository
     
     public async Task<Like?> FindByUserAndArticleAsync(UserId userId, ArticleId articleId)
     {
-        return await context.Likes.FirstOrDefaultAsync(l => l.UserId == userId && l.ArticleId == articleId);
+        return await this.context.Likes.FirstOrDefaultAsync(l => l.UserId == userId && l.ArticleId == articleId);
     }
     
     public async Task<Like> CreateAsync(Like like)
     {
-        context.Likes.Add(like);
-        await context.SaveChangesAsync();
+        this.context.Likes.Add(like);
+        await this.context.SaveChangesAsync();
         return like;
     }
 
     public async Task<Like?> FindByIdAsync(LikeId id)
     {
-        return await context.Likes.FindAsync(id);
+        return await this.context.Likes.FindAsync(id);
     }
 
     public async Task<Like> FindForceByIdAsync(LikeId id)
@@ -43,28 +43,28 @@ public class LikeRepository : ILikeRepository
 
     public async Task<Like> UpdateAsync(Like entity)
     {
-        context.Likes.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.Likes.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task DeleteAsync(LikeId id)
     {
-        var like = await context.Likes.FindAsync(id);
+        var like = await this.context.Likes.FindAsync(id);
         if (like == null) return;
 
-        context.Likes.Remove(like);
-        await context.SaveChangesAsync();
+        this.context.Likes.Remove(like);
+        await this.context.SaveChangesAsync();
     }
 
     public async Task<int> CountByArticleAsync(ArticleId articleId)
     {
-        return await context.Likes.CountAsync(l => l.ArticleId == articleId);
+        return await this.context.Likes.CountAsync(l => l.ArticleId == articleId);
     }
 
     public async Task<(List<ArticleSummary> Articles, int TotalCount)> FindLikedArticleSummariesByUserAsync(UserId userId, int limit, int offset)
     {
-        var query = context.Likes.Where(l => l.UserId == userId);
+        var query = this.context.Likes.Where(l => l.UserId == userId);
 
         // 講座の記事へのいいねも含める
         // いいねした日時の新しい順に並べる（Likes の (UserId, CreatedAt) インデックスを使う）
@@ -82,7 +82,7 @@ public class LikeRepository : ILikeRepository
 
     public async Task<int> CountLikedArticlesByUserAsync(UserId userId)
     {
-        return await context.Likes
+        return await this.context.Likes
             .Where(l => l.UserId == userId)
             .CountAsync();
     }

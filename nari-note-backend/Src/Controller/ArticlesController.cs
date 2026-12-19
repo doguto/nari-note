@@ -67,7 +67,7 @@ public class ArticlesController : ApplicationController
     )
     {
         var request = new GetArticlesRequest { Limit = limit, Offset = offset };
-        var response = await getArticlesService.ExecuteAsync(request);
+        var response = await this.getArticlesService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -77,7 +77,7 @@ public class ArticlesController : ApplicationController
     public async Task<ActionResult> CreateArticle([FromBody] CreateArticleRequest request)
     {
         request.AuthorId = UserId!.Value;
-        var response = await createArticleService.ExecuteAsync(request);
+        var response = await this.createArticleService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -87,7 +87,8 @@ public class ArticlesController : ApplicationController
     [RequestSizeLimit(5_000_000)]
     public async Task<ActionResult<UploadArticleImageResponse>> UploadArticleImage(IFormFile file)
     {
-        var response = await uploadArticleImageService.ExecuteAsync(UserId!.Value, file);
+        await using var stream = file.OpenReadStream();
+        var response = await this.uploadArticleImageService.ExecuteAsync(UserId!.Value, stream, file.ContentType, file.Length);
         return Ok(response);
     }
 
@@ -96,7 +97,7 @@ public class ArticlesController : ApplicationController
     public async Task<ActionResult<GetArticleContentResponse>> GetArticleContent(ArticleId id)
     {
         var request = new GetArticleContentRequest { Id = id };
-        var response = await getArticleContentService.ExecuteAsync(request, UserId);
+        var response = await this.getArticleContentService.ExecuteAsync(request, UserId);
         return Ok(response);
     }
 
@@ -106,7 +107,7 @@ public class ArticlesController : ApplicationController
     public async Task<ActionResult<UpdateArticleResponse>> UpdateArticle(ArticleId id, [FromBody] UpdateArticleRequest request)
     {
         request.Id = id;
-        var response = await updateArticleService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.updateArticleService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 
@@ -120,7 +121,7 @@ public class ArticlesController : ApplicationController
     )
     {
         var request = new GetArticlesByAuthorRequest { AuthorId = authorId, Limit = limit, Offset = offset };
-        var response = await getArticlesByAuthorService.ExecuteAsync(request);
+        var response = await this.getArticlesByAuthorService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -134,7 +135,7 @@ public class ArticlesController : ApplicationController
     )
     {
         var request = new GetArticlesByTagRequest { TagName = tagName, Limit = limit, Offset = offset };
-        var response = await getArticlesByTagService.ExecuteAsync(request);
+        var response = await this.getArticlesByTagService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -143,7 +144,7 @@ public class ArticlesController : ApplicationController
     public async Task<ActionResult> DeleteArticle(ArticleId id)
     {
         var request = new DeleteArticleRequest { Id = id };
-        await deleteArticleService.ExecuteAsync(UserId!.Value, request);
+        await this.deleteArticleService.ExecuteAsync(UserId!.Value, request);
         return NoContent();
     }
 
@@ -155,7 +156,7 @@ public class ArticlesController : ApplicationController
         {
             ArticleId = id
         };
-        var response = await toggleLikeService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.toggleLikeService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 
@@ -163,7 +164,7 @@ public class ArticlesController : ApplicationController
     [Auth(AuthLevel.Authenticated)]
     public async Task<ActionResult<GetMyArticlesResponse>> GetMyArticles()
     {
-        var response = await getMyArticlesService.ExecuteAsync(UserId!.Value);
+        var response = await this.getMyArticlesService.ExecuteAsync(UserId!.Value);
         return Ok(response);
     }
 
@@ -171,7 +172,7 @@ public class ArticlesController : ApplicationController
     [Auth(AuthLevel.Authenticated)]
     public async Task<ActionResult<GetDraftArticlesResponse>> GetDraftArticles()
     {
-        var response = await getDraftArticlesService.ExecuteAsync(UserId!.Value);
+        var response = await this.getDraftArticlesService.ExecuteAsync(UserId!.Value);
         return Ok(response);
     }
 
@@ -180,7 +181,7 @@ public class ArticlesController : ApplicationController
     [ValidateModelState]
     public async Task<ActionResult<SearchArticlesResponse>> SearchArticles([FromQuery] SearchArticlesRequest request)
     {
-        var response = await searchArticlesService.ExecuteAsync(request);
+        var response = await this.searchArticlesService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -194,7 +195,7 @@ public class ArticlesController : ApplicationController
     )
     {
         var request = new GetArticleCommentsRequest { Id = id, Limit = limit, Offset = offset };
-        var response = await getArticleCommentsService.ExecuteAsync(request, UserId);
+        var response = await this.getArticleCommentsService.ExecuteAsync(request, UserId);
         return Ok(response);
     }
 
@@ -204,7 +205,7 @@ public class ArticlesController : ApplicationController
     public async Task<ActionResult<CreateCommentResponse>> CreateComment(ArticleId id, [FromBody] CreateCommentRequest request)
     {
         request.ArticleId = id;
-        var response = await createCommentService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.createCommentService.ExecuteAsync(UserId!.Value, request);
         return Created($"/api/articles/{id}/comments/{response.Id}", response);
     }
 }

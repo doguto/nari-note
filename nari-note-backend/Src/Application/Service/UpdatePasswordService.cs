@@ -19,7 +19,7 @@ public class UpdatePasswordService
 
     public async Task<UpdatePasswordResponse> ExecuteAsync(UserId userId, UpdatePasswordRequest request)
     {
-        var user = await userRepository.FindForceByIdAsync(userId);
+        var user = await this.userRepository.FindForceByIdAsync(userId);
 
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
         {
@@ -27,9 +27,9 @@ public class UpdatePasswordService
         }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
-        user.UpdatedAt = timeProvider.UtcNow();
+        user.UpdatedAt = this.timeProvider.UtcNow();
 
-        await userRepository.UpdateAsync(user);
+        await this.userRepository.UpdateAsync(user);
 
         return new UpdatePasswordResponse();
     }

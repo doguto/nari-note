@@ -9,7 +9,6 @@ namespace NariNoteBackend.Application.Service;
 
 public class VerifyEmailService
 {
-    readonly ICookieOptionsHelper cookieOptionsHelper;
     readonly IEmailVerificationRepository emailVerificationRepository;
     readonly IJwtHelper jwtHelper;
     readonly TimeProvider timeProvider;
@@ -19,26 +18,24 @@ public class VerifyEmailService
         IUserRepository userRepository,
         IEmailVerificationRepository emailVerificationRepository,
         IJwtHelper jwtHelper,
-        ICookieOptionsHelper cookieOptionsHelper,
         TimeProvider timeProvider
     )
     {
         this.userRepository = userRepository;
         this.emailVerificationRepository = emailVerificationRepository;
         this.jwtHelper = jwtHelper;
-        this.cookieOptionsHelper = cookieOptionsHelper;
         this.timeProvider = timeProvider;
     }
 
-    public async Task<AuthResponse> ExecuteAsync(VerifyEmailRequest request, HttpResponse response)
+    public async Task<(AuthResponse Response, string Token)> ExecuteAsync(VerifyEmailRequest request)
     {
-        var emailVerification = await emailVerificationRepository.FindByTokenAsync(request.Token);
+        var emailVerification = await this.emailVerificationRepository.FindByTokenAsync(request.Token);
         if (emailVerification == null) throw new ArgumentException("無効なトークンです");
         if (emailVerification.IsUsed) throw new ArgumentException("このトークンは既に使用されています");
-        if (emailVerification.ExpiresAt < timeProvider.UtcNow()) throw new ArgumentException("トークンの有効期限が切れています");
+        if (emailVerification.ExpiresAt < this.timeProvider.UtcNow()) throw new ArgumentException("トークンの有効期限が切れています");
 
         emailVerification.IsUsed = true;
-        await emailVerificationRepository.UpdateAsync(emailVerification);
+        await this.emailVerificationRepository.UpdateAsync(emailVerification);
 
         var user = emailVerification.User;
         var isPasswordChanged = await ApplySignUpInputAsync(user, emailVerification);
@@ -46,16 +43,11 @@ public class VerifyEmailService
         // パスワードが置き換わる場合は、以前のパスワードで発行された認証トークンを無効にする
         // （メールアドレスの持ち主ではない人が先に登録・サインインしている可能性があるため）
         if (isPasswordChanged) user.RotateSecurityStamp();
-        await userRepository.UpdateAsync(user);
+        await this.userRepository.UpdateAsync(user);
 
-        var token = jwtHelper.GenerateToken(user);
+        var token = this.jwtHelper.GenerateToken(user);
 
-        var cookieOptions = cookieOptionsHelper.CreateAuthCookieOptions(
-            TimeSpan.FromHours(jwtHelper.GetExpiration())
-        );
-        response.Cookies.Append("authToken", token, cookieOptions);
-
-        return new AuthResponse { UserId = user.Id, IsEmailVerified = user.IsEmailVerified };
+        return (new AuthResponse { UserId = user.Id, IsEmailVerified = user.IsEmailVerified }, token);
     }
 
     // サインアップ時に入力されたユーザー名・パスワードを反映する。パスワードが変わった場合は true を返す
@@ -66,7 +58,7 @@ public class VerifyEmailService
 
         // サインアップ後に他のユーザーが同じ名前を使い始めた場合は、現在の名前のままにする
         var name = emailVerification.Name;
-        if (name != null && name != user.Name && !await userRepository.ExistsByNameAsync(name, user.Id))
+        if (name != null && name != user.Name && !await this.userRepository.ExistsByNameAsync(name, user.Id))
         {
             user.Name = name;
         }

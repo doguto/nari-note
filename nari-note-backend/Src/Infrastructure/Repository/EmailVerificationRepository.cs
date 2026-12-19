@@ -17,14 +17,14 @@ public class EmailVerificationRepository : IEmailVerificationRepository
 
     public async Task<EmailVerification> CreateAsync(EmailVerification entity)
     {
-        context.EmailVerifications.Add(entity);
-        await context.SaveChangesAsync();
+        this.context.EmailVerifications.Add(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<EmailVerification?> FindByIdAsync(EmailVerificationId id)
     {
-        return await context.EmailVerifications.FindAsync(id);
+        return await this.context.EmailVerifications.FindAsync(id);
     }
 
     public async Task<EmailVerification> FindForceByIdAsync(EmailVerificationId id)
@@ -36,14 +36,14 @@ public class EmailVerificationRepository : IEmailVerificationRepository
 
     public async Task<EmailVerification?> FindByTokenAsync(string token)
     {
-        return await context.EmailVerifications
+        return await this.context.EmailVerifications
             .Include(ev => ev.User)
             .FirstOrDefaultAsync(ev => ev.Token == token);
     }
 
     public async Task<EmailVerification?> FindLatestByUserIdAsync(UserId userId)
     {
-        return await context.EmailVerifications
+        return await this.context.EmailVerifications
             .Where(ev => ev.UserId == userId)
             .OrderByDescending(ev => ev.CreatedAt)
             .FirstOrDefaultAsync();
@@ -51,18 +51,18 @@ public class EmailVerificationRepository : IEmailVerificationRepository
 
     public async Task<EmailVerification> UpdateAsync(EmailVerification entity)
     {
-        context.EmailVerifications.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.EmailVerifications.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task DeleteAsync(EmailVerificationId id)
     {
-        var entity = await context.EmailVerifications.FindAsync(id);
+        var entity = await this.context.EmailVerifications.FindAsync(id);
         if (entity != null)
         {
-            context.EmailVerifications.Remove(entity);
-            await context.SaveChangesAsync();
+            this.context.EmailVerifications.Remove(entity);
+            await this.context.SaveChangesAsync();
         }
     }
 }

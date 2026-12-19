@@ -6,6 +6,8 @@
 
 命名・`private` 省略・`this.`・コメントの書き方などの基本規約はルートの [AGENTS.md](../../AGENTS.md#バックエンドc) が正本。ここではその補足を書く。
 
+- 命名と `this.` の規約はリポジトリ直下の `.editorconfig` に書いてあり、IDE と `dotnet format style --verify-no-changes --severity warn` が違反を警告する（ビルドは失敗させない）。`this.` の付け忘れは `dotnet format style --diagnostics IDE0009 --severity warn` で直せる
+
 ### ログ
 
 - ログメッセージは英語のシステム的な文言にし、値は構造化ログのプレースホルダで渡す（例: `"Outbox message failed. Id={Id}"`）
@@ -18,7 +20,8 @@
 ### ID の ValueObject（Vogen）
 
 - Entity の ID は Vogen の ValueObject を使う（`UserId`, `ArticleId` 等。`Src/Domain/ValueObject/EntityKeyObject.cs`）。`int` / `Guid` を直接扱わず、型で取り違えを防ぐ
-- 新しい Entity を追加したら、ValueObject の定義に加えて、UUID の場合は `Src/Infrastructure/Database/IdValueGenerator/` に採番クラス（UUID v7）を、JSON で返す場合は `Src/Infrastructure/Binding/ValueObjectJsonConverterFactory.cs` への登録を追加する
+- 新しい Entity を追加したら ValueObject を定義し、UUID の場合は `Src/Infrastructure/Database/IdValueGenerator/` に採番クラス（UUID v7）を追加する
+- JSON の変換は `Src/Infrastructure/Binding/ValueObjectJsonConverterFactory.cs` が ValueObject の名前空間にある型をすべて扱うため、型ごとの登録は要らない
 - int の ID は DB の IDENTITY 列で採番する
 
 ### 例外の使い分け
@@ -48,8 +51,10 @@ Controller / Service / Repository で try-catch はしない。状況に合っ�
 
 ### Service
 
-- **API 一個につき Service 一個**。クラス名は `{動詞}{対象}Service`、公開メソッドは `ExecuteAsync` 1 つ
-- 入力は Request DTO（必要に応じて `UserId` 等の引数を追加）、出力は Response DTO
+- **API 一個につき Service 一個**。クラス名は `{動詞}{対象}Service`、公開メソッドは `ExecuteAsync` 1 つ。非同期の処理が無くても `Task` を返す
+- 入力は Request DTO（認証ユーザーの `UserId` 等は別の引数）。認証ユーザーだけで決まる一覧など、入力が `UserId` だけなら Request DTO は作らない
+- 出力は `Task<Response DTO>`。削除など返す値が無い API は `Task`
+- `HttpResponse` や `IFormFile` など ASP.NET の型は受け取らない。認証 Cookie は Service が返したトークンを Controller が `AuthCookie` で書き、アップロードされたファイルは Controller が `Stream` と形式・サイズにして渡す
 - Repository / Gateway の interface に依存する。DbContext や外部 SDK を直接使わない
 - メール送信・Discord 通知は直接呼ばず、`OutboxMessage` を `IOutboxMessageRepository` に追加する（[architecture.md](./architecture.md#outbox-によるメールdiscord-通知の配送)）
 - トランザクションはミドルウェアが張るので、Service では管理しない。外部ストレージの削除など DB でロールバックできない処理は、DB 操作の後に置く

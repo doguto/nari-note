@@ -19,7 +19,7 @@ public class DiscordWebhookNotifier : IDiscordNotifier
     public DiscordWebhookNotifier(HttpClient httpClient, IConfiguration configuration)
     {
         this.httpClient = httpClient;
-        webhookUrl = configuration["discord_general_webhook_url"]
+        this.webhookUrl = configuration["discord_general_webhook_url"]
             ?? throw new InvalidOperationException("discord_general_webhook_url is not configured");
     }
 
@@ -38,7 +38,7 @@ public class DiscordWebhookNotifier : IDiscordNotifier
     async Task PostAsync(string payload)
     {
         var content = new StringContent(payload, Encoding.UTF8, "application/json");
-        using var response = await httpClient.PostAsync(webhookUrl, content);
+        using var response = await this.httpClient.PostAsync(this.webhookUrl, content);
         response.EnsureSuccessStatusCode();
     }
 }

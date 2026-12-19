@@ -20,13 +20,12 @@ public class UpdateUserProfileService
 
     public async Task<UpdateUserProfileResponse> ExecuteAsync(UserId userId, UpdateUserProfileRequest request)
     {
-        var user = await userRepository.FindForceByIdAsync(userId);
+        var user = await this.userRepository.FindForceByIdAsync(userId);
 
-        // nullでない値のみ更新
         // ProfileImageとBioは空文字列も許可（クリア操作として扱う）
         if (!request.Name.IsNullOrEmpty())
         {
-            if (await userRepository.ExistsByNameAsync(request.Name, userId))
+            if (await this.userRepository.ExistsByNameAsync(request.Name, userId))
             {
                 throw new ConflictException("このユーザー名は既に使用されています");
             }
@@ -44,9 +43,9 @@ public class UpdateUserProfileService
             user.XAccountName = request.XAccountName == "" ? null : request.XAccountName;
         }
 
-        user.UpdatedAt = timeProvider.UtcNow();
+        user.UpdatedAt = this.timeProvider.UtcNow();
 
-        await userRepository.UpdateAsync(user);
+        await this.userRepository.UpdateAsync(user);
 
         return new UpdateUserProfileResponse();
     }

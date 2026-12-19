@@ -5,138 +5,75 @@ using NariNoteBackend.Domain.Repository;
 using NariNoteBackend.Domain.Security;
 using NariNoteBackend.Extension;
 using NariNoteBackend.Filter;
+using NariNoteBackend.Infrastructure.Security;
 
 namespace NariNoteBackend.Middleware;
 
 public class JwtAuthenticationMiddleware
 {
-    readonly ILogger<JwtAuthenticationMiddleware> logger;
     readonly RequestDelegate next;
 
-    public JwtAuthenticationMiddleware(RequestDelegate next, ILogger<JwtAuthenticationMiddleware> logger)
+    public JwtAuthenticationMiddleware(RequestDelegate next)
     {
         this.next = next;
-        this.logger = logger;
     }
 
     public async Task InvokeAsync(
         HttpContext context,
         IJwtHelper jwtHelper,
         IUserRepository userRepository,
+        AuthCookie authCookie,
         TimeProvider timeProvider
     )
     {
-        var endpoint = context.GetEndpoint();
-
-        var authLevel = endpoint?.Metadata.GetMetadata<AuthAttribute>()?.Level ?? AuthLevel.Authenticated;
+        var authLevel = context.GetEndpoint()?.Metadata.GetMetadata<AuthAttribute>()?.Level ?? AuthLevel.Authenticated;
         var allowUnauthenticated = authLevel <= AuthLevel.Optional;
 
-        var token = context.Request.Cookies["authToken"];
+        // 認証不要または任意認証のエンドポイントは、トークンが無い・無効でも未認証として通す
+        async Task RejectAsync(string message)
+        {
+            if (allowUnauthenticated)
+            {
+                await this.next(context);
+                return;
+            }
 
+            context.Response.StatusCode = HttpStatusCode.Unauthorized.AsInt();
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = new
+                {
+                    code = "UNAUTHORIZED",
+                    message,
+                    timestamp = timeProvider.UtcNow(),
+                    path = context.Request.Path
+                }
+            });
+        }
+
+        var token = context.Request.Cookies[AuthCookie.Name];
         if (token.IsNullOrEmpty())
         {
-            if (allowUnauthenticated)
-            {
-                // 認証不要または任意認証の場合、認証なしで次のミドルウェアに進む
-                await next(context);
-                return;
-            }
-
-            context.Response.StatusCode = HttpStatusCode.Unauthorized.AsInt();
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = new
-                {
-                    code = "UNAUTHORIZED",
-                    message = "認証が必要です",
-                    timestamp = timeProvider.UtcNow(),
-                    path = context.Request.Path
-                }
-            });
+            await RejectAsync("認証が必要です");
             return;
         }
 
-        // JWTトークンを検証
-        var principal = jwtHelper.ValidateToken(token!);
-        if (principal == null)
+        var claims = jwtHelper.ValidateToken(token!);
+        if (claims == null)
         {
-            if (allowUnauthenticated)
-            {
-                // 認証不要または任意認証の場合、トークンが無効でも次のミドルウェアに進む
-                await next(context);
-                return;
-            }
-
-            context.Response.StatusCode = HttpStatusCode.Unauthorized.AsInt();
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = new
-                {
-                    code = "UNAUTHORIZED",
-                    message = "無効なトークンです",
-                    timestamp = timeProvider.UtcNow(),
-                    path = context.Request.Path
-                }
-            });
-            return;
-        }
-
-        var userId = jwtHelper.GetUserIdFromToken(token!);
-        var userName = jwtHelper.GetUserNameFromToken(token!);
-        if (userId == null || userName == null)
-        {
-            if (allowUnauthenticated)
-            {
-                await next(context);
-                return;
-            }
-
-            context.Response.StatusCode = HttpStatusCode.Unauthorized.AsInt();
-            await context.Response.WriteAsJsonAsync(
-                new
-                {
-                    error = new
-                    {
-                        code = "UNAUTHORIZED",
-                        message = "ユーザー情報が見つかりません",
-                        timestamp = timeProvider.UtcNow(),
-                        path = context.Request.Path
-                    }
-                });
+            await RejectAsync("無効なトークンです");
             return;
         }
 
         // 退会済みユーザーのトークンと、無効化された（SecurityStamp が一致しない）トークンは無効として扱う
-        var user = await userRepository.FindByIdAsync(userId.Value);
-        if (user == null || !IsSecurityStampValid(user, jwtHelper.GetSecurityStampFromToken(token!)))
+        var user = await userRepository.FindForAuthenticationAsync(claims.UserId);
+        if (user == null || !IsSecurityStampValid(user, claims.SecurityStamp))
         {
-            context.Response.Cookies.Delete("authToken", new CookieOptions
-            {
-                Path = "/"
-            });
-
-            if (allowUnauthenticated)
-            {
-                await next(context);
-                return;
-            }
-
-            context.Response.StatusCode = HttpStatusCode.Unauthorized.AsInt();
-            await context.Response.WriteAsJsonAsync(
-                new
-                {
-                    error = new
-                    {
-                        code = "UNAUTHORIZED",
-                        message = user == null ? "ユーザーが存在しません" : "無効なトークンです",
-                        timestamp = timeProvider.UtcNow(),
-                        path = context.Request.Path
-                    }
-                });
+            authCookie.Delete(context.Response);
+            await RejectAsync(user == null ? "ユーザーが存在しません" : "無効なトークンです");
             return;
         }
 
-        // メール認証が必要なエンドポイントは、未認証ユーザーを拒否する
         if (authLevel >= AuthLevel.VerifiedEmail && !user.IsEmailVerified)
         {
             context.Response.StatusCode = HttpStatusCode.Forbidden.AsInt();
@@ -150,11 +87,11 @@ public class JwtAuthenticationMiddleware
             return;
         }
 
-        context.Items["UserId"] = userId;
-        context.Items["UserName"] = userName;
+        context.Items["UserId"] = claims.UserId;
+        context.Items["UserName"] = claims.UserName;
         context.Items["IsEmailVerified"] = user.IsEmailVerified;
 
-        await next(context);
+        await this.next(context);
     }
 
     static bool IsSecurityStampValid(User user, string? tokenSecurityStamp)

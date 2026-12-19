@@ -24,7 +24,7 @@ public class ResendEmailHelper : IEmailHelper
             HtmlBody = message.HtmlBody,
             TextBody = message.TextBody
         };
-        await resend.EmailSendAsync(resendMessage);
+        await this.resend.EmailSendAsync(resendMessage);
     }
 
     EmailAddressList ConvertStringListToEmailAddressList(List<string> emailAddresses)

@@ -19,7 +19,7 @@ public class GetPopularTagsService
 
     public async Task<GetPopularTagsResponse> ExecuteAsync(GetPopularTagsRequest request)
     {
-        var tags = await tagRepository.GetPopularTagsAsync(timeProvider.UtcNow().AddMonths(-3), 5);
+        var tags = await this.tagRepository.GetPopularTagsAsync(this.timeProvider.UtcNow().AddMonths(-3), 5);
         
         return new GetPopularTagsResponse
         {

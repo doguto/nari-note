@@ -6,7 +6,9 @@ namespace NariNoteBackend.Domain.Repository;
 
 public interface IArticleRepository : IRepository<Article, ArticleId>
 {
-    Task<List<Article>> FindByAuthorAsync(UserId authorId);
+    // 関連データを読み込まない。作者・公開状態の確認など、記事の列だけで足りる場合に使う
+    Task<Article> FindForceWithoutRelationsByIdAsync(ArticleId id);
+    Task<List<ArticleSummary>> FindSummariesByAuthorAsync(UserId authorId);
     Task<(List<ArticleSummary> Articles, int TotalCount)> FindSummariesByTagAsync(string tagName, int limit, int offset);
     Task<(List<ArticleSummary> Articles, int TotalCount)> FindPublishedSummariesByAuthorAsync(UserId authorId, int limit, int offset);
     Task<Article> UpdateWithTagAsync(Article article, List<string>? tagNames = null);

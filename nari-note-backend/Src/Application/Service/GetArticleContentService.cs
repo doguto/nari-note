@@ -26,16 +26,16 @@ public class GetArticleContentService
 
     public async Task<GetArticleContentResponse> ExecuteAsync(GetArticleContentRequest request, UserId? userId = null)
     {
-        var article = await articleRepository.FindForceByIdAsync(request.Id);
+        var article = await this.articleRepository.FindForceByIdAsync(request.Id);
 
         // 未公開（下書き・予約投稿）の記事は作者本人以外には存在自体を秘匿する
         var isAuthor = userId.HasValue && article.AuthorId == userId.Value;
-        if (!article.IsPubliclyVisibleAt(timeProvider.UtcNow()) && !isAuthor) throw new KeyNotFoundException($"記事{request.Id}が存在しません");
+        if (!article.IsPubliclyVisibleAt(this.timeProvider.UtcNow()) && !isAuthor) throw new KeyNotFoundException($"記事{request.Id}が存在しません");
 
         var isLiked = false;
         if (userId.HasValue)
         {
-            var like = await likeRepository.FindByUserAndArticleAsync(userId.Value, request.Id);
+            var like = await this.likeRepository.FindByUserAndArticleAsync(userId.Value, request.Id);
             isLiked = like != null;
         }
 

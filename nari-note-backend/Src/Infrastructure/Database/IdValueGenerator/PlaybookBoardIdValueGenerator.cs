@@ -10,7 +10,7 @@ public class PlaybookBoardIdValueGenerator : ValueGenerator<PlaybookBoardId>
 {
     const int CounterMax = 0xFFF;
 
-    static readonly Lock gate = new();
+    static readonly Lock Gate = new();
     static long lastMilliseconds;
     static int counter;
 
@@ -27,7 +27,7 @@ public class PlaybookBoardIdValueGenerator : ValueGenerator<PlaybookBoardId>
         var milliseconds = 0L;
         for (var i = 0; i < 6; i++) milliseconds = (milliseconds << 8) | bytes[i];
 
-        lock (gate)
+        lock (Gate)
         {
             if (milliseconds > lastMilliseconds)
             {

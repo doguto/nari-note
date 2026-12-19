@@ -12,11 +12,11 @@ public class S3ImageStorageGateway : IImageStorageGateway
 
     public S3ImageStorageGateway(IConfiguration configuration)
     {
-        bucketName = configuration["image_delivery_bucket_name"]!;
-        domain = configuration["image_delivery_domain"]!;
+        this.bucketName = configuration["image_delivery_bucket_name"]!;
+        this.domain = configuration["image_delivery_domain"]!;
     }
 
-    public string GetUserIconUrl(string userId) => $"https://{domain}/users/{userId}/icon";
+    public string GetUserIconUrl(string userId) => $"https://{this.domain}/users/{userId}/icon";
 
     public async Task<string> UploadUserIconAsync(string userId, Stream imageStream, string contentType)
     {
@@ -24,13 +24,13 @@ public class S3ImageStorageGateway : IImageStorageGateway
 
         var request = new PutObjectRequest
         {
-            BucketName = bucketName,
+            BucketName = this.bucketName,
             Key = key,
             InputStream = imageStream,
             ContentType = contentType,
         };
 
-        await s3Client.Value.PutObjectAsync(request);
+        await this.s3Client.Value.PutObjectAsync(request);
 
         return GetUserIconUrl(userId);
     }
@@ -39,11 +39,11 @@ public class S3ImageStorageGateway : IImageStorageGateway
     {
         var request = new DeleteObjectRequest
         {
-            BucketName = bucketName,
+            BucketName = this.bucketName,
             Key = $"users/{userId}/icon",
         };
 
-        await s3Client.Value.DeleteObjectAsync(request);
+        await this.s3Client.Value.DeleteObjectAsync(request);
     }
 
     public async Task<string> UploadArticleImageAsync(string userId, string imageId, Stream imageStream, string contentType)
@@ -52,14 +52,14 @@ public class S3ImageStorageGateway : IImageStorageGateway
 
         var request = new PutObjectRequest
         {
-            BucketName = bucketName,
+            BucketName = this.bucketName,
             Key = key,
             InputStream = imageStream,
             ContentType = contentType,
         };
 
-        await s3Client.Value.PutObjectAsync(request);
+        await this.s3Client.Value.PutObjectAsync(request);
 
-        return $"https://{domain}/{key}";
+        return $"https://{this.domain}/{key}";
     }
 }

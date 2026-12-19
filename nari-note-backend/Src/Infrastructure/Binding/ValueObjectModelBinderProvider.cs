@@ -14,7 +14,6 @@ public class ValueObjectModelBinderProvider : IModelBinderProvider
 
         var modelType = context.Metadata.ModelType;
 
-        // ValueObjectかどうかをチェック（From(int)メソッドを持つstruct型）
         if (modelType.IsValueType && 
             modelType.Namespace == typeof(ArticleId).Namespace &&
             modelType.GetMethod("From", new[] { typeof(int) }) != null)

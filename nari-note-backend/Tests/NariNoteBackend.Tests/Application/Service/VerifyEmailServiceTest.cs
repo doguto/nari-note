@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.Http;
 using NariNoteBackend.Application.Dto.Request;
+using NariNoteBackend.Application.Dto.Response;
 using NariNoteBackend.Application.Service;
 using NariNoteBackend.Domain.Entity;
 using NariNoteBackend.Domain.Repository;
@@ -16,9 +16,7 @@ public class VerifyEmailServiceTest
 
     static readonly DateTime Now = TestTimeProvider.DefaultUtcNow;
 
-    readonly ICookieOptionsHelper cookieOptionsHelper = Substitute.For<ICookieOptionsHelper>();
     readonly IEmailVerificationRepository emailVerificationRepository = Substitute.For<IEmailVerificationRepository>();
-    readonly HttpResponse httpResponse = new DefaultHttpContext().Response;
     readonly IJwtHelper jwtHelper = Substitute.For<IJwtHelper>();
     readonly VerifyEmailService service;
     readonly User user = new UserBuilder().EmailUnverified().Build();
@@ -27,20 +25,14 @@ public class VerifyEmailServiceTest
     public VerifyEmailServiceTest()
     {
         this.jwtHelper.GenerateToken(this.user).Returns("jwt-token");
-        this.cookieOptionsHelper
-            .CreateAuthCookieOptions(Arg.Any<TimeSpan>())
-            .Returns(new CookieOptions { HttpOnly = true, Path = "/" });
 
         this.service = new VerifyEmailService(
             this.userRepository,
             this.emailVerificationRepository,
             this.jwtHelper,
-            this.cookieOptionsHelper,
             new TestTimeProvider()
         );
     }
-
-    string SetCookieHeader => this.httpResponse.Headers.SetCookie.ToString();
 
     EmailVerification SetupVerification(DateTime expiresAt, bool isUsed = false)
     {
@@ -50,9 +42,9 @@ public class VerifyEmailServiceTest
         return verification;
     }
 
-    Task Execute()
+    Task<(AuthResponse Response, string Token)> Execute()
     {
-        return this.service.ExecuteAsync(new VerifyEmailRequest { Token = Token }, this.httpResponse);
+        return this.service.ExecuteAsync(new VerifyEmailRequest { Token = Token });
     }
 
     [Fact]
@@ -60,14 +52,14 @@ public class VerifyEmailServiceTest
     {
         var verification = SetupVerification(Now.AddHours(1));
 
-        var response = await this.service.ExecuteAsync(new VerifyEmailRequest { Token = Token }, this.httpResponse);
+        var (response, token) = await Execute();
 
         Assert.Equal(this.user.Id, response.UserId);
         Assert.True(verification.IsUsed);
         await this.emailVerificationRepository.Received(1).UpdateAsync(verification);
         Assert.True(this.user.IsEmailVerified);
         await this.userRepository.Received(1).UpdateAsync(this.user);
-        Assert.Contains("authToken=jwt-token", SetCookieHeader);
+        Assert.Equal("jwt-token", token);
     }
 
     [Fact]
@@ -79,12 +71,12 @@ public class VerifyEmailServiceTest
             .GenerateToken(this.user)
             .Returns(_ => $"jwt-{this.user.SecurityStamp}");
 
-        await Execute();
+        var (_, token) = await Execute();
 
         // 認証前に別の人がサインインしていても、そのトークンは使えなくなる
         Assert.NotNull(this.user.SecurityStamp);
         // 新しく発行するトークンは更新後の SecurityStamp で作る
-        Assert.Contains($"authToken=jwt-{this.user.SecurityStamp}", SetCookieHeader);
+        Assert.Equal($"jwt-{this.user.SecurityStamp}", token);
     }
 
     [Fact]
@@ -159,7 +151,7 @@ public class VerifyEmailServiceTest
         await Assert.ThrowsAsync<ArgumentException>(Execute);
 
         Assert.False(this.user.IsEmailVerified);
-        Assert.Equal("", SetCookieHeader);
+        this.jwtHelper.DidNotReceiveWithAnyArgs().GenerateToken(null!);
     }
 
     [Fact]
@@ -170,7 +162,7 @@ public class VerifyEmailServiceTest
         await Assert.ThrowsAsync<ArgumentException>(Execute);
 
         await this.userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
-        Assert.Equal("", SetCookieHeader);
+        this.jwtHelper.DidNotReceiveWithAnyArgs().GenerateToken(null!);
     }
 
     [Fact]
@@ -179,6 +171,6 @@ public class VerifyEmailServiceTest
         await Assert.ThrowsAsync<ArgumentException>(Execute);
 
         await this.userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
-        Assert.Equal("", SetCookieHeader);
+        this.jwtHelper.DidNotReceiveWithAnyArgs().GenerateToken(null!);
     }
 }

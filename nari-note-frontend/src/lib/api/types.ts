@@ -385,10 +385,6 @@ export interface KifuDto {
   sortOrder: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface LogoutRequest {
-}
-
 export interface MergePlaybookNodesRequest {
   id?: string;
   boardId: string;

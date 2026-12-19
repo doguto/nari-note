@@ -7,41 +7,33 @@ namespace NariNoteBackend.Application.Service;
 
 public class SignInService
 {
-    readonly ICookieOptionsHelper cookieOptionsHelper;
     readonly IJwtHelper jwtHelper;
     readonly IUserRepository userRepository;
 
     public SignInService(
         IUserRepository userRepository,
-        IJwtHelper jwtHelper,
-        ICookieOptionsHelper cookieOptionsHelper
+        IJwtHelper jwtHelper
     )
     {
         this.userRepository = userRepository;
         this.jwtHelper = jwtHelper;
-        this.cookieOptionsHelper = cookieOptionsHelper;
     }
 
-    public async Task<AuthResponse> ExecuteAsync(SignInRequest request, HttpResponse response)
+    public async Task<(AuthResponse Response, string Token)> ExecuteAsync(SignInRequest request)
     {
-        var user = await userRepository.FindByUsernameOrEmailAsync(request.UsernameOrEmail);
+        var user = await this.userRepository.FindByUsernameOrEmailAsync(request.UsernameOrEmail);
         if (user == null) throw new ArgumentException("ユーザー名またはパスワードが正しくありません");
 
         var isPasswordValid = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
         if (!isPasswordValid) throw new ArgumentException("ユーザー名またはパスワードが正しくありません");
 
-        var token = jwtHelper.GenerateToken(user);
+        var token = this.jwtHelper.GenerateToken(user);
 
-        // HttpOnly Cookieにトークンを設定
-        var cookieOptions = cookieOptionsHelper.CreateAuthCookieOptions(
-            TimeSpan.FromHours(jwtHelper.GetExpiration())
-        );
-        response.Cookies.Append("authToken", token, cookieOptions);
-
-        return new AuthResponse
+        var response = new AuthResponse
         {
             UserId = user.Id,
             IsEmailVerified = user.IsEmailVerified
         };
+        return (response, token);
     }
 }
