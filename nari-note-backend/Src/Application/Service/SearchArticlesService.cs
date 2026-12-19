@@ -16,7 +16,7 @@ public class SearchArticlesService
 
     public async Task<SearchArticlesResponse> ExecuteAsync(SearchArticlesRequest request)
     {
-        var (articles, totalCount) = await articleRepository.SearchSummariesAsync(request.Keyword, request.Limit, request.Offset);
+        var (articles, totalCount) = await this.articleRepository.SearchSummariesAsync(request.Keyword, request.Limit, request.Offset);
 
         var articleDtos = articles.Select(a => new ArticleThumbnailDto
         {

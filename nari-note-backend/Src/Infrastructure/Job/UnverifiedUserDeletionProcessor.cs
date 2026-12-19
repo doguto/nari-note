@@ -27,10 +27,10 @@ public class UnverifiedUserDeletionProcessor
 
     public async Task<int> ProcessAsync()
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         // 有効な確認トークンが残っているユーザーは、作成から期間が経過していても削除しない（再度サインアップした直後など）
-        var deleted = await userRepository.DeleteStaleUnverifiedAsync(now - Retention, now);
-        if (deleted > 0) logger.LogInformation("Unverified users deleted. Count={Count}", deleted);
+        var deleted = await this.userRepository.DeleteStaleUnverifiedAsync(now - Retention, now);
+        if (deleted > 0) this.logger.LogInformation("Unverified users deleted. Count={Count}", deleted);
 
         return deleted;
     }

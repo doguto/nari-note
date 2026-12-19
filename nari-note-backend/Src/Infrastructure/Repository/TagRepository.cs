@@ -20,14 +20,14 @@ public class TagRepository : ITagRepository
 
     public async Task<Tag> CreateAsync(Tag entity)
     {
-        context.Tags.Add(entity);
-        await context.SaveChangesAsync();
+        this.context.Tags.Add(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<Tag?> FindByIdAsync(TagId id)
     {
-        return await context.Tags
+        return await this.context.Tags
                             .Include(t => t.ArticleTags)
                             .FirstOrDefaultAsync(t => t.Id == id);
     }
@@ -42,18 +42,18 @@ public class TagRepository : ITagRepository
 
     public async Task<Tag> UpdateAsync(Tag entity)
     {
-        context.Tags.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.Tags.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task DeleteAsync(TagId id)
     {
-        var tag = await context.Tags.FindAsync(id);
+        var tag = await this.context.Tags.FindAsync(id);
         if (tag != null)
         {
-            context.Tags.Remove(tag);
-            await context.SaveChangesAsync();
+            this.context.Tags.Remove(tag);
+            await this.context.SaveChangesAsync();
         }
     }
 
@@ -61,9 +61,9 @@ public class TagRepository : ITagRepository
     {
         // 公開日時を過ぎていない予約投稿は集計に含めない
         // タグページでは講座の記事も講座として表示するため、講座の記事も集計に含める
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
 
-        return await context.Tags
+        return await this.context.Tags
             .AsNoTracking()
             .Include(t => t.ArticleTags.Where(at => 
                 at.Article.PublishedAt.HasValue && 

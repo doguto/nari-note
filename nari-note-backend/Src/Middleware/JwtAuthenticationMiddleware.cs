@@ -38,7 +38,7 @@ public class JwtAuthenticationMiddleware
             if (allowUnauthenticated)
             {
                 // 認証不要または任意認証の場合、認証なしで次のミドルウェアに進む
-                await next(context);
+                await this.next(context);
                 return;
             }
 
@@ -63,7 +63,7 @@ public class JwtAuthenticationMiddleware
             if (allowUnauthenticated)
             {
                 // 認証不要または任意認証の場合、トークンが無効でも次のミドルウェアに進む
-                await next(context);
+                await this.next(context);
                 return;
             }
 
@@ -87,7 +87,7 @@ public class JwtAuthenticationMiddleware
         {
             if (allowUnauthenticated)
             {
-                await next(context);
+                await this.next(context);
                 return;
             }
 
@@ -117,7 +117,7 @@ public class JwtAuthenticationMiddleware
 
             if (allowUnauthenticated)
             {
-                await next(context);
+                await this.next(context);
                 return;
             }
 
@@ -154,7 +154,7 @@ public class JwtAuthenticationMiddleware
         context.Items["UserName"] = userName;
         context.Items["IsEmailVerified"] = user.IsEmailVerified;
 
-        await next(context);
+        await this.next(context);
     }
 
     static bool IsSecurityStampValid(User user, string? tokenSecurityStamp)

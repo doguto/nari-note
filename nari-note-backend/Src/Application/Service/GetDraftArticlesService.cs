@@ -16,7 +16,7 @@ public class GetDraftArticlesService
 
     public async Task<GetDraftArticlesResponse> ExecuteAsync(UserId authorId)
     {
-        var articles = await articleRepository.FindDraftSummariesByAuthorAsync(authorId);
+        var articles = await this.articleRepository.FindDraftSummariesByAuthorAsync(authorId);
 
         var articleDtos = articles.Select(a => new ArticleThumbnailDto
         {

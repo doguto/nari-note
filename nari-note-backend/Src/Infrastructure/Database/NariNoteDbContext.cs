@@ -51,7 +51,7 @@ public class NariNoteDbContext : DbContext
     // 明示的に設定された値（シードデータ等）は上書きしない
     void SetTimestampsOnAdded()
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
 
         foreach (var entry in ChangeTracker.Entries<EntityBase>())
         {

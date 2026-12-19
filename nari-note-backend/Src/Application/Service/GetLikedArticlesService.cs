@@ -16,7 +16,7 @@ public class GetLikedArticlesService
 
     public async Task<GetLikedArticlesResponse> ExecuteAsync(GetLikedArticlesRequest request)
     {
-        var (articles, totalCount) = await likeRepository.FindLikedArticleSummariesByUserAsync(request.UserId, request.Limit, request.Offset);
+        var (articles, totalCount) = await this.likeRepository.FindLikedArticleSummariesByUserAsync(request.UserId, request.Limit, request.Offset);
 
         var articleDtos = articles.Select(a => new ArticleThumbnailDto
         {

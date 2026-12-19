@@ -34,11 +34,11 @@ public class ResendVerificationEmailService
 
     public async Task<ResendVerificationEmailResponse> ExecuteAsync(UserId userId)
     {
-        var user = await userRepository.FindForceByIdAsync(userId);
+        var user = await this.userRepository.FindForceByIdAsync(userId);
         if (user.IsEmailVerified) throw new ConflictException("メールアドレスは既に認証済みです");
 
-        var now = timeProvider.UtcNow();
-        var latest = await emailVerificationRepository.FindLatestByUserIdAsync(userId);
+        var now = this.timeProvider.UtcNow();
+        var latest = await this.emailVerificationRepository.FindLatestByUserIdAsync(userId);
         // 連続送信を防ぐため、直近の送信から一定時間が経過するまで再送を拒否する
         if (AuthEmailCooldown.IsActive(latest?.CreatedAt, now))
         {
@@ -53,9 +53,9 @@ public class ResendVerificationEmailService
             Token = guid.ToString(),
             ExpiresAt = now.AddHours(24)
         };
-        await emailVerificationRepository.CreateAsync(emailVerification);
+        await this.emailVerificationRepository.CreateAsync(emailVerification);
 
-        await outboxMessageRepository.AddAsync(
+        await this.outboxMessageRepository.AddAsync(
             OutboxMessage.ForEmail(this.emailMessageStore.SignupMessage(user.Email, guid), now)
         );
 

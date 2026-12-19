@@ -33,7 +33,7 @@ public class CreateArticleService
         // 講座に記事を追加する場合、講座の所有者であることを検証
         if (request.CourseId.HasValue)
         {
-            var course = await courseRepository.FindForceByIdAsync(request.CourseId.Value);
+            var course = await this.courseRepository.FindForceByIdAsync(request.CourseId.Value);
 
             if (course.UserId != request.AuthorId)
             {
@@ -48,7 +48,7 @@ public class CreateArticleService
         }
         else if (request.IsPublished)
         {
-            publishedAt = timeProvider.UtcNow();
+            publishedAt = this.timeProvider.UtcNow();
         }
 
         var article = new Article
@@ -61,11 +61,11 @@ public class CreateArticleService
             PublishedAt = publishedAt
         };
 
-        var created = await articleRepository.CreateAsync(article);
+        var created = await this.articleRepository.CreateAsync(article);
 
         if (request.Tags.Count > 0)
         {
-            await articleRepository.UpdateWithTagAsync(created, request.Tags);
+            await this.articleRepository.UpdateWithTagAsync(created, request.Tags);
         }
 
         if (request.Kifus.Count > 0)
@@ -77,7 +77,7 @@ public class CreateArticleService
                 KifuText = k.KifuText,
                 SortOrder = k.SortOrder
             }).ToList();
-            await kifuRepository.ReplaceAllByArticleIdAsync(created.Id, kifus);
+            await this.kifuRepository.ReplaceAllByArticleIdAsync(created.Id, kifus);
         }
 
         return new CreateArticleResponse

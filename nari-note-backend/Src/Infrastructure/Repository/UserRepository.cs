@@ -17,7 +17,7 @@ public class UserRepository : IUserRepository
 
     public async Task<User?> FindByIdAsync(UserId id)
     {
-        return await context.Users.FindAsync(id);
+        return await this.context.Users.FindAsync(id);
     }
 
     public async Task<User> FindForceByIdAsync(UserId id)
@@ -30,18 +30,18 @@ public class UserRepository : IUserRepository
 
     public async Task<User> UpdateAsync(User entity)
     {
-        context.Users.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.Users.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task DeleteAsync(UserId id)
     {
-        var user = await context.Users.FindAsync(id);
+        var user = await this.context.Users.FindAsync(id);
         if (user != null)
         {
-            context.Users.Remove(user);
-            await context.SaveChangesAsync();
+            this.context.Users.Remove(user);
+            await this.context.SaveChangesAsync();
         }
     }
 
@@ -50,27 +50,27 @@ public class UserRepository : IUserRepository
         var normalizedEmail = User.NormalizeEmail(email);
 
         // lower("Email") の一意インデックスを利用して大文字小文字を区別せずに照合する
-        return await context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+        return await this.context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
     }
 
     public async Task<User?> FindByUsernameOrEmailAsync(string usernameOrEmail)
     {
         var normalizedEmail = User.NormalizeEmail(usernameOrEmail);
 
-        return await context.Users
+        return await this.context.Users
             .FirstOrDefaultAsync(u => u.Name == usernameOrEmail || u.Email.ToLower() == normalizedEmail);
     }
 
     public async Task<bool> ExistsByNameAsync(string name, UserId? excludeUserId = null)
     {
-        return await context.Users.AnyAsync(u => u.Name == name && (excludeUserId == null || u.Id != excludeUserId));
+        return await this.context.Users.AnyAsync(u => u.Name == name && (excludeUserId == null || u.Id != excludeUserId));
     }
 
     public async Task<int> DeleteStaleUnverifiedAsync(DateTime createdBefore, DateTime now)
     {
         // 条件の判定と削除を 1 つの DELETE で行い、判定後に認証されたユーザーを削除しないようにする
         // 確認トークン等の関連データは Cascade で削除される
-        return await context.Users
+        return await this.context.Users
             .Where(u => !u.IsEmailVerified
                         && u.CreatedAt < createdBefore
                         && !u.EmailVerifications.Any(ev => !ev.IsUsed && ev.ExpiresAt >= now))
@@ -79,8 +79,8 @@ public class UserRepository : IUserRepository
 
     public async Task<User> CreateAsync(User user)
     {
-        context.Users.Add(user);
-        await context.SaveChangesAsync();
+        this.context.Users.Add(user);
+        await this.context.SaveChangesAsync();
         return user;
     }
 }

@@ -16,7 +16,7 @@ public class GetArticlesService
 
     public async Task<GetArticlesResponse> ExecuteAsync(GetArticlesRequest request)
     {
-        var articles = await articleRepository.FindLatestSingleSummariesAsync(request.Limit, request.Offset);
+        var articles = await this.articleRepository.FindLatestSingleSummariesAsync(request.Limit, request.Offset);
 
         var articleDtos = articles.Select(a => new ArticleThumbnailDto
         {

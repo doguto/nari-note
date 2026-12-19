@@ -16,15 +16,15 @@ public class OutboxMessageRepository : IOutboxMessageRepository
 
     public async Task AddAsync(OutboxMessage message)
     {
-        context.OutboxMessages.Add(message);
-        await context.SaveChangesAsync();
+        this.context.OutboxMessages.Add(message);
+        await this.context.SaveChangesAsync();
     }
 
     public async Task<IReadOnlyList<OutboxMessage>> ClaimPendingAsync(int batchSize, DateTime now, TimeSpan lease)
     {
         var leaseUntil = now + lease;
 
-        return await context.OutboxMessages
+        return await this.context.OutboxMessages
             .FromSql($"""
                 UPDATE "OutboxMessages"
                 SET "Attempts" = "Attempts" + 1,
@@ -46,7 +46,7 @@ public class OutboxMessageRepository : IOutboxMessageRepository
 
     public async Task SaveResultAsync(OutboxMessage message)
     {
-        context.OutboxMessages.Update(message);
-        await context.SaveChangesAsync();
+        this.context.OutboxMessages.Update(message);
+        await this.context.SaveChangesAsync();
     }
 }

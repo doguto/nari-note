@@ -35,7 +35,7 @@ public class SignUpService
     public async Task<SignUpResponse> ExecuteAsync(SignUpRequest request)
     {
         // メールアドレスの登録有無によらず同じレスポンスを返す（ユーザー列挙攻撃防止）
-        var existingUser = await userRepository.FindByEmailAsync(request.Email);
+        var existingUser = await this.userRepository.FindByEmailAsync(request.Email);
         if (existingUser == null)
         {
             await CreateUserAsync(request);
@@ -48,14 +48,14 @@ public class SignUpService
         {
             // 未認証のアカウントは、今回の入力内容を載せた確認メールを送る
             // 名前・パスワードは確認メールのリンクで認証されたときに反映する（メールアドレスの持ち主が入力した値を使うため）
-            if (await userRepository.ExistsByNameAsync(request.Name, existingUser.Id))
+            if (await this.userRepository.ExistsByNameAsync(request.Name, existingUser.Id))
             {
                 throw new ConflictException("このユーザー名は既に使用されています");
             }
 
             // 同じアドレスへの連続送信を防ぐ。登録有無が漏れないよう、エラーにはせず送信だけを止める
-            var latest = await emailVerificationRepository.FindLatestByUserIdAsync(existingUser.Id);
-            if (AuthEmailCooldown.IsActive(latest?.CreatedAt, timeProvider.UtcNow())) return new SignUpResponse();
+            var latest = await this.emailVerificationRepository.FindLatestByUserIdAsync(existingUser.Id);
+            if (AuthEmailCooldown.IsActive(latest?.CreatedAt, this.timeProvider.UtcNow())) return new SignUpResponse();
 
             await SendVerificationEmailAsync(existingUser, request.Name, HashPassword(request.Password));
         }
@@ -67,13 +67,13 @@ public class SignUpService
     async Task NotifyAlreadyRegisteredAsync(User user)
     {
         // 同じアドレスへの連続送信を防ぐ。登録有無が漏れないよう、エラーにはせず送信だけを止める
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         if (AuthEmailCooldown.IsActive(user.AlreadyRegisteredNotifiedAt, now)) return;
 
         user.AlreadyRegisteredNotifiedAt = now;
-        await userRepository.UpdateAsync(user);
+        await this.userRepository.UpdateAsync(user);
 
-        await outboxMessageRepository.AddAsync(
+        await this.outboxMessageRepository.AddAsync(
             OutboxMessage.ForEmail(this.emailMessageStore.AlreadyRegisteredMessage(user.Email), now)
         );
     }
@@ -81,7 +81,7 @@ public class SignUpService
     async Task CreateUserAsync(SignUpRequest request)
     {
         // 名前の重複確認は新規作成時のみ行う（既存メールの分岐に置くとメールの登録有無が漏れるため）
-        if (await userRepository.ExistsByNameAsync(request.Name))
+        if (await this.userRepository.ExistsByNameAsync(request.Name))
         {
             throw new ConflictException("このユーザー名は既に使用されています");
         }
@@ -95,12 +95,12 @@ public class SignUpService
             PasswordHash = passwordHash
         };
 
-        var createdUser = await userRepository.CreateAsync(user);
+        var createdUser = await this.userRepository.CreateAsync(user);
 
         await SendVerificationEmailAsync(createdUser, createdUser.Name, createdUser.PasswordHash);
 
-        var now = timeProvider.UtcNow();
-        await outboxMessageRepository.AddAsync(OutboxMessage.ForDiscordEmbed(
+        var now = this.timeProvider.UtcNow();
+        await this.outboxMessageRepository.AddAsync(OutboxMessage.ForDiscordEmbed(
             new DiscordEmbed
             {
                 Title = "新規ユーザー登録",
@@ -124,7 +124,7 @@ public class SignUpService
 
     async Task SendVerificationEmailAsync(User user, string name, string passwordHash)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         var guid = Guid.NewGuid();
         var emailVerification = new EmailVerification
         {
@@ -134,9 +134,9 @@ public class SignUpService
             Name = name,
             PasswordHash = passwordHash
         };
-        await emailVerificationRepository.CreateAsync(emailVerification);
+        await this.emailVerificationRepository.CreateAsync(emailVerification);
 
-        await outboxMessageRepository.AddAsync(
+        await this.outboxMessageRepository.AddAsync(
             OutboxMessage.ForEmail(this.emailMessageStore.SignupMessage(user.Email, guid), now)
         );
     }

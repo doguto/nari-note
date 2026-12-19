@@ -22,7 +22,7 @@ public class GetCurrentUserService
     )
     {
         var profileImage = currentUserId.HasValue
-            ? imageStorageGateway.GetUserIconUrl(currentUserId.Value.Value.ToString())
+            ? this.imageStorageGateway.GetUserIconUrl(currentUserId.Value.Value.ToString())
             : null;
 
         return new AuthResponse

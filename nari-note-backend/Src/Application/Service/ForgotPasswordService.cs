@@ -33,14 +33,14 @@ public class ForgotPasswordService
 
     public async Task<ForgotPasswordResponse> ExecuteAsync(ForgotPasswordRequest request)
     {
-        var user = await userRepository.FindByEmailAsync(request.Email);
+        var user = await this.userRepository.FindByEmailAsync(request.Email);
 
         // メールが存在しない場合でも同じレスポンスを返す（ユーザー列挙攻撃防止）
         if (user == null) return new ForgotPasswordResponse();
 
         // 同じアドレスへの連続送信を防ぐ。登録有無が漏れないよう、エラーにはせず送信だけを止める
-        var now = timeProvider.UtcNow();
-        var latest = await passwordResetTokenRepository.FindLatestByUserIdAsync(user.Id);
+        var now = this.timeProvider.UtcNow();
+        var latest = await this.passwordResetTokenRepository.FindLatestByUserIdAsync(user.Id);
         if (AuthEmailCooldown.IsActive(latest?.CreatedAt, now)) return new ForgotPasswordResponse();
 
         var tokenGuid = Guid.NewGuid();
@@ -51,10 +51,10 @@ public class ForgotPasswordService
             ExpiresAt = now.AddHours(1),
         };
 
-        await passwordResetTokenRepository.CreateAsync(passwordResetToken);
+        await this.passwordResetTokenRepository.CreateAsync(passwordResetToken);
 
         var message = this.emailMessageStore.ForgotPasswordMessage(user.Email, tokenGuid);
-        await outboxMessageRepository.AddAsync(OutboxMessage.ForEmail(message, now));
+        await this.outboxMessageRepository.AddAsync(OutboxMessage.ForEmail(message, now));
 
         return new ForgotPasswordResponse();
     }

@@ -22,14 +22,14 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<Article> CreateAsync(Article article)
     {
-        context.Articles.Add(article);
-        await context.SaveChangesAsync();
+        this.context.Articles.Add(article);
+        await this.context.SaveChangesAsync();
         return article;
     }
 
     public async Task<Article?> FindByIdAsync(ArticleId id)
     {
-        var query = context.Articles
+        var query = this.context.Articles
                             .Include(a => a.Author)
                             .Include(a => a.Course)
                             .Include(a => a.ArticleTags)
@@ -51,14 +51,14 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<Article> UpdateAsync(Article entity)
     {
-        context.Articles.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.Articles.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<List<Article>> FindByAuthorAsync(UserId authorId)
     {
-        var query = context.Articles
+        var query = this.context.Articles
                            .AsNoTracking()
                            .Include(a => a.Author)
                            .Include(a => a.ArticleTags)
@@ -73,20 +73,20 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<(List<ArticleSummary> Articles, int TotalCount)> FindSummariesByTagAsync(string tagName, int limit, int offset)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         var visibilityFilter = IsPubliclyVisible(now);
 
         // タグ ID を先に確定させ、プランナが ArticleTags.TagId の統計から件数を見積もれるようにする
         // タグ名は大文字小文字を区別せずに一致させる（大文字小文字違いの別タグも含む）
         var normalizedTagName = tagName.ToLowerInvariant();
-        var tagIds = await context.Tags
+        var tagIds = await this.context.Tags
                                   .Where(t => t.Name.ToLower() == normalizedTagName)
                                   .Select(t => t.Id)
                                   .ToListAsync();
         if (tagIds.Count == 0) return (new List<ArticleSummary>(), 0);
 
         // 講座の記事はタグ別の講座一覧側で講座として表示するため除外する
-        var query = context.Articles
+        var query = this.context.Articles
                            .Where(a => a.ArticleTags.Any(at => tagIds.Contains(at.TagId)))
                            .Where(IsStandalone())
                            .Where(visibilityFilter);
@@ -104,12 +104,12 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<(List<ArticleSummary> Articles, int TotalCount)> FindPublishedSummariesByAuthorAsync(UserId authorId, int limit, int offset)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         var visibilityFilter = IsPubliclyVisible(now);
 
         // 下書きに加え、公開日時を過ぎていない予約投稿も第三者には見せない
         // 講座に属する記事は講座一覧側で表示するため除外する
-        var query = context.Articles
+        var query = this.context.Articles
                            .Where(a => a.AuthorId == authorId)
                            .Where(IsStandalone())
                            .Where(visibilityFilter);
@@ -127,19 +127,19 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<Article> UpdateWithTagAsync(Article article, List<string>? tagNames = null)
     {
-        context.Articles.Update(article);
+        this.context.Articles.Update(article);
 
         if (tagNames != null)
         {
             // Remove existing ArticleTags
-            var existingArticleTags = await context.ArticleTags
+            var existingArticleTags = await this.context.ArticleTags
                                                    .Where(at => at.ArticleId == article.Id)
                                                    .ToListAsync();
-            context.ArticleTags.RemoveRange(existingArticleTags);
+            this.context.ArticleTags.RemoveRange(existingArticleTags);
 
             if (tagNames.Count > 0)
             {
-                var existingTags = await context.Tags
+                var existingTags = await this.context.Tags
                                                 .Where(t => tagNames.Contains(t.Name))
                                                 .ToListAsync();
 
@@ -151,8 +151,8 @@ public class ArticleRepository : IArticleRepository
 
                 if (newTags.Count > 0)
                 {
-                    context.Tags.AddRange(newTags);
-                    await context.SaveChangesAsync(); // Save to get Tag IDs
+                    this.context.Tags.AddRange(newTags);
+                    await this.context.SaveChangesAsync(); // Save to get Tag IDs
                 }
 
                 // Combine all tags
@@ -163,36 +163,36 @@ public class ArticleRepository : IArticleRepository
                 {
                     ArticleId = article.Id,
                     TagId = tag.Id,
-                    CreatedAt = timeProvider.UtcNow(),
+                    CreatedAt = this.timeProvider.UtcNow(),
                     Article = article,
                     Tag = tag
                 }).ToList();
 
-                context.ArticleTags.AddRange(articleTags);
+                this.context.ArticleTags.AddRange(articleTags);
             }
         }
 
-        await context.SaveChangesAsync();
+        await this.context.SaveChangesAsync();
         return article;
     }
 
     public async Task DeleteAsync(ArticleId id)
     {
-        var article = await context.Articles.FindAsync(id);
+        var article = await this.context.Articles.FindAsync(id);
         if (article != null)
         {
-            context.Articles.Remove(article);
-            await context.SaveChangesAsync();
+            this.context.Articles.Remove(article);
+            await this.context.SaveChangesAsync();
         }
     }
 
     public async Task<List<ArticleSummary>> FindLatestSingleSummariesAsync(int limit, int offset)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         var visibilityFilter = IsPubliclyVisible(now);
 
         // 講座の記事は取得しない
-        var query = context.Articles
+        var query = this.context.Articles
                            .Where(visibilityFilter)
                            .Where(IsStandalone())
                            .OrderByDescending(a => a.PublishedAt)
@@ -205,7 +205,7 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<List<ArticleSummary>> FindDraftSummariesByAuthorAsync(UserId authorId)
     {
-        var query = context.Articles
+        var query = this.context.Articles
                            .Where(a => a.AuthorId == authorId && !a.PublishedAt.HasValue)
                            .OrderByDescending(a => a.UpdatedAt)
                            .ThenByDescending(a => a.Id);
@@ -215,10 +215,10 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<(List<ArticleSummary> Articles, int TotalCount)> SearchSummariesAsync(string keyword, int limit, int offset)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         var searchFilter = IsPubliclyVisibleAndContainsKeyword(now, keyword);
 
-        var query = context.Articles
+        var query = this.context.Articles
                            .Where(IsStandalone())
                            .Where(searchFilter);
 
@@ -235,11 +235,11 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<int> CountByAuthorAsync(UserId authorId)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         var visibilityFilter = IsPubliclyVisible(now);
 
         // 作者別の記事一覧と件数を揃えるため、講座に属する記事は数えない
-        return await context.Articles
+        return await this.context.Articles
                             .Where(a => a.AuthorId == authorId)
                             .Where(IsStandalone())
                             .Where(visibilityFilter)

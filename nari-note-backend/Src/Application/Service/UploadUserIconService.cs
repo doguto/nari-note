@@ -29,12 +29,12 @@ public class UploadUserIconService
         await using var stream = file.OpenReadStream();
         ImageFileValidator.Validate(file, stream);
 
-        var iconUrl = await imageStorageGateway.UploadUserIconAsync(userId.Value.ToString(), stream, file.ContentType);
+        var iconUrl = await this.imageStorageGateway.UploadUserIconAsync(userId.Value.ToString(), stream, file.ContentType);
 
-        var user = await userRepository.FindForceByIdAsync(userId);
+        var user = await this.userRepository.FindForceByIdAsync(userId);
         user.ProfileImage = iconUrl;
-        user.UpdatedAt = timeProvider.UtcNow();
-        await userRepository.UpdateAsync(user);
+        user.UpdatedAt = this.timeProvider.UtcNow();
+        await this.userRepository.UpdateAsync(user);
 
         return new UploadUserIconResponse { UserIconImageUrl = iconUrl };
     }

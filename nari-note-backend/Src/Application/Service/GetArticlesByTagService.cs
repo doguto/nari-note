@@ -25,7 +25,7 @@ public class GetArticlesByTagService
             throw new ValidationException("タグ名に使用できない文字が含まれています");
         }
 
-        var (articles, totalCount) = await articleRepository.FindSummariesByTagAsync(request.TagName, request.Limit, request.Offset);
+        var (articles, totalCount) = await this.articleRepository.FindSummariesByTagAsync(request.TagName, request.Limit, request.Offset);
 
         return new GetArticlesByTagResponse
         {

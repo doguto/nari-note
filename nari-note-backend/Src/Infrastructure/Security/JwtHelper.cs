@@ -23,20 +23,20 @@ public class JwtHelper : IJwtHelper
     {
         this.timeProvider = timeProvider;
 
-        secret = configuration["Jwt:Secret"]
+        this.secret = configuration["Jwt:Secret"]
                  ?? throw new InvalidOperationException("JWT Secret is not configured");
-        issuer = configuration["Jwt:Issuer"]
+        this.issuer = configuration["Jwt:Issuer"]
                  ?? throw new InvalidOperationException("JWT Issuer is not configured");
-        audience = configuration["Jwt:Audience"]
+        this.audience = configuration["Jwt:Audience"]
                    ?? throw new InvalidOperationException("JWT Audience is not configured");
-        expirationInHours = int.Parse(configuration["Jwt:ExpirationInHours"] ?? "24");
+        this.expirationInHours = int.Parse(configuration["Jwt:ExpirationInHours"] ?? "24");
     }
 
-    SymmetricSecurityKey SymmetricSecurityKey => new(Encoding.UTF8.GetBytes(secret));
+    SymmetricSecurityKey SymmetricSecurityKey => new(Encoding.UTF8.GetBytes(this.secret));
 
     public int GetExpiration()
     {
-        return expirationInHours;
+        return this.expirationInHours;
     }
 
     public ClaimsPrincipal? ValidateToken(string token)
@@ -54,9 +54,9 @@ public class JwtHelper : IJwtHelper
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = SymmetricSecurityKey,
                     ValidateIssuer = true,
-                    ValidIssuer = issuer,
+                    ValidIssuer = this.issuer,
                     ValidateAudience = true,
-                    ValidAudience = audience,
+                    ValidAudience = this.audience,
                     ValidateLifetime = true,
                     // 発行時と同じ TimeProvider で有効期限を判定する
                     LifetimeValidator = IsWithinLifetime,
@@ -103,10 +103,10 @@ public class JwtHelper : IJwtHelper
         if (user.SecurityStamp != null) claims.Add(new Claim(SecurityStampClaimType, user.SecurityStamp));
 
         var token = new JwtSecurityToken(
-            issuer,
-            audience,
+            this.issuer,
+            this.audience,
             claims,
-            expires: timeProvider.UtcNow().AddHours(expirationInHours),
+            expires: this.timeProvider.UtcNow().AddHours(this.expirationInHours),
             signingCredentials: credentials
         );
 
@@ -137,7 +137,7 @@ public class JwtHelper : IJwtHelper
         TokenValidationParameters validationParameters
     )
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         if (!expires.HasValue) return false;
         if (notBefore.HasValue && notBefore.Value > now) return false;
 

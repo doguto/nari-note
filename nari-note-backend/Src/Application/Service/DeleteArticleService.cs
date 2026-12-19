@@ -16,9 +16,9 @@ public class DeleteArticleService
 
     public async Task ExecuteAsync(UserId userId, DeleteArticleRequest request)
     {
-        var article = await articleRepository.FindForceByIdAsync(request.Id);
+        var article = await this.articleRepository.FindForceByIdAsync(request.Id);
         if (article.AuthorId != userId) throw new ForbiddenException("この記事を削除する権限がありません");
             
-        await articleRepository.DeleteAsync(request.Id);
+        await this.articleRepository.DeleteAsync(request.Id);
     }
 }

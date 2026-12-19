@@ -22,7 +22,7 @@ public class TagsController : ControllerBase
     public async Task<ActionResult<GetPopularTagsResponse>> GetPopularTags()
     {
         var request = new GetPopularTagsRequest();
-        var response = await getPopularTagsService.ExecuteAsync(request);
+        var response = await this.getPopularTagsService.ExecuteAsync(request);
         return Ok(response);
     }
 }

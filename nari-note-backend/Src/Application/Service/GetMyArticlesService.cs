@@ -16,7 +16,7 @@ public class GetMyArticlesService
 
     public async Task<GetMyArticlesResponse> ExecuteAsync(UserId authorId)
     {
-        var articles = await articleRepository.FindByAuthorAsync(authorId);
+        var articles = await this.articleRepository.FindByAuthorAsync(authorId);
 
         var articleDtos = articles.Select(a => new ArticleThumbnailDto
         {
