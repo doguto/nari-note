@@ -137,6 +137,29 @@ public class ArticlesControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task 大文字小文字だけが違うタグは既存のタグとして扱う()
+    {
+        var author = new UserBuilder().Build();
+        await SeedAsync(author, TestEntity.Tag("Shogi"));
+
+        var response = await CreateClientAs(author).PostAsJsonAsync("/api/articles", new
+        {
+            title = "タイトル",
+            body = "本文",
+            tags = new[] { "shogi", "Aigake", "AIGAKE" }
+        });
+
+        var body = await ReadAsync<CreateArticleResponse>(response);
+        Assert.Equal(["Aigake", "Shogi"], await QueryAsync(db => db.Tags.Select(t => t.Name).Order().ToListAsync()));
+        var saved = await QueryAsync(db => db.ArticleTags
+                                             .Where(at => at.ArticleId == body.Id)
+                                             .OrderBy(at => at.Id)
+                                             .Select(at => at.Tag.Name)
+                                             .ToListAsync());
+        Assert.Equal(["Shogi", "Aigake"], saved);
+    }
+
+    [Fact]
     public async Task 他人の講座には記事を追加できない()
     {
         var owner = new UserBuilder().Build();

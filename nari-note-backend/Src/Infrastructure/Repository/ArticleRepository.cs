@@ -41,6 +41,14 @@ public class ArticleRepository : IArticleRepository
         return (await ToListWithLikeCountAsync(query)).FirstOrDefault();
     }
 
+    public async Task<Article> FindForceWithoutRelationsByIdAsync(ArticleId id)
+    {
+        var article = await this.context.Articles.FirstOrDefaultAsync(a => a.Id == id);
+        if (article == null) throw new KeyNotFoundException($"記事{id}が存在しません");
+
+        return article;
+    }
+
     public async Task<Article> FindForceByIdAsync(ArticleId id)
     {
         var article = await FindByIdAsync(id);
@@ -133,38 +141,44 @@ public class ArticleRepository : IArticleRepository
 
             if (tagNames.Count > 0)
             {
-                var existingTags = await this.context.Tags
-                                                .Where(t => tagNames.Contains(t.Name))
-                                                .ToListAsync();
-
-                var existingTagNames = existingTags.Select(t => t.Name).ToHashSet();
-                var newTagNames = tagNames.Where(tn => !existingTagNames.Contains(tn)).ToList();
-
-                var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
-
-                if (newTags.Count > 0)
-                {
-                    this.context.Tags.AddRange(newTags);
-                    await this.context.SaveChangesAsync();
-                }
-
-                var allTags = existingTags.Concat(newTags).ToList();
-
-                var articleTags = allTags.Select(tag => new ArticleTag
+                var tags = await FindOrCreateTagsAsync(tagNames);
+                var now = this.timeProvider.UtcNow();
+                this.context.ArticleTags.AddRange(tags.Select(tag => new ArticleTag
                 {
                     ArticleId = article.Id,
                     TagId = tag.Id,
-                    CreatedAt = this.timeProvider.UtcNow(),
+                    CreatedAt = now,
                     Article = article,
                     Tag = tag
-                }).ToList();
-
-                this.context.ArticleTags.AddRange(articleTags);
+                }));
             }
         }
 
         await this.context.SaveChangesAsync();
         return article;
+    }
+
+    // タグ名は検索と同じく大文字小文字を区別せずに照合し、既存のタグがあれば表記が違ってもそれを使う
+    async Task<List<Tag>> FindOrCreateTagsAsync(List<string> tagNames)
+    {
+        var names = tagNames.DistinctBy(name => name.ToLowerInvariant()).ToList();
+        var normalizedNames = names.Select(name => name.ToLowerInvariant()).ToList();
+        var existingTags = await this.context.Tags
+                                     .Where(t => normalizedNames.Contains(t.Name.ToLower()))
+                                     .OrderBy(t => t.Id)
+                                     .ToListAsync();
+
+        return names.Select(name =>
+        {
+            var tag = existingTags.FirstOrDefault(t => t.Name == name)
+                      ?? existingTags.FirstOrDefault(t => t.Name.ToLowerInvariant() == name.ToLowerInvariant());
+            if (tag != null) return tag;
+
+            tag = new Tag { Name = name };
+            this.context.Tags.Add(tag);
+            existingTags.Add(tag);
+            return tag;
+        }).ToList();
     }
 
     public async Task DeleteAsync(ArticleId id)

@@ -26,7 +26,7 @@ public class GetArticleCommentsServiceTest
     Article SetupArticle(ArticleBuilder builder)
     {
         var article = builder.Build();
-        this.articleRepository.FindForceByIdAsync(article.Id).Returns(article);
+        this.articleRepository.FindForceWithoutRelationsByIdAsync(article.Id).Returns(article);
         return article;
     }
 
