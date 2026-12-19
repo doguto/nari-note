@@ -62,6 +62,5 @@ public class User : EntityBase
     public List<Comment> Comments { get; set; } = new();
     public List<Follow> Followings { get; set; } = new();  // 自分がフォローしているユーザーとの関係
     public List<Follow> Followers { get; set; } = new();   // 自分をフォローしているユーザーとの関係
-    public List<Notification> Notifications { get; set; } = new();
     public List<EmailVerification> EmailVerifications { get; set; } = new();
 }
