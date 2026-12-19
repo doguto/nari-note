@@ -7,11 +7,6 @@ interface CourseTitleInputProps {
   error?: string;
 }
 
-/**
- * CourseTitleInput - Organism Component
- * 
- * 講座名入力フィールド
- */
 export function CourseTitleInput({ value, onChange, error }: CourseTitleInputProps) {
   return (
     <div className="space-y-2">

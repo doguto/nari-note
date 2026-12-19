@@ -12,12 +12,6 @@ interface EmptyStateProps {
   variant?: 'default' | 'panel';
 }
 
-/**
- * EmptyState - Atom Component
- *
- * 空状態表示の最小単位コンポーネント
- * panel は一覧の代わりに置く枠付きの控えめな表示
- */
 export function EmptyState({ title, description, icon, action, variant = 'default' }: EmptyStateProps) {
   if (variant === 'panel') {
     return (

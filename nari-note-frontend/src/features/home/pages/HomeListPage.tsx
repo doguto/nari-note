@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useGetArticles, useGetCourses } from '@/lib/api';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { HomeListTemplate } from '../templates';
@@ -22,28 +22,13 @@ export function HomeListPage() {
     refetch: refetchCourses 
   } = useGetCourses({ limit: 20, offset: 0 });
 
-  // IDが存在する記事と講座のみをフィルタリング（メモ化して不要な再計算を防ぐ）
-  const articlesWithId = useMemo(
-    () => articlesData?.articles?.filter(
-      (article) => article.id !== null && article.id !== undefined
-    ) || [],
-    [articlesData?.articles]
-  );
-  
-  const coursesWithId = useMemo(
-    () => coursesData?.courses?.filter(
-      (course) => course.id !== null && course.id !== undefined
-    ) || [],
-    [coursesData?.courses]
-  );
-
   return (
     <PageWithSidebar>
       <HomeListTemplate
       activeTab={activeTab}
       onTabChange={setActiveTab}
-      articles={articlesWithId}
-      courses={coursesWithId}
+      articles={articlesData?.articles ?? []}
+      courses={coursesData?.courses ?? []}
       isLoadingArticles={isLoadingArticles}
       isLoadingCourses={isLoadingCourses}
       articlesError={articlesError}

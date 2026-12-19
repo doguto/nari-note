@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { articlesApi, queryKeys } from '@/lib/api';
-import { Comment } from '@/types/comment';
+import type { CommentDto } from '@/lib/api/types';
 
 const PAGE_SIZE = 20;
 
@@ -21,7 +21,7 @@ export function useArticleComments(articleId: string) {
   });
 
   const pages = query.data?.pages ?? [];
-  const comments: Comment[] = pages.flatMap((page) => page.comments);
+  const comments: CommentDto[] = pages.flatMap((page) => page.comments);
   const totalCount = pages.at(-1)?.totalCount ?? 0;
 
   return {

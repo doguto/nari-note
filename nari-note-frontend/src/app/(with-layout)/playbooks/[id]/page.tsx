@@ -1,17 +1,20 @@
-'use client';
-
-import { useParams } from 'next/navigation';
+import type { Metadata } from 'next';
 import { AuthGuard, VerifiedEmailGuard } from '@/features/global/organisms';
 import { PlaybookResearchPage } from '@/features/playbook/pages';
+import { NO_INDEX_ROBOTS } from '@/lib/metadata';
 
-export default function PlaybookResearchRoute() {
-  const params = useParams();
-  const playbookId = params.id as string;
+export const metadata: Metadata = {
+  title: '研究盤',
+  robots: NO_INDEX_ROBOTS,
+};
+
+export default async function PlaybookResearchRoute({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
 
   return (
-    <AuthGuard redirectPath={`/playbooks/${playbookId}`}>
+    <AuthGuard redirectPath={`/playbooks/${id}`}>
       <VerifiedEmailGuard>
-        <PlaybookResearchPage playbookId={playbookId} />
+        <PlaybookResearchPage playbookId={id} />
       </VerifiedEmailGuard>
     </AuthGuard>
   );

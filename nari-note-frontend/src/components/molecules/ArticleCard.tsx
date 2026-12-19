@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Heart } from 'lucide-react';
 import { UserAvatarLink } from '@/components/molecules';
+import type { ArticleThumbnailDto } from '@/lib/api/types';
 
 interface ArticleCardProps {
   id: string;
@@ -14,6 +15,18 @@ interface ArticleCardProps {
   showAuthor?: boolean;
 }
 
+export function toArticleCardProps(article: ArticleThumbnailDto): ArticleCardProps {
+  return {
+    id: article.id,
+    title: article.title,
+    author: article.authorName,
+    authorId: article.authorId,
+    userIconImageUrl: article.userIconImageUrl,
+    tags: article.tags,
+    likeCount: article.likeCount,
+    date: new Date(article.publishedAt ?? article.updatedAt).toLocaleDateString('ja-JP'),
+  };
+}
 
 export function ArticleCard({
   id,

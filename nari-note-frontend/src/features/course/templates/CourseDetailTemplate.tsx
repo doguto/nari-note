@@ -12,16 +12,16 @@ export function CourseDetailTemplate({ course }: CourseDetailTemplateProps) {
       <CourseDetailHeader
         courseId={course.id}
         courseName={course.name || '無題の講座'}
-        userId={course.userId || ''}
+        userId={course.userId}
         userName={course.userName || '不明なユーザー'}
         userIconImageUrl={course.userIconImageUrl}
-        likeCount={course.likeCount || 0}
-        articleCount={course.articles?.length || 0}
+        likeCount={course.likeCount}
+        articleCount={course.articles.length}
         createdAt={course.createdAt}
       />
       
       <div className="bg-white rounded-lg shadow-lg p-6">
-        <CourseArticleList articles={course.articles || []} />
+        <CourseArticleList articles={course.articles} />
       </div>
     </div>
   );

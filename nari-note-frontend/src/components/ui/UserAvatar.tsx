@@ -19,12 +19,6 @@ const sizeClasses: Record<AvatarSize, { container: string }> = {
   xl: { container: 'w-24 h-24' },
 };
 
-/**
- * UserAvatar - Atom Component
- *
- * ユーザーアバターを表示するコンポーネント
- * プロフィール画像がある場合は画像を表示、ない場合はデフォルトのシルエットを表示
- */
 export function UserAvatar({
   username,
   userIconImageUrl,

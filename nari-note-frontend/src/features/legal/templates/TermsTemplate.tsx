@@ -1,4 +1,4 @@
-import { NarinoteMarkdown } from '@/components/molecules/NarinoteMarkdown';
+import { NarinoteMarkdown } from '@/components/molecules';
 
 // 利用規約のMarkdownコンテンツを読み込み
 const termsContent = `

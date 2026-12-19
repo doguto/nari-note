@@ -14,12 +14,6 @@ interface UserAvatarLinkProps {
   className?: string;
 }
 
-/**
- * UserAvatarLink - Molecule Component
- * 
- * UserAvatarにリンクとユーザー名を組み合わせたコンポーネント
- * ArticleCardやCourseCardなどで使用
- */
 export function UserAvatarLink({
   userId,
   username,

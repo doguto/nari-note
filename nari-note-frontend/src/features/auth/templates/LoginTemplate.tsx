@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { FormTitle, ErrorAlert } from '@/components/ui';
-import { EmailField, PasswordField } from '@/components/molecules';
+import { PasswordField } from '@/components/molecules';
+import { EmailField } from '../organisms';
 
 interface LoginTemplateProps {
   email: string;
@@ -13,12 +14,6 @@ interface LoginTemplateProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
-/**
- * LoginTemplate - Template Component
- * 
- * ログインページのUI構成に責任を持つ
- * レスポンシブ対応とレイアウトを担当
- */
 export function LoginTemplate({
   email,
   password,

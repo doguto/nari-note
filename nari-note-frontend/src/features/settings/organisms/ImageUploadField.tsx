@@ -16,11 +16,6 @@ interface ImageUploadFieldProps {
   required?: boolean;
 }
 
-/**
- * ImageUploadField - Atom Component
- * 
- * 画像アップロード機能を持つ基本コンポーネント
- */
 export function ImageUploadField({
   id,
   label,

@@ -1,4 +1,4 @@
-import { NarinoteMarkdown } from '@/components/molecules/NarinoteMarkdown';
+import { NarinoteMarkdown } from '@/components/molecules';
 
 const YANEURAOU_REF = 'c046f30bef11527c84fd04a1ead5a47abfa910c8';
 

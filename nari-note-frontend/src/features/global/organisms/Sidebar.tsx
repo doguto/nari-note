@@ -23,10 +23,10 @@ export function Sidebar() {
           {isError && (
             <div className="text-sm text-gray-300">タグの取得に失敗しました</div>
           )}
-          {!isLoading && !isError && tagsData?.tags?.length === 0 && (
+          {!isLoading && !isError && tagsData?.tags.length === 0 && (
             <div className="text-sm text-gray-300">タグがありません</div>
           )}
-          {!isLoading && !isError && tagsData?.tags?.map((tag) => (
+          {!isLoading && !isError && tagsData?.tags.map((tag) => (
             <Link
               key={tag.name}
               href={`/tags/${tag.name}`}

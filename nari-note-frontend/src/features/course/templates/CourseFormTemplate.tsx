@@ -1,11 +1,11 @@
 import { ErrorAlert } from '@/components/ui';
-import { PublishSettingsDialog } from '@/features/article/organisms/PublishSettingsDialog';
 import { CourseArticleDto } from '@/lib/api/types';
 import {
   CourseTitleInput,
   CourseFormActions,
   CourseArticleEditList,
 } from '../organisms';
+import { PublishSettingsDialog } from '@/components/organisms';
 
 interface CourseFormTemplateProps {
   name: string;

@@ -3,24 +3,19 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignIn } from '@/lib/api';
-import { useAuth } from '@/lib/providers/AuthProvider';
-import { AuthPageLayout } from '@/components/molecules';
-import { LoginTemplate } from '../templates/LoginTemplate';
+import { LoginTemplate } from '../templates';
+import { AuthPageLayout } from '../organisms';
 
 
 export function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refetch } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
   
   const signInMutation = useSignIn({
-    onSuccess: (data) => {
-      if (data.userId) {
-        refetch();
-      }
+    onSuccess: () => {
       // redirectパラメータがあれば、そのページに遷移
       const redirectPath = searchParams.get('redirect');
       

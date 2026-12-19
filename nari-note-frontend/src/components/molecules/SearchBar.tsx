@@ -10,12 +10,6 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-/**
- * SearchBar - Molecule Component
- * 
- * 検索バーコンポーネント
- * SearchInputと検索ボタンを組み合わせた検索入力機能
- */
 export function SearchBar({ 
   value, 
   onChange, 

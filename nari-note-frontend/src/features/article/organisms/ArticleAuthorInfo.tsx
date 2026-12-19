@@ -8,11 +8,6 @@ interface ArticleAuthorInfoProps {
   createdAt?: string;
 }
 
-/**
- * ArticleAuthorInfo - Molecule Component
- *
- * 記事の著者情報（アバター・名前・投稿日時）を表示するコンポーネント
- */
 export function ArticleAuthorInfo({ authorId, authorName, userIconImageUrl, createdAt }: ArticleAuthorInfoProps) {
   return (
     <Link

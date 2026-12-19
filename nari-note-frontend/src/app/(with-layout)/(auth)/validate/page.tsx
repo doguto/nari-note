@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { VerifyEmailPage } from '@/features/auth/pages/VerifyEmailPage';
+import { VerifyEmailPage } from '@/features/auth/pages';
 
 export default function ValidatePageRoute() {
   return (

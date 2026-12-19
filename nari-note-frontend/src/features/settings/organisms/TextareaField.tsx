@@ -14,11 +14,6 @@ interface TextareaFieldProps {
   error?: string;
 }
 
-/**
- * TextareaField - Atom Component
- * 
- * ラベルとテキストエリアをセットにした基本コンポーネント
- */
 export function TextareaField({
   id,
   label,

@@ -1,20 +1,12 @@
-
 import type { Metadata } from 'next';
 import { AuthGuard } from '@/features/global/organisms';
 import { MyCoursesListPage } from '@/features/course/pages';
+import { NO_INDEX_ROBOTS } from '@/lib/metadata';
 
 export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false,
-  },
+  robots: NO_INDEX_ROBOTS,
 };
 
-/**
- * マイ講座一覧ページ
- * 
- * ログインユーザーの講座一覧を表示
- */
 export default function MyCoursesPage() {
   return (
     <AuthGuard redirectPath="/courses/my-courses">

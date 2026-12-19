@@ -1,4 +1,4 @@
-import { getEnv } from '../../../../utils/env';
+import { getEnv } from '@/lib/env';
 import { type NextRequest } from 'next/server';
 
 function getApiUrl(): string {

@@ -3,11 +3,6 @@ interface CharacterCounterProps {
   max: number;
 }
 
-/**
- * CharacterCounter - UI Component
- * 
- * 文字数カウンター（表示のみ）
- */
 export function CharacterCounter({ count, max }: CharacterCounterProps) {
   const isOverLimit = count > max;
   

@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useForgotPassword } from '@/lib/api';
-import { AuthPageLayout } from '@/components/molecules';
-import { ForgotPasswordTemplate } from '../templates/ForgotPasswordTemplate';
+import { ForgotPasswordTemplate } from '../templates';
+import { AuthPageLayout } from '../organisms';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');

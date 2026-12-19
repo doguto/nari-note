@@ -2,11 +2,6 @@ interface XLogoProps {
   className?: string;
 }
 
-/**
- * XLogo - Atom Component
- *
- * X（旧 Twitter）のロゴ
- */
 export function XLogo({ className }: XLogoProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={className}>

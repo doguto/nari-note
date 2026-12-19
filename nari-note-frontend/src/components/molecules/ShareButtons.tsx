@@ -27,11 +27,6 @@ function buildXShareUrl(title: string, url: string, tags: string[] = []): string
   return `https://x.com/intent/post?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
-/**
- * ShareButtons - Molecule Component
- *
- * 「X でシェア」「リンクをコピー」ボタンを表示する
- */
 export function ShareButtons({ title, path, tags = [] }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
 

@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { LikeButton, LoadingSpinner, ErrorMessage } from '@/components/ui';
-import { NarinoteMarkdown, CourseBreadcrumb, ArticleAuthorInfo, ArticleTagList, ShareButtons } from '@/components/molecules';
-import { CommentForm } from '../organisms/CommentForm';
-import { CommentList, CommentListProps } from '../organisms/CommentList';
+import { LoadingSpinner, ErrorMessage } from '@/components/ui';
+import { NarinoteMarkdown, ShareButtons } from '@/components/molecules';
+import { CommentForm, CommentList, CommentListProps, LikeButton, CourseBreadcrumb, ArticleAuthorInfo, ArticleTagList } from '../organisms';
 import { Pencil, X } from 'lucide-react';
 import { GetArticleContentResponse } from '@/lib/api/types';
 
@@ -113,7 +112,7 @@ export function ArticleDetailTemplate({
         <NarinoteMarkdown content={article.article.body} kifuList={article.article.kifus} />
       </div>
 
-      {article.article.tags && article.article.tags.length > 0 && (
+      {article.article.tags.length > 0 && (
         <ArticleTagList tags={article.article.tags} />
       )}
 

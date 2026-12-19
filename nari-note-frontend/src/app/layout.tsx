@@ -1,7 +1,7 @@
 
 import type { Metadata } from "next";
 import { Shippori_Mincho } from "next/font/google";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/metadata";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/metadata";
 import "./globals.css";
 import { Suspense } from "react";
 import { QueryProvider } from "@/lib/providers/QueryProvider";
@@ -10,8 +10,6 @@ import { UnauthorizedProvider } from "@/lib/providers/UnauthorizedProvider";
 import { ForbiddenProvider } from "@/lib/providers/ForbiddenProvider";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { CrossOriginIsolationReloader } from "@/lib/crossOriginIsolation";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nari-note.com";
 
 // 駒の文字用
 const shipporiMincho = Shippori_Mincho({
@@ -23,7 +21,7 @@ const shipporiMincho = Shippori_Mincho({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: SITE_TITLE,
     template: "%s | なりノート",
@@ -32,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "ja_JP",
-    url: siteUrl,
+    url: SITE_URL,
     siteName: SITE_NAME,
     title: SITE_TITLE,
     description: SITE_DESCRIPTION
@@ -46,9 +44,6 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
-  icons: {
-    icon: "/favicon.ico",
-  }
 };
 
 export default function RootLayout({

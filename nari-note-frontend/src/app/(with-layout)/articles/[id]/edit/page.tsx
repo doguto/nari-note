@@ -1,23 +1,19 @@
-'use client';
-
-
-import { useParams } from 'next/navigation';
+import type { Metadata } from 'next';
 import { AuthGuard, VerifiedEmailGuard } from '@/features/global/organisms';
 import { ArticleFormPage } from '@/features/article/pages';
+import { NO_INDEX_ROBOTS } from '@/lib/metadata';
 
-/**
- * 記事編集ページ
- * 
- * 既存記事の編集機能
- */
-export default function EditArticlePage() {
-  const params = useParams();
-  const articleId = params.id as string;
+export const metadata: Metadata = {
+  robots: NO_INDEX_ROBOTS,
+};
+
+export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
 
   return (
-    <AuthGuard redirectPath={`/articles/${params.id}/edit`}>
+    <AuthGuard redirectPath={`/articles/${id}/edit`}>
       <VerifiedEmailGuard>
-        <ArticleFormPage articleId={articleId} mode="edit" />
+        <ArticleFormPage articleId={id} mode="edit" />
       </VerifiedEmailGuard>
     </AuthGuard>
   );
