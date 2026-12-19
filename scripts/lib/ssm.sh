@@ -1,10 +1,6 @@
 # shellcheck shell=bash
 # SSM Run Command (AWS-RunShellScript) で app-server 上のスクリプトを実行する共通処理
-# 読み込む前に AWS_REGION / AWS_VAULT_PROFILE / APP_NAME を定義しておくこと
-
-aws_cli() {
-  aws-vault exec "${AWS_VAULT_PROFILE}" -- aws --region "${AWS_REGION}" "$@"
-}
+# 読み込む前に lib/aws.sh を読み込んでおくこと
 
 # EC2_INSTANCE_ID が未指定なら、Name タグから稼働中の app-server を 1 台だけ特定する
 resolve_instance_id() {
