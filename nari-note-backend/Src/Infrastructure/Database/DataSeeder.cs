@@ -460,65 +460,6 @@ public static class DataSeeder
         // articles[4] (王位戦感想) と articles[9] (将棋ソフト) は講座に紐付かない独立記事
         await context.SaveChangesAsync();
 
-        // 講座へのいいね作成
-        var courseLikes = new List<CourseLike>
-        {
-            // 初心者のための将棋入門
-            new()
-            {
-                UserId = users[0].Id,
-                CourseId = courses[0].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-8)
-            },
-            new()
-            {
-                UserId = users[1].Id,
-                CourseId = courses[0].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-7)
-            },
-            new()
-            {
-                UserId = users[2].Id,
-                CourseId = courses[0].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-6)
-            },
-            // 居飛車戦法マスター講座
-            new()
-            {
-                UserId = users[1].Id,
-                CourseId = courses[1].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-5)
-            },
-            new()
-            {
-                UserId = users[3].Id,
-                CourseId = courses[1].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-4)
-            },
-            // 振り飛車完全攻略
-            new()
-            {
-                UserId = users[0].Id,
-                CourseId = courses[2].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-3)
-            },
-            new()
-            {
-                UserId = users[2].Id,
-                CourseId = courses[2].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-2)
-            },
-            new()
-            {
-                UserId = users[3].Id,
-                CourseId = courses[2].Id,
-                CreatedAt = DateTime.UtcNow.AddDays(-1)
-            }
-        };
-
-        context.CourseLikes.AddRange(courseLikes);
-        await context.SaveChangesAsync();
-
         // いいね作成
         var likes = new List<Like>
         {

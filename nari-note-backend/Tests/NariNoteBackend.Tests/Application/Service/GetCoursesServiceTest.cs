@@ -22,9 +22,8 @@ public class GetCoursesServiceTest
     public async Task 指定した件数と位置で取得した講座を返す()
     {
         var owner = new UserBuilder().WithName("owner").WithProfileImage("https://images.test/owner").Build();
-        var liker = new UserBuilder().Build();
         var article = new ArticleBuilder(owner).WithTitle("第1回").Build();
-        var course = new CourseBuilder(owner).WithName("四間飛車講座").WithArticles(article).LikedBy(liker).Build();
+        var course = new CourseBuilder(owner).WithName("四間飛車講座").WithArticles(article).Build();
         this.courseRepository.FindLatestAsync(10, 20).Returns((new List<Course> { course }, 1));
 
         var response = await this.service.ExecuteAsync(new GetCoursesRequest { Limit = 10, Offset = 20 });
@@ -37,7 +36,6 @@ public class GetCoursesServiceTest
         Assert.Equal("https://images.test/owner", dto.UserIconImageUrl);
         Assert.Equal([article.Id], dto.ArticleIds);
         Assert.Equal(["第1回"], dto.ArticleNames);
-        Assert.Equal(1, dto.LikeCount);
         Assert.True(dto.IsPublished);
         Assert.Equal(TestTimeProvider.DefaultUtcNow.AddDays(-1), dto.PublishedAt);
     }

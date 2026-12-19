@@ -11,7 +11,6 @@ public class CourseSummary
     public string? UserProfileImage { get; init; }
     public required string Name { get; init; }
     public List<CourseArticleSummary> Articles { get; init; } = new();
-    public int LikeCount { get; init; }
     public DateTime? PublishedAt { get; init; }
 
     public bool IsPublished => PublishedAt.HasValue;

@@ -15,7 +15,6 @@ export function CourseDetailTemplate({ course }: CourseDetailTemplateProps) {
         userId={course.userId || ''}
         userName={course.userName || '不明なユーザー'}
         userIconImageUrl={course.userIconImageUrl}
-        likeCount={course.likeCount || 0}
         articleCount={course.articles?.length || 0}
         createdAt={course.createdAt}
       />

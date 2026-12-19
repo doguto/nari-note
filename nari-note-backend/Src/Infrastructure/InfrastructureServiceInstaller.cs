@@ -53,7 +53,6 @@ public static class InfrastructureServiceInstaller
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<ILikeRepository, LikeRepository>();
-        services.AddScoped<ICourseLikeRepository, CourseLikeRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IFollowRepository, FollowRepository>();
         services.AddScoped<ITagRepository, TagRepository>();

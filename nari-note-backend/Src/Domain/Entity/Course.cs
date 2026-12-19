@@ -24,21 +24,13 @@ public class Course : EntityBase
 
     // Navigation Properties
     public User User { get; set; } = null!;
-    public List<CourseLike> CourseLikes { get; set; } = new();
     public List<Article> Articles { get; set; } = new();
-    
-    public int LikeCount => CourseLikes.Count;
+
     public bool IsPublished => PublishedAt.HasValue;
 
     // 予約公開を考慮し、公開日時を過ぎているかまで判定する
     public bool IsPubliclyVisibleAt(DateTime now)
     {
         return PublishedAt.HasValue && PublishedAt.Value <= now;
-    }
-
-    // Domain Logic
-    public bool IsLikedBy(UserId userId)
-    {
-        return CourseLikes.Any(l => l.UserId == userId);
     }
 }

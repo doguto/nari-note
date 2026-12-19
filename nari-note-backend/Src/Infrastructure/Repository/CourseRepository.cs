@@ -88,7 +88,6 @@ public class CourseRepository : ICourseRepository
         var course = await context.Courses
                                   .Include(c => c.User)
                                   .Include(c => c.Articles.Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now))
-                                  .Include(c => c.CourseLikes)
                                   .FirstOrDefaultAsync(c => c.Id == id);
 
         if (course == null) throw new KeyNotFoundException($"ID: {id} の講座が見つかりません");
@@ -101,7 +100,6 @@ public class CourseRepository : ICourseRepository
         var course = await context.Courses
                                   .Include(c => c.User)
                                   .Include(c => c.Articles)
-                                  .Include(c => c.CourseLikes)
                                   .FirstOrDefaultAsync(c => c.Id == id);
 
         if (course == null) throw new KeyNotFoundException($"ID: {id} の講座が見つかりません");
@@ -115,7 +113,6 @@ public class CourseRepository : ICourseRepository
 
         var query = context.Courses
                            .Include(c => c.User)
-                           .Include(c => c.CourseLikes)
                            .Include(c => c.Articles.Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now))
                            .Where(c => c.PublishedAt.HasValue && c.PublishedAt.Value <= now)
                            .OrderByDescending(c => c.CreatedAt);
@@ -145,7 +142,6 @@ public class CourseRepository : ICourseRepository
         var totalCount = await context.Courses.Where(searchFilter).CountAsync();
         var courses = await context.Courses
                                    .Include(c => c.User)
-                                   .Include(c => c.CourseLikes)
                                    .Include(
                                        c => c.Articles.Where(
                                            a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now
@@ -226,7 +222,6 @@ public class CourseRepository : ICourseRepository
     {
         return await context.Courses
                             .Include(c => c.User)
-                            .Include(c => c.CourseLikes)
                             .Include(c => c.Articles)
                             .Where(c => c.UserId == authorId)
                             .OrderByDescending(c => c.CreatedAt)
@@ -255,7 +250,6 @@ public class CourseRepository : ICourseRepository
                         .ThenBy(a => a.Id)
                         .Select(a => new CourseArticleSummary { Id = a.Id, Title = a.Title })
                         .ToList(),
-            LikeCount = c.CourseLikes.Count(),
             PublishedAt = c.PublishedAt
         };
     }

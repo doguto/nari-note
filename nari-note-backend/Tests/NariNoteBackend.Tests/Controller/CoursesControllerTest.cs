@@ -22,18 +22,15 @@ public class CoursesControllerTest : IntegrationTestBase
     public async Task 講座一覧は公開中の講座だけを新しい順に返す()
     {
         var owner = new UserBuilder().WithName("owner").Build();
-        var liker = new UserBuilder().Build();
         var newCourse = new CourseBuilder(owner).WithName("新しい講座").CreatedAt(Now.AddDays(-1)).Build();
         await SeedAsync(
             owner,
-            liker,
             newCourse,
             new CourseBuilder(owner).WithName("古い講座").CreatedAt(Now.AddDays(-3)).Build(),
             new CourseBuilder(owner).WithName("下書きの講座").Draft().Build(),
             new CourseBuilder(owner).WithName("予約公開の講座").PublishedAt(Now.AddDays(1)).Build(),
             new ArticleBuilder(owner).WithTitle("公開記事").InCourse(newCourse, 1).Build(),
-            new ArticleBuilder(owner).WithTitle("下書き記事").InCourse(newCourse, 2).Draft().Build(),
-            TestEntity.CourseLike(liker, newCourse)
+            new ArticleBuilder(owner).WithTitle("下書き記事").InCourse(newCourse, 2).Draft().Build()
         );
 
         var response = await CreateClient().GetAsync("/api/courses");
@@ -43,7 +40,6 @@ public class CoursesControllerTest : IntegrationTestBase
         Assert.Equal(["新しい講座", "古い講座"], body.Courses.Select(c => c.Name));
         var course = body.Courses[0];
         Assert.Equal("owner", course.UserName);
-        Assert.Equal(1, course.LikeCount);
         // 未公開の記事は含めない
         Assert.Equal(["公開記事"], course.ArticleNames);
     }
@@ -246,16 +242,13 @@ public class CoursesControllerTest : IntegrationTestBase
     public async Task 作者別の講座一覧は指定した範囲と公開中の総件数を返す()
     {
         var owner = new UserBuilder().Build();
-        var liker = new UserBuilder().Build();
         var middle = new CourseBuilder(owner).WithName("2日前").CreatedAt(Now.AddDays(-2)).Build();
         await SeedAsync(
             owner,
-            liker,
             new CourseBuilder(owner).WithName("1日前").CreatedAt(Now.AddDays(-1)).Build(),
             middle,
             new CourseBuilder(owner).WithName("3日前").CreatedAt(Now.AddDays(-3)).Build(),
-            new CourseBuilder(owner).WithName("下書き").Draft().Build(),
-            TestEntity.CourseLike(liker, middle)
+            new CourseBuilder(owner).WithName("下書き").Draft().Build()
         );
 
         var response = await CreateClient().GetAsync($"/api/courses/author/{owner.Id.Value}?limit=1&offset=1");
@@ -264,7 +257,6 @@ public class CoursesControllerTest : IntegrationTestBase
         var body = await ReadAsync<GetCoursesByAuthorResponse>(response);
         var dto = Assert.Single(body.Courses);
         Assert.Equal("2日前", dto.Name);
-        Assert.Equal(1, dto.LikeCount);
         Assert.Equal(3, body.TotalCount);
     }
 
