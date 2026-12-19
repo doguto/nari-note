@@ -1,8 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NariNoteBackend.Application;
+using NariNoteBackend.Application.Dto.Response;
 using NariNoteBackend.Application.Service;
+using NariNoteBackend.Extension;
 using NariNoteBackend.Filter;
 using NariNoteBackend.Infrastructure;
 using NariNoteBackend.Infrastructure.Binding;
@@ -29,7 +32,9 @@ else if (!builder.Environment.IsEnvironment("Testing"))
 // Sentry設定
 builder.WebHost.UseSentry(o =>
 {
-    o.Dsn = builder.Configuration["sentry_dsn"];
+    // sentry_dsn が無い環境（開発）では appsettings の Sentry:Dsn を使う。空文字は Sentry を無効にする指定（テスト）
+    var sentryDsn = builder.Configuration["sentry_dsn"];
+    if (sentryDsn != null) o.Dsn = sentryDsn;
     o.Debug = builder.Environment.IsDevelopment();
 });
 
@@ -63,6 +68,26 @@ builder.Services.AddControllers(options => { options.ModelBinderProviders.Insert
            options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
            options.JsonSerializerOptions.Converters.Add(new ValueObjectJsonConverterFactory());
            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+       })
+       .ConfigureApiBehaviorOptions(options =>
+       {
+           // モデル検証エラーも例外と同じ ErrorResponse 形式で返し、フロントが message を表示できるようにする
+           options.InvalidModelStateResponseFactory = context =>
+           {
+               var messages = context.ModelState.Values
+                                     .SelectMany(entry => entry.Errors)
+                                     .Select(error => error.ErrorMessage)
+                                     .Where(message => !string.IsNullOrEmpty(message))
+                                     .Distinct();
+               var timeProvider = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
+
+               return new BadRequestObjectResult(new ErrorResponse
+               {
+                   StatusCode = StatusCodes.Status400BadRequest,
+                   Message = string.Join(" ", messages),
+                   TimeStamp = timeProvider.UtcNow()
+               });
+           };
        });
 
 builder.Services.AddHealthChecks().AddCheck<HealthCheckService>("health_check");

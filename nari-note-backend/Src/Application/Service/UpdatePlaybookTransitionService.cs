@@ -27,7 +27,7 @@ public class UpdatePlaybookTransitionService
         PlaybookAccess.EnsureOwner(playbook, userId);
 
         var transition = PlaybookAccess.FindTransition(playbook, request.TransitionId);
-        if (transition.FromBoard.Node == null) throw new InvalidOperationException("条件はノードから出る遷移にだけ付けられます");
+        if (transition.FromBoard.Node == null) throw new ArgumentException("条件はノードから出る遷移にだけ付けられます");
         transition.Condition = request.Condition.Trim();
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();
