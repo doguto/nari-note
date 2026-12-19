@@ -68,10 +68,10 @@ public class AuthController : ApplicationController
 
     [HttpGet("me")]
     [Auth(AuthLevel.Optional)]
-    public ActionResult<AuthResponse> GetCurrentUser()
+    public async Task<ActionResult<AuthResponse>> GetCurrentUser()
     {
         var request = new GetCurrentUserRequest();
-        var response = this.getCurrentUserService.Execute(request, UserId, UserName, IsEmailVerified);
+        var response = await this.getCurrentUserService.ExecuteAsync(request, UserId, UserName, IsEmailVerified);
         return Ok(response);
     }
 
