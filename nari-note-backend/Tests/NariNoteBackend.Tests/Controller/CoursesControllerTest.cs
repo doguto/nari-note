@@ -588,6 +588,23 @@ public class CoursesControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task 講座の内容はいいね数とログインユーザーがいいね済みかを返す()
+    {
+        var owner = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var course = new CourseBuilder(owner).LikedBy(reader).Build();
+        await SeedAsync(owner, reader, course);
+        var url = $"/api/courses/{course.Id.Value}";
+
+        var liked = await ReadAsync<GetCourseContentResponse>(await CreateClientAs(reader).GetAsync(url));
+        Assert.Equal(1, liked.Course.LikeCount);
+        Assert.True(liked.IsLiked);
+
+        Assert.False((await ReadAsync<GetCourseContentResponse>(await CreateClientAs(owner).GetAsync(url))).IsLiked);
+        Assert.False((await ReadAsync<GetCourseContentResponse>(await CreateClient().GetAsync(url))).IsLiked);
+    }
+
+    [Fact]
     public async Task 下書きの講座は作成者本人だけが取得できる()
     {
         var owner = new UserBuilder().Build();
@@ -623,6 +640,100 @@ public class CoursesControllerTest : IntegrationTestBase
         var response = await CreateClient().GetAsync($"/api/courses/{Guid.CreateVersion7()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    #endregion
+
+    #region POST /api/courses/{id}/like
+
+    [Fact]
+    public async Task 講座のいいねは押すたびに付与と解除が切り替わる()
+    {
+        var owner = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var otherReader = new UserBuilder().Build();
+        var course = new CourseBuilder(owner).LikedBy(otherReader).Build();
+        await SeedAsync(owner, reader, otherReader, course);
+        var client = CreateClientAs(reader);
+        var url = $"/api/courses/{course.Id.Value}/like";
+
+        var liked = await ReadAsync<ToggleCourseLikeResponse>(await client.PostAsync(url, null));
+        Assert.True(liked.IsLiked);
+        Assert.Equal(2, liked.CurrentLikeCount);
+
+        var unliked = await ReadAsync<ToggleCourseLikeResponse>(await client.PostAsync(url, null));
+        Assert.False(unliked.IsLiked);
+        Assert.Equal(1, unliked.CurrentLikeCount);
+        Assert.Equal([otherReader.Id], await QueryAsync(db => db.CourseLikes.Select(l => l.UserId).ToListAsync()));
+    }
+
+    [Fact]
+    public async Task 存在しない講座にはいいねできない()
+    {
+        var reader = new UserBuilder().Build();
+        await SeedAsync(reader);
+
+        var response = await CreateClientAs(reader).PostAsync($"/api/courses/{Guid.CreateVersion7()}/like", null);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, await QueryAsync(db => db.CourseLikes.CountAsync()));
+    }
+
+    [Fact]
+    public async Task 未公開の講座には作成者以外はいいねできない()
+    {
+        var owner = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var draft = new CourseBuilder(owner).Draft().Build();
+        var scheduled = new CourseBuilder(owner).PublishedAt(Now.AddHours(1)).Build();
+        await SeedAsync(owner, reader, draft, scheduled);
+        var client = CreateClientAs(reader);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/api/courses/{draft.Id.Value}/like", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/api/courses/{scheduled.Id.Value}/like", null)).StatusCode);
+        Assert.Equal(0, await QueryAsync(db => db.CourseLikes.CountAsync()));
+    }
+
+    [Fact]
+    public async Task 下書きに戻された講座でもいいね済みなら解除できる()
+    {
+        var owner = new UserBuilder().Build();
+        var reader = new UserBuilder().Build();
+        var draft = new CourseBuilder(owner).Draft().LikedBy(reader).Build();
+        await SeedAsync(owner, reader, draft);
+
+        var response = await CreateClientAs(reader).PostAsync($"/api/courses/{draft.Id.Value}/like", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await ReadAsync<ToggleCourseLikeResponse>(response)).IsLiked);
+        Assert.Equal(0, await QueryAsync(db => db.CourseLikes.CountAsync()));
+    }
+
+    [Fact]
+    public async Task 未認証では講座にいいねできない()
+    {
+        var owner = new UserBuilder().Build();
+        var course = new CourseBuilder(owner).Build();
+        await SeedAsync(owner, course);
+
+        var response = await CreateClient().PostAsync($"/api/courses/{course.Id.Value}/like", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task メール未認証のユーザーは講座にいいねできない()
+    {
+        var owner = new UserBuilder().Build();
+        var reader = new UserBuilder().EmailUnverified().Build();
+        var course = new CourseBuilder(owner).Build();
+        await SeedAsync(owner, reader, course);
+
+        var response = await CreateClientAs(reader).PostAsync($"/api/courses/{course.Id.Value}/like", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(ErrorCode.EmailNotVerified, (await ReadAsync<ErrorResponse>(response)).Code);
+        Assert.Equal(0, await QueryAsync(db => db.CourseLikes.CountAsync()));
     }
 
     #endregion

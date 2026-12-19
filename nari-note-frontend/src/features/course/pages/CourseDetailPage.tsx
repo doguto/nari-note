@@ -1,6 +1,7 @@
 'use client';
 
-import { useGetCourseContent } from '@/lib/api';
+import { useGetCourseContent, useToggleCourseLike } from '@/lib/api';
+import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { CourseDetailTemplate } from '../templates';
@@ -18,6 +19,14 @@ interface CourseDetailPageProps {
 export function CourseDetailPage({ courseId }: CourseDetailPageProps) {
   const { data, isLoading, error, refetch } = useGetCourseContent({ id: courseId });
   const course = data?.course;
+  const { ensureVerifiedEmail } = useRequireVerifiedEmail();
+  const { mutate: toggleCourseLike, isPending: isLikePending } = useToggleCourseLike();
+
+  const handleLikeClick = () => {
+    if (isLikePending) return;
+    if (!ensureVerifiedEmail()) return;
+    toggleCourseLike({ courseId });
+  };
 
   if (isLoading) {
     return <LoadingSpinner text="講座を読み込み中..." />;
@@ -38,7 +47,12 @@ export function CourseDetailPage({ courseId }: CourseDetailPageProps) {
 
   return (
     <PageWithSidebar wide>
-      <CourseDetailTemplate course={course} />
+      <CourseDetailTemplate
+        course={course}
+        isLiked={data?.isLiked || false}
+        isLikePending={isLikePending}
+        onLikeClick={handleLikeClick}
+      />
     </PageWithSidebar>
   );
 }
