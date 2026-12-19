@@ -19,11 +19,7 @@ export function ArticleDetailPage({ articleId, justPublished = false }: ArticleD
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
   const { data: article, isLoading, error, refetch } = useGetArticleContent({ id: articleId });
   const articleComments = useArticleComments(articleId);
-  const { mutate: toggleLike, isPending: isLikePending } = useToggleLike({
-    onSuccess: () => {
-      refetch();
-    },
-  });
+  const { mutate: toggleLike, isPending: isLikePending } = useToggleLike();
 
   const handleLikeClick = () => {
     if (isLikePending) return;

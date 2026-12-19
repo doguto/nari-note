@@ -24,7 +24,6 @@ export function MyArticlesListPage() {
   const deleteArticle = useDeleteArticle({
     onSuccess: () => {
       setDeletingId(null);
-      refetch();
     },
     onError: (error) => {
       console.error('記事の削除に失敗しました:', error);

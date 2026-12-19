@@ -29,12 +29,7 @@ export function UserProfilePage({ userId }: UserProfilePageProps) {
   const { data: user, isLoading, error, refetch } = useGetUserProfile({ id: userId });
   const { userId: currentUserId } = useAuth();
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
-  const { mutate: toggleFollow, isPending: isFollowPending } = useToggleFollow({
-    onSuccess: () => {
-      // フォロー/フォロー解除成功時にプロフィールを再取得
-      refetch();
-    },
-  });
+  const { mutate: toggleFollow, isPending: isFollowPending } = useToggleFollow();
   
   // フォロワー一覧取得（タブがfollowersの場合のみ）
   const { data: followersData, isLoading: isFollowersLoading, error: followersError, refetch: refetchFollowers } = useGetFollowers(

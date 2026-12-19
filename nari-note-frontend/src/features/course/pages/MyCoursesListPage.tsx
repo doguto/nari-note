@@ -26,7 +26,6 @@ export function MyCoursesListPage() {
   const deleteCourse = useDeleteCourse({
     onSuccess: () => {
       setDeletingId(null);
-      refetch();
     },
     onError: (error) => {
       console.error('講座の削除に失敗しました:', error);
