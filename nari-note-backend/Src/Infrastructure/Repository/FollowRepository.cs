@@ -70,7 +70,6 @@ public class FollowRepository : IFollowRepository
     {
         var query = this.context.Follows.Where(f => f.FollowingId == userId);
 
-        // フォローされた日時の新しい順に並べる
         var totalCount = await query.CountAsync();
         var followers = await query.OrderByDescending(f => f.CreatedAt)
                                    .ThenByDescending(f => f.Id)
@@ -86,7 +85,6 @@ public class FollowRepository : IFollowRepository
     {
         var query = this.context.Follows.Where(f => f.FollowerId == userId);
 
-        // フォローした日時の新しい順に並べる
         var totalCount = await query.CountAsync();
         var followings = await query.OrderByDescending(f => f.CreatedAt)
                                     .ThenByDescending(f => f.Id)

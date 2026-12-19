@@ -32,18 +32,15 @@ public class UpdateArticleService
         var article = await this.articleRepository.FindForceByIdAsync(request.Id);
         if (article.AuthorId != userId) throw new ForbiddenException("この記事を更新する権限がありません");
 
-        // 講座記事の場合、講座の所有権を検証
         if (article.CourseId.HasValue)
         {
             var course = await this.courseRepository.FindForceByIdAsync(article.CourseId.Value);
             if (course.UserId != userId) throw new ForbiddenException("この講座の記事を更新する権限がありません");
         }
 
-        // nullでない値のみ更新
         if (!request.Title.IsNullOrEmpty()) article.Title = request.Title!;
         if (!request.Body.IsNullOrEmpty()) article.Body = request.Body!;
 
-        // ArticleOrderの更新（講座記事の順序変更）
         if (request.ArticleOrder.HasValue)
         {
             if (!article.CourseId.HasValue)
@@ -55,7 +52,6 @@ public class UpdateArticleService
 
         var wasPubliclyVisible = article.IsPubliclyVisibleAt(this.timeProvider.UtcNow());
 
-        // PublishedAtが明示的に指定されている場合はそれを使用
         // 下書き・予約投稿を公開する際に日時が未指定の場合は現在時刻を自動設定
         // （既に公開済みの記事を更新する場合は自動設定しない）
         if (request.PublishedAt.HasValue)

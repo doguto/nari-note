@@ -131,7 +131,6 @@ public class ArticleRepository : IArticleRepository
 
         if (tagNames != null)
         {
-            // Remove existing ArticleTags
             var existingArticleTags = await this.context.ArticleTags
                                                    .Where(at => at.ArticleId == article.Id)
                                                    .ToListAsync();
@@ -146,19 +145,16 @@ public class ArticleRepository : IArticleRepository
                 var existingTagNames = existingTags.Select(t => t.Name).ToHashSet();
                 var newTagNames = tagNames.Where(tn => !existingTagNames.Contains(tn)).ToList();
 
-                // Create new tags
                 var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
 
                 if (newTags.Count > 0)
                 {
                     this.context.Tags.AddRange(newTags);
-                    await this.context.SaveChangesAsync(); // Save to get Tag IDs
+                    await this.context.SaveChangesAsync();
                 }
 
-                // Combine all tags
                 var allTags = existingTags.Concat(newTags).ToList();
 
-                // Create ArticleTag associations
                 var articleTags = allTags.Select(tag => new ArticleTag
                 {
                     ArticleId = article.Id,

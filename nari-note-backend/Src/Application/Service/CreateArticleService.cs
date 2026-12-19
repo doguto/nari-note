@@ -30,7 +30,6 @@ public class CreateArticleService
 
     public async Task<CreateArticleResponse> ExecuteAsync(CreateArticleRequest request)
     {
-        // 講座に記事を追加する場合、講座の所有者であることを検証
         if (request.CourseId.HasValue)
         {
             var course = await this.courseRepository.FindForceByIdAsync(request.CourseId.Value);

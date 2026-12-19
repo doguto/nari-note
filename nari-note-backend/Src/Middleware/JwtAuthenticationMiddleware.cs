@@ -56,7 +56,6 @@ public class JwtAuthenticationMiddleware
             return;
         }
 
-        // JWTトークンを検証
         var principal = jwtHelper.ValidateToken(token!);
         if (principal == null)
         {

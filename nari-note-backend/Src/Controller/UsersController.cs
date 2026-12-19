@@ -44,7 +44,6 @@ public class UsersController : ApplicationController
     {
         var request = new GetUserProfileRequest { Id = id };
 
-        // 認証済みの場合は現在のユーザーIDを渡す
         var response = await this.getUserProfileService.ExecuteAsync(request, UserId);
         return Ok(response);
     }

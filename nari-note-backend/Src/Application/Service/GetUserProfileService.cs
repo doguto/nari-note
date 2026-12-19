@@ -41,18 +41,16 @@ public class GetUserProfileService
             isFollowing = follow != null;
         }
 
-        // 記事数を取得
         var articleCount = await this.articleRepository.CountByAuthorAsync(request.Id);
 
         var courseCount = await this.courseRepository.CountPublishedByAuthorAsync(request.Id);
 
-        // いいねした記事数を取得
         var likedArticleCount = await this.likeRepository.CountLikedArticlesByUserAsync(request.Id);
 
         return new GetUserProfileResponse
         {
             Id = user.Id,
-            Username = user.Name,  // Domain の Name を Username として返す
+            Username = user.Name,
             Bio = user.Bio,
             CreatedAt = user.CreatedAt,
             FollowerCount = followerCount,

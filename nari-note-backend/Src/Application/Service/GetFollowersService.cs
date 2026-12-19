@@ -17,7 +17,6 @@ public class GetFollowersService
     
     public async Task<GetFollowersResponse> ExecuteAsync(GetFollowersRequest request)
     {
-        // ユーザーが存在するか確認
         await this.userRepository.FindForceByIdAsync(request.UserId);
         
         var (followers, totalCount) = await this.followRepository.GetFollowersAsync(request.UserId, request.Limit, request.Offset);

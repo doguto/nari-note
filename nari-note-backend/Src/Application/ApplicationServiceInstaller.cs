@@ -6,7 +6,6 @@ public static class ApplicationServiceInstaller
 {
     public static void AddApplicationServices(this IServiceCollection services)
     {
-        // Register services
         services.AddScoped<CreateArticleService>();
         services.AddScoped<CreateCourseService>();
         services.AddScoped<UpdateArticleService>();
