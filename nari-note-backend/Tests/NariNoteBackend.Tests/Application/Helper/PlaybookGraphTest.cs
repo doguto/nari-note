@@ -147,8 +147,8 @@ public class PlaybookGraphTest
         this.builder.Line("7g7f", "3c3d", "6g6f");
         var graph = this.Graph();
 
-        Assert.Throws<InvalidOperationException>(() => graph.Unlink(this.BoardAt("7g7f", "3c3d").Node!));
-        Assert.Throws<InvalidOperationException>(() => graph.Unlink(this.builder.Root.Node!));
+        Assert.Throws<ArgumentException>(() => graph.Unlink(this.BoardAt("7g7f", "3c3d").Node!));
+        Assert.Throws<ArgumentException>(() => graph.Unlink(this.builder.Root.Node!));
     }
 
     [Fact]

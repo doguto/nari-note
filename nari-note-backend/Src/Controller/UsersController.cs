@@ -61,7 +61,6 @@ public class UsersController : ApplicationController
 
     [HttpPut]
     [Auth(AuthLevel.Authenticated)]
-    [ValidateModelState]
     public async Task<ActionResult> UpdateUserProfile([FromBody] UpdateUserProfileRequest request)
     {
         var response = await this.updateUserProfileService.ExecuteAsync(UserId!.Value, request);
@@ -82,7 +81,6 @@ public class UsersController : ApplicationController
 
     [HttpGet("{id}/followers")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult> GetFollowers(
         UserId id,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -96,7 +94,6 @@ public class UsersController : ApplicationController
 
     [HttpGet("{id}/followings")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult> GetFollowings(
         UserId id,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -110,7 +107,6 @@ public class UsersController : ApplicationController
 
     [HttpGet("{id}/liked-articles")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult> GetLikedArticles(
         UserId id,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,

@@ -73,7 +73,6 @@ public class ArticlesController : ApplicationController
 
     [HttpPost]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult> CreateArticle([FromBody] CreateArticleRequest request)
     {
         request.AuthorId = UserId!.Value;
@@ -103,7 +102,6 @@ public class ArticlesController : ApplicationController
 
     [HttpPut("{id}")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdateArticleResponse>> UpdateArticle(ArticleId id, [FromBody] UpdateArticleRequest request)
     {
         request.Id = id;
@@ -113,7 +111,6 @@ public class ArticlesController : ApplicationController
 
     [HttpGet("author/{authorId}")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<GetArticlesByAuthorResponse>> GetArticlesByAuthor(
         UserId authorId,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -127,7 +124,6 @@ public class ArticlesController : ApplicationController
 
     [HttpGet("tag/{tagName}")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<GetArticlesByTagResponse>> GetArticlesByTag(
         string tagName,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -178,7 +174,6 @@ public class ArticlesController : ApplicationController
 
     [HttpGet("search")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<SearchArticlesResponse>> SearchArticles([FromQuery] SearchArticlesRequest request)
     {
         var response = await this.searchArticlesService.ExecuteAsync(request);
@@ -187,7 +182,6 @@ public class ArticlesController : ApplicationController
 
     [HttpGet("{id}/comments")]
     [Auth(AuthLevel.Optional)]
-    [ValidateModelState]
     public async Task<ActionResult<GetArticleCommentsResponse>> GetArticleComments(
         ArticleId id,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -201,7 +195,6 @@ public class ArticlesController : ApplicationController
 
     [HttpPost("{id}/comments")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<CreateCommentResponse>> CreateComment(ArticleId id, [FromBody] CreateCommentRequest request)
     {
         request.ArticleId = id;

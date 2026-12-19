@@ -61,7 +61,6 @@ public class CoursesController : ApplicationController
 
     [HttpGet("search")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<SearchCoursesResponse>> SearchCourses([FromQuery] SearchCoursesRequest request)
     {
         var response = await this.searchCoursesService.ExecuteAsync(request);
@@ -78,7 +77,6 @@ public class CoursesController : ApplicationController
 
     [HttpGet("author/{authorId}")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<GetCoursesByAuthorResponse>> GetCoursesByAuthor(
         UserId authorId,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -92,7 +90,6 @@ public class CoursesController : ApplicationController
 
     [HttpGet("tag/{tagName}")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<GetCoursesByTagResponse>> GetCoursesByTag(
         string tagName,
         [FromQuery, Range(1, 100, ErrorMessage = "取得件数は1から100の範囲で指定してください")] int limit = 20,
@@ -106,7 +103,6 @@ public class CoursesController : ApplicationController
 
     [HttpPost]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<CreateCourseResponse>> CreateCourse([FromBody] CreateCourseRequest request)
     {
         var response = await this.createCourseService.ExecuteAsync(UserId!.Value, request);
@@ -142,7 +138,6 @@ public class CoursesController : ApplicationController
 
     [HttpPut("{id}")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdateCourseResponse>> UpdateCourse(CourseId id, [FromBody] UpdateCourseRequest request)
     {
         request.Id = id;

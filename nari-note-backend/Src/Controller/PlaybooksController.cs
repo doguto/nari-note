@@ -69,7 +69,6 @@ public class PlaybooksController : ApplicationController
 
     [HttpPost]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<CreatePlaybookResponse>> CreatePlaybook([FromBody] CreatePlaybookRequest request)
     {
         var response = await this.createPlaybookService.ExecuteAsync(UserId!.Value, request);
@@ -87,7 +86,6 @@ public class PlaybooksController : ApplicationController
 
     [HttpPut("{id}")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdatePlaybookResponse>> UpdatePlaybook(PlaybookId id, [FromBody] UpdatePlaybookRequest request)
     {
         request.Id = id;
@@ -115,7 +113,6 @@ public class PlaybooksController : ApplicationController
 
     [HttpPost("{id}")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<SavePlaybookResponse>> SavePlaybook(PlaybookId id, [FromBody] SavePlaybookRequest request)
     {
         request.Id = id;
@@ -134,7 +131,6 @@ public class PlaybooksController : ApplicationController
 
     [HttpPut("{id}/nodes")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdatePlaybookNodeResponse>> UpdatePlaybookNode(PlaybookId id, [FromBody] UpdatePlaybookNodeRequest request)
     {
         request.Id = id;
@@ -162,7 +158,6 @@ public class PlaybooksController : ApplicationController
 
     [HttpPost("{id}/nodes/merge")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<MergePlaybookNodesResponse>> MergePlaybookNodes(PlaybookId id, [FromBody] MergePlaybookNodesRequest request)
     {
         request.Id = id;
@@ -181,7 +176,6 @@ public class PlaybooksController : ApplicationController
 
     [HttpPut("{id}/transitions/{transitionId}")]
     [Auth(AuthLevel.VerifiedEmail)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdatePlaybookTransitionResponse>> UpdatePlaybookTransition(PlaybookId id, PlaybookBoardTransitionId transitionId, [FromBody] UpdatePlaybookTransitionRequest request)
     {
         request.Id = id;

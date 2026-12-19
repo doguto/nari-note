@@ -49,7 +49,6 @@ public class AuthController : ApplicationController
 
     [HttpPost("signup")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<SignUpResponse>> SignUp([FromBody] SignUpRequest request)
     {
         var response = await this.signUpService.ExecuteAsync(request);
@@ -58,7 +57,6 @@ public class AuthController : ApplicationController
 
     [HttpPost("signin")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<AuthResponse>> SignIn([FromBody] SignInRequest request)
     {
         var (response, token) = await this.signInService.ExecuteAsync(request);
@@ -77,7 +75,6 @@ public class AuthController : ApplicationController
 
     [HttpPost("verify-email")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<AuthResponse>> VerifyEmail([FromBody] VerifyEmailRequest request)
     {
         var (response, token) = await this.verifyEmailService.ExecuteAsync(request);
@@ -95,7 +92,6 @@ public class AuthController : ApplicationController
 
     [HttpPut("password")]
     [Auth(AuthLevel.Authenticated)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdatePasswordResponse>> UpdatePassword([FromBody] UpdatePasswordRequest request)
     {
         var response = await this.updatePasswordService.ExecuteAsync(UserId!.Value, request);
@@ -104,7 +100,6 @@ public class AuthController : ApplicationController
 
     [HttpPost("forgot-password")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<ForgotPasswordResponse>> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
         var response = await this.forgotPasswordService.ExecuteAsync(request);
@@ -113,7 +108,6 @@ public class AuthController : ApplicationController
 
     [HttpPost("reset-password")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<ResetPasswordResponse>> ResetPassword([FromBody] ResetPasswordRequest request)
     {
         var response = await this.resetPasswordService.ExecuteAsync(request);
@@ -131,7 +125,6 @@ public class AuthController : ApplicationController
     [HttpPost("withdraw")]
     [Auth(AuthLevel.Authenticated)]
     [NoTransaction]
-    [ValidateModelState]
     public async Task<ActionResult<WithdrawResponse>> Withdraw([FromBody] WithdrawRequest request)
     {
         var response = await this.withdrawService.ExecuteAsync(UserId!.Value, request);

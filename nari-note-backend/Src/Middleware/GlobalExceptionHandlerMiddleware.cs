@@ -8,6 +8,11 @@ namespace NariNoteBackend.Middleware;
 
 public class GlobalExceptionHandlerMiddleware
 {
+    // nginx の慣習に合わせ、クライアントが応答を待たずに切断したリクエストを表す
+    public const int ClientClosedRequest = 499;
+
+    const string InternalErrorMessage = "サーバーで問題が発生しました。しばらくしてから再度お試しください。";
+
     readonly ILogger<GlobalExceptionHandlerMiddleware> logger;
     readonly RequestDelegate next;
     readonly TimeProvider timeProvider;
@@ -27,71 +32,57 @@ public class GlobalExceptionHandlerMiddleware
     {
         try
         {
-            await next(httpContext);
+            await this.next(httpContext);
+        }
+        catch (OperationCanceledException) when (httpContext.RequestAborted.IsCancellationRequested)
+        {
+            this.logger.LogInformation("Request aborted by client: {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+            if (!httpContext.Response.HasStarted) httpContext.Response.StatusCode = ClientClosedRequest;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, ex.Message);
-            SentrySdk.CaptureMessage($"[GlobalExceptionHandler] {ex.Message}", SentryLevel.Error);
+            var statusCode = ToStatusCode(ex);
+            var method = httpContext.Request.Method;
+            var path = httpContext.Request.Path;
 
-            var response = BuildErrorResponse(ex);
+            if (statusCode == HttpStatusCode.InternalServerError)
+            {
+                this.logger.LogError(ex, "Unhandled exception: {Method} {Path}", method, path);
+                // Serilog が ILogger を置き換えるため、Sentry にはログ経由ではなく直接送る
+                SentrySdk.CaptureException(ex);
+            }
+            else
+            {
+                this.logger.LogWarning(
+                    "Request failed with {StatusCode}: {Method} {Path} {ExceptionType} {ExceptionMessage}",
+                    statusCode.AsInt(), method, path, ex.GetType().Name, ex.Message
+                );
+            }
+
+            if (httpContext.Response.HasStarted) return;
+
+            var response = new ErrorResponse
+            {
+                StatusCode = statusCode.AsInt(),
+                Message = statusCode == HttpStatusCode.InternalServerError ? InternalErrorMessage : ex.Message,
+                TimeStamp = this.timeProvider.UtcNow()
+            };
             httpContext.Response.StatusCode = response.StatusCode;
-            httpContext.Response.ContentType = "application/json";
-
             await httpContext.Response.WriteAsJsonAsync(response);
         }
     }
 
-    ErrorResponse BuildErrorResponse(Exception ex)
+    public static HttpStatusCode ToStatusCode(Exception ex)
     {
-        var statusCode = ex switch
+        return ex switch
         {
-            // 400 Bad Request
-            ArgumentNullException or ArgumentOutOfRangeException or ArgumentException
-                or ValidationException or InvalidOperationException
-                => HttpStatusCode.BadRequest,
-
-            // 401 Unauthorized
+            ArgumentException or ValidationException => HttpStatusCode.BadRequest,
             UnauthorizedAccessException => HttpStatusCode.Unauthorized,
-
-            // 403 Forbidden（認証済みだが操作権限が無い）
             ForbiddenException => HttpStatusCode.Forbidden,
-
-            // 404 Not Found
             KeyNotFoundException => HttpStatusCode.NotFound,
-
-            // 409 Conflict
             ConflictException => HttpStatusCode.Conflict,
-
-            // 429 Too Many Requests
             TooManyRequestsException => HttpStatusCode.TooManyRequests,
-
-            // 408 Request Timeout
-            TimeoutException => HttpStatusCode.RequestTimeout,
-
-            // TODO: メンテナンス等によるサービスの停止中 503 ServiceUnavailable
-
-            // 500 Internal Server Error
-            // NariNoteException はカスタムのエラーであるため可読性の為 500 であることを明記
-            NariNoteException => HttpStatusCode.InternalServerError,
             _ => HttpStatusCode.InternalServerError
-        };
-
-        string message;
-        if (statusCode == HttpStatusCode.InternalServerError)
-        {
-            message = "サーバーで問題が発生しました。しばらくしてから再度お試しください。";
-        }
-        else
-        {
-            message = ex.Message;
-        }
-
-        return new ErrorResponse
-        {
-            StatusCode = statusCode.AsInt(),
-            Message = message,
-            TimeStamp = timeProvider.UtcNow()
         };
     }
 }

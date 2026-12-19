@@ -19,6 +19,6 @@ description: nari-noteバックエンドに新しいAPIエンドポイントを�
 ## 完了の確認
 
 - 追加した Service が `ApplicationServiceInstaller` に、新しい Repository が `InfrastructureServiceInstaller` に登録されている
-- Controller のアクションに `[Auth(AuthLevel.X)]` があり、ボディを受け取るなら `[ValidateModelState]` がある
+- Controller のアクションに `[Auth(AuthLevel.X)]` がある
 - Service の単体テストと Controller の結合テストがある
 - `nari-note-frontend/src/lib/api/` の生成結果を `git diff` で確認した

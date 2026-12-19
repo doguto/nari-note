@@ -144,7 +144,7 @@ public class UpdateArticleServiceTest
         var article = SetupArticle(new ArticleBuilder(this.author));
         var request = new UpdateArticleRequest { Id = article.Id, ArticleOrder = 3 };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => this.service.ExecuteAsync(this.author.Id, request));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.service.ExecuteAsync(this.author.Id, request));
 
         await this.articleRepository.DidNotReceiveWithAnyArgs().UpdateWithTagAsync(null!, null);
     }
