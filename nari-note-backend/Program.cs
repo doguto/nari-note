@@ -32,7 +32,9 @@ else if (!builder.Environment.IsEnvironment("Testing"))
 // Sentry設定
 builder.WebHost.UseSentry(o =>
 {
-    o.Dsn = builder.Configuration["sentry_dsn"];
+    // sentry_dsn が無い環境（開発）では appsettings の Sentry:Dsn を使う。空文字は Sentry を無効にする指定（テスト）
+    var sentryDsn = builder.Configuration["sentry_dsn"];
+    if (sentryDsn != null) o.Dsn = sentryDsn;
     o.Debug = builder.Environment.IsDevelopment();
 });
 
