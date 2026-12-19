@@ -70,18 +70,4 @@ public class CommentRepository : ICommentRepository
 
         return (comments, totalCount);
     }
-
-    public async Task<List<Comment>> FindByUserAsync(UserId userId)
-    {
-        return await context.Comments
-            .Include(c => c.Article)
-            .Where(c => c.UserId == userId)
-            .OrderByDescending(c => c.CreatedAt)
-            .ToListAsync();
-    }
-
-    public async Task<int> CountByArticleAsync(ArticleId articleId)
-    {
-        return await context.Comments.CountAsync(c => c.ArticleId == articleId);
-    }
 }

@@ -187,7 +187,6 @@ EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果�
 | コマンド | 内容 |
 | --- | --- |
 | `python scripts/api-generator.py` | バックエンドの Controller / DTO を解析し、`nari-note-frontend/src/lib/api/` の `types.ts` / `endpoints.ts` / `hooks.ts` / `server.ts` を上書き生成する。詳細: `.agents/skills/api-generator/SKILL.md` |
-| `python scripts/update-agent-docs.py --verbose` | `.github/agents/*.agent.md` のリンク切れ等を検証する（ファイルは書き換えない）。詳細: `.agents/skills/agent-doc-updater/SKILL.md` |
 | `scripts/deploy.sh` / `scripts/rollback.sh` | バックエンドの本番デプロイ / ロールバック（SSM Run Command）。詳細: `infrastruture/docs/infra-design.md` |
 | `scripts/deploy-engine.sh` | 将棋エンジンの WebAssembly 版を Docker でビルドし、画像 CDN のバケットの `engine/<版>/` に置く。詳細: `nari-note-engine/README.md` |
 
