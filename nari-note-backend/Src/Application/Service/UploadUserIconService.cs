@@ -24,12 +24,11 @@ public class UploadUserIconService
         this.timeProvider = timeProvider;
     }
 
-    public async Task<UploadUserIconResponse> ExecuteAsync(UserId userId, IFormFile file)
+    public async Task<UploadUserIconResponse> ExecuteAsync(UserId userId, Stream stream, string contentType, long length)
     {
-        await using var stream = file.OpenReadStream();
-        ImageFileValidator.Validate(file, stream);
+        ImageFileValidator.Validate(stream, contentType, length);
 
-        var iconUrl = await this.imageStorageGateway.UploadUserIconAsync(userId.Value.ToString(), stream, file.ContentType);
+        var iconUrl = await this.imageStorageGateway.UploadUserIconAsync(userId.Value.ToString(), stream, contentType);
 
         var user = await this.userRepository.FindForceByIdAsync(userId);
         user.ProfileImage = iconUrl;

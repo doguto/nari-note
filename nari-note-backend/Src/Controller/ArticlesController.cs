@@ -87,7 +87,8 @@ public class ArticlesController : ApplicationController
     [RequestSizeLimit(5_000_000)]
     public async Task<ActionResult<UploadArticleImageResponse>> UploadArticleImage(IFormFile file)
     {
-        var response = await this.uploadArticleImageService.ExecuteAsync(UserId!.Value, file);
+        await using var stream = file.OpenReadStream();
+        var response = await this.uploadArticleImageService.ExecuteAsync(UserId!.Value, stream, file.ContentType, file.Length);
         return Ok(response);
     }
 

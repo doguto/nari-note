@@ -9,14 +9,14 @@ public static class ImageFileValidator
     static readonly HashSet<string> AllowedContentTypes = ["image/jpeg", "image/png", "image/webp"];
 
     // 検証後は Stream を先頭に戻す
-    public static void Validate(IFormFile file, Stream stream)
+    public static void Validate(Stream stream, string contentType, long length)
     {
-        if (!AllowedContentTypes.Contains(file.ContentType))
+        if (!AllowedContentTypes.Contains(contentType))
         {
             throw new ArgumentException("対応していない画像形式です。JPEG、PNG、WebPのみ対応しています。");
         }
 
-        if (file.Length > MaxFileSizeBytes)
+        if (length > MaxFileSizeBytes)
         {
             throw new ArgumentException("ファイルサイズは5MB以内にしてください。");
         }

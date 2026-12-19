@@ -54,7 +54,8 @@ public class UsersController : ApplicationController
     [RequestSizeLimit(5_000_000)]
     public async Task<ActionResult> UploadUserIcon(IFormFile file)
     {
-        var response = await this.uploadUserIconService.ExecuteAsync(UserId!.Value, file);
+        await using var stream = file.OpenReadStream();
+        var response = await this.uploadUserIconService.ExecuteAsync(UserId!.Value, stream, file.ContentType, file.Length);
         return Ok(response);
     }
 
