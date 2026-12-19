@@ -149,9 +149,10 @@ EC2 の運用系（SSM Parameter Store、CloudWatch / SNS、デプロイ成果�
 
 **例外**
 - 標準例外を使い分ける。ミドルウェアでのステータス変換は以下
-  - 400: `ArgumentException` 系、`System.ComponentModel.DataAnnotations.ValidationException`、`InvalidOperationException`
+  - 400: `ArgumentException` 系、`System.ComponentModel.DataAnnotations.ValidationException`
   - 401: `UnauthorizedAccessException`
   - 404: `KeyNotFoundException`（Repository の `FindForceByIdAsync` が投げる）
+  - 500: `InvalidOperationException` を含むその他すべて（業務エラーに `InvalidOperationException` を使わない）
 - カスタム例外（`Src/Application/Exception/`）は `ConflictException`(409) / `ForbiddenException`(403) / `TooManyRequestsException`(429) / `NariNoteException`(500) のみ
 - 詳細な対応表は `nari-note-backend/Documents/architecture.md`
 

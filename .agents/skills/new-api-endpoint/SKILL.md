@@ -157,7 +157,6 @@ this.{actionName}Service = {actionName}Service;
 
 [HttpPost("path")]
 [Auth(AuthLevel.Authenticated)]
-[ValidateModelState]
 public async Task<ActionResult<{ActionName}Response>> {ActionName}([FromBody] {ActionName}Request request)
 {
     var response = await this.{actionName}Service.ExecuteAsync(UserId!.Value, request);
@@ -165,7 +164,7 @@ public async Task<ActionResult<{ActionName}Response>> {ActionName}([FromBody] {A
 }
 ```
 
-- `[ValidateModelState]` はリクエストボディがある場合に付ける
+- リクエストボディの入力検証は `[ApiController]` が DTO の属性に従って自動で行う
 - ファイルアップロード等でトランザクションを張りたくない場合は `[NoTransaction]`
 
 ---
