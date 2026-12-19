@@ -101,6 +101,7 @@ export function TagArticleListTemplate({
                 userName={course.userName ?? ''}
                 userIconImageUrl={course.userIconImageUrl}
                 articleCount={course.articleIds?.length ?? 0}
+                likeCount={course.likeCount ?? 0}
               />
             ))}
           </div>

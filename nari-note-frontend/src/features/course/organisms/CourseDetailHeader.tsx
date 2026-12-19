@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
+import { Heart, BookOpen } from 'lucide-react';
 import { UserAvatar } from '@/components/ui';
 import { ShareButtons } from '@/components/molecules';
 
@@ -9,6 +9,7 @@ interface CourseDetailHeaderProps {
   userId: string;
   userName: string;
   userIconImageUrl?: string;
+  likeCount: number;
   articleCount: number;
   createdAt?: string;
 }
@@ -17,7 +18,7 @@ interface CourseDetailHeaderProps {
  * CourseDetailHeader - Organism Component
  * 
  * 講座詳細ページのヘッダー情報を表示するコンポーネント
- * 講座名、作成者、記事数などを表示します
+ * 講座名、作成者、いいね数、記事数などを表示します
  */
 export function CourseDetailHeader({
   courseId,
@@ -25,6 +26,7 @@ export function CourseDetailHeader({
   userId,
   userName,
   userIconImageUrl,
+  likeCount,
   articleCount,
   createdAt,
 }: CourseDetailHeaderProps) {
@@ -67,6 +69,11 @@ export function CourseDetailHeader({
             <BookOpen className="w-5 h-5" />
             <span className="font-medium">{articleCount}</span>
             <span className="text-sm">記事</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Heart className="w-5 h-5" />
+            <span className="font-medium">{likeCount}</span>
+            <span className="text-sm">いいね</span>
           </div>
         </div>
       </div>

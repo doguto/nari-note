@@ -31,6 +31,7 @@ public class GetCoursesServiceTest
             UserProfileImage = "https://images.test/owner",
             Name = "四間飛車講座",
             Articles = [new CourseArticleSummary { Id = articleId, Title = "第1回" }],
+            LikeCount = 1,
             PublishedAt = publishedAt
         };
         this.courseRepository.FindLatestSummariesAsync(10, 20).Returns(new List<CourseSummary> { summary });
@@ -45,6 +46,7 @@ public class GetCoursesServiceTest
         Assert.Equal("https://images.test/owner", dto.UserIconImageUrl);
         Assert.Equal([articleId], dto.ArticleIds);
         Assert.Equal(["第1回"], dto.ArticleNames);
+        Assert.Equal(1, dto.LikeCount);
         Assert.True(dto.IsPublished);
         Assert.Equal(publishedAt, dto.PublishedAt);
     }

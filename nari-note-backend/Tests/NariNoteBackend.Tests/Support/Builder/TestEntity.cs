@@ -24,6 +24,11 @@ public static class TestEntity
         return like;
     }
 
+    public static CourseLike CourseLike(User user, Course course)
+    {
+        return new CourseLike { UserId = user.Id, CourseId = course.Id };
+    }
+
     public static Follow Follow(User follower, User following, DateTime? createdAt = null)
     {
         var follow = new Follow { FollowerId = follower.Id, FollowingId = following.Id };

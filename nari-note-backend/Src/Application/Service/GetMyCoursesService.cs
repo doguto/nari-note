@@ -27,6 +27,7 @@ public class GetMyCoursesService
             Name = c.Name,
             ArticleIds = c.Articles.Select(a => a.Id).ToList(),
             ArticleNames = c.Articles.Select(a => a.Title).ToList(),
+            LikeCount = c.LikeCount,
             IsPublished = c.IsPublished,
             PublishedAt = c.PublishedAt
         }).ToList();

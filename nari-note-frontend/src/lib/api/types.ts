@@ -62,6 +62,7 @@ export interface CourseContentDto {
   userId: string;
   userName: string;
   userIconImageUrl?: string;
+  likeCount: number;
   isPublished: boolean;
   publishedAt?: string;
   createdAt: string;
@@ -76,6 +77,7 @@ export interface CourseDto {
   name: string;
   articleIds: string[];
   articleNames: string[];
+  likeCount: number;
   isPublished: boolean;
   publishedAt?: string;
 }

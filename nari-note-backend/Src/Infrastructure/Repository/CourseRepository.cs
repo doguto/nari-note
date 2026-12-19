@@ -88,6 +88,7 @@ public class CourseRepository : ICourseRepository
         var course = await context.Courses
                                   .Include(c => c.User)
                                   .Include(c => c.Articles.Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now))
+                                  .Include(c => c.CourseLikes)
                                   .FirstOrDefaultAsync(c => c.Id == id);
 
         if (course == null) throw new KeyNotFoundException($"ID: {id} の講座が見つかりません");
@@ -100,6 +101,7 @@ public class CourseRepository : ICourseRepository
         var course = await context.Courses
                                   .Include(c => c.User)
                                   .Include(c => c.Articles)
+                                  .Include(c => c.CourseLikes)
                                   .FirstOrDefaultAsync(c => c.Id == id);
 
         if (course == null) throw new KeyNotFoundException($"ID: {id} の講座が見つかりません");
@@ -238,6 +240,7 @@ public class CourseRepository : ICourseRepository
                         .ThenBy(a => a.Id)
                         .Select(a => new CourseArticleSummary { Id = a.Id, Title = a.Title })
                         .ToList(),
+            LikeCount = c.CourseLikes.Count(),
             PublishedAt = c.PublishedAt
         };
     }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
+import { Heart, BookOpen } from 'lucide-react';
 import { UserAvatarLink } from '@/components/molecules';
 
 interface CourseCardProps {
@@ -9,6 +9,7 @@ interface CourseCardProps {
   userName: string;
   userIconImageUrl?: string;
   articleCount: number;
+  likeCount: number;
   showAuthor?: boolean;
 }
 
@@ -20,6 +21,7 @@ export function CourseCard({
   userName,
   userIconImageUrl,
   articleCount,
+  likeCount,
   showAuthor = true,
 }: CourseCardProps) {
   return (
@@ -43,6 +45,10 @@ export function CourseCard({
           <span className="flex items-center gap-1">
             <BookOpen className="w-4 h-4" />
             {articleCount}記事
+          </span>
+          <span className="flex items-center gap-1">
+            <Heart className="w-4 h-4" />
+            {likeCount}
           </span>
         </div>
       </div>
