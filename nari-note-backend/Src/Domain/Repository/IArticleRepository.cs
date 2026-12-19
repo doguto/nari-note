@@ -6,7 +6,7 @@ namespace NariNoteBackend.Domain.Repository;
 
 public interface IArticleRepository : IRepository<Article, ArticleId>
 {
-    Task<List<Article>> FindByAuthorAsync(UserId authorId);
+    Task<List<ArticleSummary>> FindSummariesByAuthorAsync(UserId authorId);
     Task<(List<ArticleSummary> Articles, int TotalCount)> FindSummariesByTagAsync(string tagName, int limit, int offset);
     Task<(List<ArticleSummary> Articles, int TotalCount)> FindPublishedSummariesByAuthorAsync(UserId authorId, int limit, int offset);
     Task<Article> UpdateWithTagAsync(Article article, List<string>? tagNames = null);

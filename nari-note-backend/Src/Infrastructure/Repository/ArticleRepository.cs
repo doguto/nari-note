@@ -56,19 +56,14 @@ public class ArticleRepository : IArticleRepository
         return entity;
     }
 
-    public async Task<List<Article>> FindByAuthorAsync(UserId authorId)
+    public async Task<List<ArticleSummary>> FindSummariesByAuthorAsync(UserId authorId)
     {
         var query = this.context.Articles
-                           .AsNoTracking()
-                           .Include(a => a.Author)
-                           .Include(a => a.ArticleTags)
-                           .ThenInclude(at => at.Tag)
-                           .AsSplitQuery()
                            .Where(a => a.AuthorId == authorId)
                            .OrderByDescending(a => a.PublishedAt)
                            .ThenByDescending(a => a.Id);
 
-        return await ToListWithLikeCountAsync(query);
+        return await query.Select(ArticleSummaryProjection.FromArticle).ToListAsync();
     }
 
     public async Task<(List<ArticleSummary> Articles, int TotalCount)> FindSummariesByTagAsync(string tagName, int limit, int offset)

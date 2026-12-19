@@ -996,12 +996,12 @@ public class ArticlesControllerTest : IntegrationTestBase
     [Fact]
     public async Task 自分の記事一覧は下書きと予約投稿も含めて返す()
     {
-        var author = new UserBuilder().Build();
+        var author = new UserBuilder().WithName("author").Build();
         var otherUser = new UserBuilder().Build();
         await SeedAsync(
             author,
             otherUser,
-            new ArticleBuilder(author).WithTitle("公開記事").PublishedAt(Now.AddDays(-3)).Build(),
+            new ArticleBuilder(author).WithTitle("公開記事").WithTags("振り飛車", "居飛車").LikedBy(otherUser).PublishedAt(Now.AddDays(-3)).Build(),
             new ArticleBuilder(author).WithTitle("下書き").Draft().Build(),
             new ArticleBuilder(author).WithTitle("予約投稿").PublishedAt(Now.AddDays(1)).Build(),
             new ArticleBuilder(otherUser).WithTitle("他人の記事").Build()
@@ -1012,6 +1012,12 @@ public class ArticlesControllerTest : IntegrationTestBase
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadAsync<GetMyArticlesResponse>(response);
         Assert.Equal(["下書き", "予約投稿", "公開記事"], body.Articles.Select(a => a.Title));
+        var published = body.Articles[2];
+        Assert.Equal("author", published.AuthorName);
+        Assert.Equal(["振り飛車", "居飛車"], published.Tags);
+        Assert.Equal(1, published.LikeCount);
+        Assert.True(published.IsPublished);
+        Assert.False(body.Articles[0].IsPublished);
     }
 
     #endregion

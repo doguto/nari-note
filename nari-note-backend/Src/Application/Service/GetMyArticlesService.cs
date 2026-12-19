@@ -16,21 +16,9 @@ public class GetMyArticlesService
 
     public async Task<GetMyArticlesResponse> ExecuteAsync(UserId authorId)
     {
-        var articles = await this.articleRepository.FindByAuthorAsync(authorId);
+        var articles = await this.articleRepository.FindSummariesByAuthorAsync(authorId);
 
-        var articleDtos = articles.Select(a => new ArticleThumbnailDto
-        {
-            Id = a.Id,
-            Title = a.Title,
-            AuthorId = a.AuthorId,
-            AuthorName = a.Author.Name,
-            UserIconImageUrl = a.Author.ProfileImage,
-            Tags = a.ArticleTags.Select(at => at.Tag.Name).ToList(),
-            LikeCount = a.LikeCount,
-            IsPublished = a.IsPublished,
-            PublishedAt = a.PublishedAt,
-            UpdatedAt = a.UpdatedAt
-        }).ToList();
+        var articleDtos = articles.Select(ArticleThumbnailDto.From).ToList();
 
         return new GetMyArticlesResponse
         {
