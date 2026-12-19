@@ -145,7 +145,7 @@ public class PlaybookGraph
 
     public void Unlink(PlaybookNode node)
     {
-        if (!this.CanUnlink(node)) throw new InvalidOperationException("開始局面・分岐点・合流点のノードは解除できません");
+        if (!this.CanUnlink(node)) throw new ArgumentException("開始局面・分岐点・合流点のノードは解除できません");
 
         foreach (var board in node.Boards.ToList())
         {
@@ -189,7 +189,7 @@ public class PlaybookGraph
     public void Split(PlaybookBoard board)
     {
         var node = board.Node;
-        if (node == null || node.Boards.Count <= 1) throw new InvalidOperationException("この局面だけのノードは分けられません");
+        if (node == null || node.Boards.Count <= 1) throw new ArgumentException("この局面だけのノードは分けられません");
 
         node.Boards.Remove(board);
         board.Node = null;

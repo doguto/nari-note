@@ -25,7 +25,7 @@ public class DeletePlaybookNodeService
         PlaybookAccess.EnsureOwner(playbook, userId);
 
         var node = PlaybookAccess.FindNode(playbook, request.NodeId);
-        if (PlaybookAccess.ContainsRoot(playbook, node)) throw new InvalidOperationException("開始局面のノードは削除できません");
+        if (PlaybookAccess.ContainsRoot(playbook, node)) throw new ArgumentException("開始局面のノードは削除できません");
         new PlaybookGraph(playbook, this.playbookRepository).RemoveEdgesInto(node);
 
         playbook.UpdatedAt = this.timeProvider.UtcNow();
