@@ -1,8 +1,7 @@
 import { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/metadata';
 import { getArticles, getCourses, getPopularTags } from '@/lib/api/server';
 import type { ArticleThumbnailDto, CourseDto } from '@/lib/api/types';
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://nari-note.com';
 
 const PAGE_SIZE = 100;
 // 無限ループ防止のための取得上限ページ数（PAGE_SIZE × MAX_PAGES 件まで取得）
@@ -38,18 +37,18 @@ function latestDate(current: Date | undefined, candidate: Date): Date {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: siteUrl,
+      url: SITE_URL,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1,
     },
     {
-      url: `${siteUrl}/terms`,
+      url: `${SITE_URL}/terms`,
       changeFrequency: 'yearly',
       priority: 0.1,
     },
     {
-      url: `${siteUrl}/privacy-policy`,
+      url: `${SITE_URL}/privacy-policy`,
       changeFrequency: 'yearly',
       priority: 0.1,
     },
@@ -66,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const popularTagNames = popularTagsResult.status === 'fulfilled' ? popularTagsResult.value : [];
 
   const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${siteUrl}/articles/${article.id}`,
+    url: `${SITE_URL}/articles/${article.id}`,
     lastModified: new Date(article.updatedAt),
     priority: 0.8,
   }));
@@ -77,12 +76,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     courses.flatMap((c) => c.articleIds).filter((id) => !singleArticleIds.has(id))
   );
   const courseArticleRoutes: MetadataRoute.Sitemap = [...courseArticleIds].map((id) => ({
-    url: `${siteUrl}/articles/${id}`,
+    url: `${SITE_URL}/articles/${id}`,
     priority: 0.7,
   }));
 
   const courseRoutes: MetadataRoute.Sitemap = courses.map((course) => ({
-    url: `${siteUrl}/courses/${course.id}`,
+    url: `${SITE_URL}/courses/${course.id}`,
     lastModified: course.publishedAt ? new Date(course.publishedAt) : undefined,
     priority: 0.8,
   }));
@@ -98,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!tagLastModified.has(tag)) tagLastModified.set(tag, undefined);
   }
   const tagRoutes: MetadataRoute.Sitemap = [...tagLastModified].map(([tag, lastModified]) => ({
-    url: `${siteUrl}/tags/${encodeURIComponent(tag)}`,
+    url: `${SITE_URL}/tags/${encodeURIComponent(tag)}`,
     lastModified,
     changeFrequency: 'weekly',
     priority: 0.6,
@@ -120,7 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
   const userRoutes: MetadataRoute.Sitemap = [...userLastModified].map(([userId, lastModified]) => ({
-    url: `${siteUrl}/users/${userId}`,
+    url: `${SITE_URL}/users/${userId}`,
     lastModified,
     changeFrequency: 'weekly',
     priority: 0.5,
