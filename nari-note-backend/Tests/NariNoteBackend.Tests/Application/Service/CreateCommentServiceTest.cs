@@ -15,11 +15,12 @@ public class CreateCommentServiceTest
     readonly IArticleRepository articleRepository = Substitute.For<IArticleRepository>();
     readonly ICommentRepository commentRepository = Substitute.For<ICommentRepository>();
     readonly CreateCommentService service;
+    readonly TestTimeProvider timeProvider = new();
     readonly User user = new UserBuilder().Build();
 
     public CreateCommentServiceTest()
     {
-        this.service = new CreateCommentService(this.commentRepository, this.articleRepository);
+        this.service = new CreateCommentService(this.commentRepository, this.articleRepository, this.timeProvider);
     }
 
     [Fact]
@@ -61,5 +62,41 @@ public class CreateCommentServiceTest
         await Assert.ThrowsAsync<KeyNotFoundException>(() => this.service.ExecuteAsync(this.user.Id, request));
 
         await this.commentRepository.DidNotReceive().CreateAsync(Arg.Any<Comment>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task 未公開の記事には作者以外はコメントできない(bool isDraft)
+    {
+        var article = BuildUnpublishedArticle(new UserBuilder().Build(), isDraft);
+        this.articleRepository.FindForceByIdAsync(article.Id).Returns(article);
+        var request = new CreateCommentRequest { ArticleId = article.Id, Message = "コメント" };
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => this.service.ExecuteAsync(this.user.Id, request));
+
+        await this.commentRepository.DidNotReceive().CreateAsync(Arg.Any<Comment>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task 未公開の記事にも作者本人はコメントできる(bool isDraft)
+    {
+        var article = BuildUnpublishedArticle(this.user, isDraft);
+        this.articleRepository.FindForceByIdAsync(article.Id).Returns(article);
+        this.commentRepository.CreateAsync(Arg.Any<Comment>()).Returns(call => call.Arg<Comment>());
+
+        await this.service.ExecuteAsync(this.user.Id, new CreateCommentRequest { ArticleId = article.Id, Message = "メモ" });
+
+        await this.commentRepository.Received(1).CreateAsync(Arg.Is<Comment>(c => c.ArticleId == article.Id));
+    }
+
+    static Article BuildUnpublishedArticle(User author, bool isDraft)
+    {
+        var builder = new ArticleBuilder(author);
+        return isDraft
+            ? builder.Draft().Build()
+            : builder.PublishedAt(TestTimeProvider.DefaultUtcNow.AddHours(1)).Build();
     }
 }
