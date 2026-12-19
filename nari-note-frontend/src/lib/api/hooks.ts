@@ -2,7 +2,7 @@
 // Do not edit manually
 
 import { useMutation, useQuery, useQueryClient, type UseMutationOptions, type UseQueryOptions } from '@tanstack/react-query';
-import { articlesApi, authApi, coursesApi, healthApi, playbooksApi, tagsApi, usersApi } from './endpoints';
+import { articlesApi, authApi, coursesApi, playbooksApi, tagsApi, usersApi } from './endpoints';
 import type {
   AuthResponse,
   CreateArticleRequest,
@@ -44,7 +44,6 @@ import type {
   GetFollowersResponse,
   GetFollowingsRequest,
   GetFollowingsResponse,
-  GetHealthResponse,
   GetLikedArticlesRequest,
   GetLikedArticlesResponse,
   GetMyArticlesResponse,
@@ -123,9 +122,6 @@ export const queryKeys = {
     getCoursesByTag: ['courses', 'getCoursesByTag'] as const,
     getCourseContent: ['courses', 'getCourseContent'] as const,
     getCourseContentForEdit: ['courses', 'getCourseContentForEdit'] as const,
-  },
-  health: {
-    getHealth: ['health', 'getHealth'] as const,
   },
   playbooks: {
     getMyPlaybooks: ['playbooks', 'getMyPlaybooks'] as const,
@@ -487,15 +483,6 @@ export function useUpdateCourse(options?: UseMutationOptions<UpdateCourseRespons
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       options?.onSuccess?.(...args);
     },
-  });
-}
-
-// Health Hooks
-export function useGetHealth(options?: Omit<UseQueryOptions<GetHealthResponse>, 'queryKey' | 'queryFn'>) {
-  return useQuery<GetHealthResponse>({
-    queryKey: queryKeys.health.getHealth,
-    queryFn: () => healthApi.getHealth(),
-    ...options,
   });
 }
 
