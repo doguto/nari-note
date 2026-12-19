@@ -16,18 +16,17 @@ public class GetMyCoursesService
 
     public async Task<GetMyCoursesResponse> ExecuteAsync(UserId authorId)
     {
-        var courses = await courseRepository.FindAllByAuthorAsync(authorId);
+        var courses = await this.courseRepository.FindAllSummariesByAuthorAsync(authorId);
 
         var courseDtos = courses.Select(c => new CourseDto
         {
             Id = c.Id,
             UserId = c.UserId,
-            UserName = c.User.Name,
-            UserIconImageUrl = c.User.ProfileImage,
+            UserName = c.UserName,
+            UserIconImageUrl = c.UserProfileImage,
             Name = c.Name,
             ArticleIds = c.Articles.Select(a => a.Id).ToList(),
             ArticleNames = c.Articles.Select(a => a.Title).ToList(),
-            LikeCount = c.LikeCount,
             IsPublished = c.IsPublished,
             PublishedAt = c.PublishedAt
         }).ToList();

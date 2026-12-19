@@ -21,10 +21,8 @@ public class NariNoteDbContext : DbContext
     public DbSet<ArticleTag> ArticleTags { get; set; }
     public DbSet<Kifu> Kifus { get; set; }
     public DbSet<Like> Likes { get; set; }
-    public DbSet<CourseLike> CourseLikes { get; set; }
     public DbSet<Comment> Comments { get; set; }
     public DbSet<Follow> Follows { get; set; }
-    public DbSet<Notification> Notifications { get; set; }
     public DbSet<EmailVerification> EmailVerifications { get; set; }
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
@@ -202,30 +200,6 @@ public class NariNoteDbContext : DbContext
              .HasVogenConversion();
         });
 
-        modelBuilder.Entity<Notification>(x =>
-        {
-            x.HasOne(n => n.User)
-             .WithMany(u => u.Notifications)
-             .HasForeignKey(n => n.UserId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            x.HasOne(n => n.Article)
-             .WithMany()
-             .HasForeignKey(n => n.ArticleId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            x.Property(n => n.Id)
-             .HasVogenConversion()
-             .ValueGeneratedOnAdd()
-             .UseIdentityByDefaultColumn();
-
-            x.Property(n => n.UserId)
-             .HasVogenConversion();
-
-            x.Property(n => n.ArticleId)
-             .HasVogenConversion();
-        });
-
         modelBuilder.Entity<Course>(x =>
         {
             x.HasOne(c => c.User)
@@ -240,30 +214,6 @@ public class NariNoteDbContext : DbContext
              .HasVogenConversion();
 
             x.Property(c => c.UserId)
-             .HasVogenConversion();
-        });
-
-        modelBuilder.Entity<CourseLike>(x =>
-        {
-            x.HasOne(cl => cl.User)
-             .WithMany(u => u.CourseLikes)
-             .HasForeignKey(cl => cl.UserId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            x.HasOne(cl => cl.Course)
-             .WithMany(c => c.CourseLikes)
-             .HasForeignKey(cl => cl.CourseId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            x.Property(cl => cl.Id)
-             .HasVogenConversion()
-             .ValueGeneratedOnAdd()
-             .UseIdentityByDefaultColumn();
-
-            x.Property(cl => cl.UserId)
-             .HasVogenConversion();
-
-            x.Property(cl => cl.CourseId)
              .HasVogenConversion();
         });
 

@@ -32,7 +32,6 @@ public class GetCourseContentForEditService
                 UserId = course.UserId,
                 UserName = course.User?.Name ?? "",
                 UserIconImageUrl = course.User?.ProfileImage,
-                LikeCount = course.LikeCount,
                 IsPublished = course.IsPublished,
                 PublishedAt = course.PublishedAt,
                 CreatedAt = course.CreatedAt,

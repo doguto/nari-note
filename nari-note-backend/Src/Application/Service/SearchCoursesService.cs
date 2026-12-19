@@ -16,18 +16,17 @@ public class SearchCoursesService
 
     public async Task<SearchCoursesResponse> ExecuteAsync(SearchCoursesRequest request)
     {
-        var (courses, totalCount) = await courseRepository.SearchAsync(request.Keyword, request.Limit, request.Offset);
+        var (courses, totalCount) = await this.courseRepository.SearchSummariesAsync(request.Keyword, request.Limit, request.Offset);
 
         var courseDtos = courses.Select(c => new CourseDto
         {
             Id = c.Id,
             UserId = c.UserId,
-            UserName = c.User.Name,
-            UserIconImageUrl = c.User.ProfileImage,
+            UserName = c.UserName,
+            UserIconImageUrl = c.UserProfileImage,
             Name = c.Name,
             ArticleIds = c.Articles.Select(a => a.Id).ToList(),
             ArticleNames = c.Articles.Select(a => a.Title).ToList(),
-            LikeCount = c.LikeCount,
             IsPublished = c.IsPublished,
             PublishedAt = c.PublishedAt
         }).ToList();

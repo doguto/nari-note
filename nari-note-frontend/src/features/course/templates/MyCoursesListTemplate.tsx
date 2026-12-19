@@ -105,7 +105,6 @@ export function MyCoursesListTemplate({
                       </Link>
                       <div className="mt-2 flex items-center gap-4 text-sm text-gray-600">
                         <span>記事数: {course.articleIds?.length || 0}</span>
-                        <span>いいね: {course.likeCount || 0}</span>
                       </div>
                       {course.articleNames && course.articleNames.length > 0 && (
                         <div className="mt-2">

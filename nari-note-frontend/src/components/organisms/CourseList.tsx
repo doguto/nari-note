@@ -56,7 +56,6 @@ export function CourseList({
           userName={course.userName ?? '不明なユーザー'}
           userIconImageUrl={course.userIconImageUrl}
           articleCount={course.articleIds?.length ?? 0}
-          likeCount={course.likeCount ?? 0}
           showAuthor={showAuthor}
         />
       ))}

@@ -88,7 +88,6 @@ public class CourseRepository : ICourseRepository
         var course = await context.Courses
                                   .Include(c => c.User)
                                   .Include(c => c.Articles.Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now))
-                                  .Include(c => c.CourseLikes)
                                   .FirstOrDefaultAsync(c => c.Id == id);
 
         if (course == null) throw new KeyNotFoundException($"ID: {id} の講座が見つかりません");
@@ -101,7 +100,6 @@ public class CourseRepository : ICourseRepository
         var course = await context.Courses
                                   .Include(c => c.User)
                                   .Include(c => c.Articles)
-                                  .Include(c => c.CourseLikes)
                                   .FirstOrDefaultAsync(c => c.Id == id);
 
         if (course == null) throw new KeyNotFoundException($"ID: {id} の講座が見つかりません");
@@ -109,54 +107,40 @@ public class CourseRepository : ICourseRepository
         return course;
     }
 
-    public async Task<(List<Course> Courses, int TotalCount)> FindLatestAsync(int limit, int offset)
+    public async Task<List<CourseSummary>> FindLatestSummariesAsync(int limit, int offset)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
 
-        var query = context.Courses
-                           .Include(c => c.User)
-                           .Include(c => c.CourseLikes)
-                           .Include(c => c.Articles.Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now))
-                           .Where(c => c.PublishedAt.HasValue && c.PublishedAt.Value <= now)
-                           .OrderByDescending(c => c.CreatedAt);
-
-        var totalCount = await query.CountAsync();
-        var courses = await query
-                            .Skip(offset)
-                            .Take(limit)
-                            .ToListAsync();
-
-        return (courses, totalCount);
+        return await this.context.Courses
+                                 .Where(c => c.PublishedAt.HasValue && c.PublishedAt.Value <= now)
+                                 .OrderByDescending(c => c.CreatedAt)
+                                 .ThenByDescending(c => c.Id)
+                                 .Skip(offset)
+                                 .Take(limit)
+                                 .Select(ToSummary(now))
+                                 .ToListAsync();
     }
 
-    public async Task<(List<Course> Courses, int TotalCount)> SearchAsync(string keyword, int limit, int offset)
+    public async Task<(List<CourseSummary> Courses, int TotalCount)> SearchSummariesAsync(string keyword, int limit, int offset)
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
         // 講座内の記事を先に検索して講座 ID を確定させ、本文の照合を講座に属する記事だけに 1 回で済ませる
-        var matchedCourseIds = await context.Articles
-                                            .Where(a => a.CourseId != null)
-                                            .Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now)
-                                            .Where(a => a.Title.Contains(keyword) || a.Body.Contains(keyword))
-                                            .Select(a => a.CourseId!.Value)
-                                            .Distinct()
-                                            .ToListAsync();
-        var searchFilter = IsPubliclyVisibleAndMatched(now, keyword, matchedCourseIds);
+        var matchedCourseIds = await this.context.Articles
+                                                 .Where(a => a.CourseId != null)
+                                                 .Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now)
+                                                 .Where(a => a.Title.Contains(keyword) || a.Body.Contains(keyword))
+                                                 .Select(a => a.CourseId!.Value)
+                                                 .Distinct()
+                                                 .ToListAsync();
+        var query = this.context.Courses.Where(IsPubliclyVisibleAndMatched(now, keyword, matchedCourseIds));
 
-        var totalCount = await context.Courses.Where(searchFilter).CountAsync();
-        var courses = await context.Courses
-                                   .Include(c => c.User)
-                                   .Include(c => c.CourseLikes)
-                                   .Include(
-                                       c => c.Articles.Where(
-                                           a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now
-                                       )
-                                   )
-                                   .Where(searchFilter)
-                                   .OrderByDescending(c => c.CreatedAt)
-                                   .ThenByDescending(c => c.Id)
-                                   .Skip(offset)
-                                   .Take(limit)
-                                   .ToListAsync();
+        var totalCount = await query.CountAsync();
+        var courses = await query.OrderByDescending(c => c.CreatedAt)
+                                 .ThenByDescending(c => c.Id)
+                                 .Skip(offset)
+                                 .Take(limit)
+                                 .Select(ToSummary(now))
+                                 .ToListAsync();
 
         return (courses, totalCount);
     }
@@ -222,15 +206,14 @@ public class CourseRepository : ICourseRepository
         return (courses, totalCount);
     }
 
-    public async Task<List<Course>> FindAllByAuthorAsync(UserId authorId)
+    public async Task<List<CourseSummary>> FindAllSummariesByAuthorAsync(UserId authorId)
     {
-        return await context.Courses
-                            .Include(c => c.User)
-                            .Include(c => c.CourseLikes)
-                            .Include(c => c.Articles)
-                            .Where(c => c.UserId == authorId)
-                            .OrderByDescending(c => c.CreatedAt)
-                            .ToListAsync();
+        return await this.context.Courses
+                                 .Where(c => c.UserId == authorId)
+                                 .OrderByDescending(c => c.CreatedAt)
+                                 .ThenByDescending(c => c.Id)
+                                 .Select(ToSummary(null))
+                                 .ToListAsync();
     }
 
     static Expression<Func<Course, bool>> IsPubliclyVisibleAndMatched(DateTime now, string keyword, List<CourseId> matchedCourseIds)
@@ -239,8 +222,8 @@ public class CourseRepository : ICourseRepository
                     (c.Name.Contains(keyword) || matchedCourseIds.Contains(c.Id));
     }
 
-    // 予約投稿（公開日時が未来）の記事は含めない。記事は本文を読み込まず ID とタイトルだけを取得する
-    static Expression<Func<Course, CourseSummary>> ToSummary(DateTime now)
+    // visibleAt を渡すと、その時点で公開されていない記事（下書き・予約投稿）を含めない。記事は本文を読み込まず ID とタイトルだけを取得する
+    static Expression<Func<Course, CourseSummary>> ToSummary(DateTime? visibleAt)
     {
         return c => new CourseSummary
         {
@@ -250,12 +233,11 @@ public class CourseRepository : ICourseRepository
             UserProfileImage = c.User.ProfileImage,
             Name = c.Name,
             Articles = c.Articles
-                        .Where(a => a.PublishedAt.HasValue && a.PublishedAt.Value <= now)
+                        .Where(a => visibleAt == null || (a.PublishedAt.HasValue && a.PublishedAt.Value <= visibleAt))
                         .OrderBy(a => a.ArticleOrder)
                         .ThenBy(a => a.Id)
                         .Select(a => new CourseArticleSummary { Id = a.Id, Title = a.Title })
                         .ToList(),
-            LikeCount = c.CourseLikes.Count(),
             PublishedAt = c.PublishedAt
         };
     }

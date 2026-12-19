@@ -8,7 +8,6 @@ public class CourseBuilder
 {
     readonly List<Article> articles = new();
     readonly CourseId id = CourseId.From(Guid.CreateVersion7());
-    readonly List<User> likers = new();
     DateTime createdAt = TestTimeProvider.DefaultUtcNow.AddDays(-1);
     readonly User owner;
     string name = "テスト講座";
@@ -50,12 +49,6 @@ public class CourseBuilder
         return this;
     }
 
-    public CourseBuilder LikedBy(params User[] users)
-    {
-        this.likers.AddRange(users);
-        return this;
-    }
-
     public Course Build()
     {
         var course = new Course
@@ -70,10 +63,6 @@ public class CourseBuilder
         };
 
         course.Articles.AddRange(this.articles);
-        foreach (var liker in this.likers)
-        {
-            course.CourseLikes.Add(TestEntity.CourseLike(liker, course));
-        }
 
         return course;
     }

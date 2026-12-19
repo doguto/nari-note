@@ -22,18 +22,15 @@ public class CoursesControllerTest : IntegrationTestBase
     public async Task 講座一覧は公開中の講座だけを新しい順に返す()
     {
         var owner = new UserBuilder().WithName("owner").Build();
-        var liker = new UserBuilder().Build();
         var newCourse = new CourseBuilder(owner).WithName("新しい講座").CreatedAt(Now.AddDays(-1)).Build();
         await SeedAsync(
             owner,
-            liker,
             newCourse,
             new CourseBuilder(owner).WithName("古い講座").CreatedAt(Now.AddDays(-3)).Build(),
             new CourseBuilder(owner).WithName("下書きの講座").Draft().Build(),
             new CourseBuilder(owner).WithName("予約公開の講座").PublishedAt(Now.AddDays(1)).Build(),
             new ArticleBuilder(owner).WithTitle("公開記事").InCourse(newCourse, 1).Build(),
-            new ArticleBuilder(owner).WithTitle("下書き記事").InCourse(newCourse, 2).Draft().Build(),
-            TestEntity.CourseLike(liker, newCourse)
+            new ArticleBuilder(owner).WithTitle("下書き記事").InCourse(newCourse, 2).Draft().Build()
         );
 
         var response = await CreateClient().GetAsync("/api/courses");
@@ -43,7 +40,6 @@ public class CoursesControllerTest : IntegrationTestBase
         Assert.Equal(["新しい講座", "古い講座"], body.Courses.Select(c => c.Name));
         var course = body.Courses[0];
         Assert.Equal("owner", course.UserName);
-        Assert.Equal(1, course.LikeCount);
         // 未公開の記事は含めない
         Assert.Equal(["公開記事"], course.ArticleNames);
     }
@@ -63,6 +59,56 @@ public class CoursesControllerTest : IntegrationTestBase
 
         var body = await ReadAsync<GetCoursesResponse>(response);
         Assert.Equal(["2番目"], body.Courses.Select(c => c.Name));
+    }
+
+    [Fact]
+    public async Task 講座一覧は作成日時が同じ講座もページ送りで重複も欠落もしない()
+    {
+        var owner = new UserBuilder().Build();
+        var courses = Enumerable.Range(1, 3)
+                                .Select(i => new CourseBuilder(owner).WithName($"講座{i}").CreatedAt(Now.AddDays(-1)).Build())
+                                .ToArray();
+        await SeedAsync([owner, .. courses]);
+
+        var names = new List<string>();
+        for (var offset = 0; offset < courses.Length; offset++)
+        {
+            var body = await ReadAsync<GetCoursesResponse>(
+                await CreateClient().GetAsync($"/api/courses?limit=1&offset={offset}")
+            );
+            names.AddRange(body.Courses.Select(c => c.Name));
+        }
+
+        Assert.Equal(["講座1", "講座2", "講座3"], names.Order());
+    }
+
+    [Fact]
+    public async Task 講座一覧は作者の情報と講座内の順に並んだ公開中の記事を返す()
+    {
+        var owner = new UserBuilder().WithName("owner").WithProfileImage("https://images.test/owner").Build();
+        var course = new CourseBuilder(owner).PublishedAt(Now.AddDays(-2)).Build();
+        var second = new ArticleBuilder(owner).WithTitle("第2回").InCourse(course, 2).Build();
+        var first = new ArticleBuilder(owner).WithTitle("第1回").InCourse(course, 1).Build();
+        await SeedAsync(
+            owner,
+            course,
+            second,
+            first,
+            new ArticleBuilder(owner).WithTitle("予約記事").InCourse(course, 3).PublishedAt(Now.AddDays(1)).Build()
+        );
+
+        var response = await CreateClient().GetAsync("/api/courses");
+
+        var body = await ReadAsync<GetCoursesResponse>(response);
+        var dto = Assert.Single(body.Courses);
+        Assert.Equal(course.Id, dto.Id);
+        Assert.Equal(owner.Id, dto.UserId);
+        Assert.Equal("owner", dto.UserName);
+        Assert.Equal("https://images.test/owner", dto.UserIconImageUrl);
+        Assert.Equal([first.Id, second.Id], dto.ArticleIds);
+        Assert.Equal(["第1回", "第2回"], dto.ArticleNames);
+        Assert.True(dto.IsPublished);
+        Assert.Equal(Now.AddDays(-2), dto.PublishedAt);
     }
 
     #endregion
@@ -136,6 +182,30 @@ public class CoursesControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task 講座検索の結果は講座内の順に並んだ公開中の記事を返す()
+    {
+        var owner = new UserBuilder().WithName("owner").Build();
+        var course = new CourseBuilder(owner).WithName("四間飛車講座").Build();
+        var second = new ArticleBuilder(owner).WithTitle("第2回").InCourse(course, 2).Build();
+        var first = new ArticleBuilder(owner).WithTitle("第1回").InCourse(course, 1).Build();
+        await SeedAsync(
+            owner,
+            course,
+            second,
+            first,
+            new ArticleBuilder(owner).WithTitle("下書き記事").InCourse(course, 3).Draft().Build()
+        );
+
+        var response = await CreateClient().GetAsync($"/api/courses/search?keyword={Uri.EscapeDataString("四間飛車")}");
+
+        var body = await ReadAsync<SearchCoursesResponse>(response);
+        var dto = Assert.Single(body.Courses);
+        Assert.Equal("owner", dto.UserName);
+        Assert.Equal([first.Id, second.Id], dto.ArticleIds);
+        Assert.Equal(["第1回", "第2回"], dto.ArticleNames);
+    }
+
+    [Fact]
     public async Task キーワードが無い講座検索は400を返す()
     {
         var response = await CreateClient().GetAsync("/api/courses/search");
@@ -168,6 +238,24 @@ public class CoursesControllerTest : IntegrationTestBase
         var body = await ReadAsync<GetMyCoursesResponse>(response);
         Assert.Equal(["下書きの講座", "公開中の講座"], body.Courses.Select(c => c.Name));
         Assert.Equal(["下書き記事"], body.Courses[0].ArticleNames);
+    }
+
+    [Fact]
+    public async Task 自分の講座一覧は予約投稿を含む記事を講座内の順に返す()
+    {
+        var owner = new UserBuilder().WithName("owner").Build();
+        var course = new CourseBuilder(owner).Build();
+        var scheduled = new ArticleBuilder(owner).WithTitle("第2回").InCourse(course, 2).PublishedAt(Now.AddDays(1)).Build();
+        var first = new ArticleBuilder(owner).WithTitle("第1回").InCourse(course, 1).Build();
+        await SeedAsync(owner, course, scheduled, first);
+
+        var response = await CreateClientAs(owner).GetAsync("/api/courses/my");
+
+        var body = await ReadAsync<GetMyCoursesResponse>(response);
+        var dto = Assert.Single(body.Courses);
+        Assert.Equal("owner", dto.UserName);
+        Assert.Equal([first.Id, scheduled.Id], dto.ArticleIds);
+        Assert.Equal(["第1回", "第2回"], dto.ArticleNames);
     }
 
     [Fact]
@@ -246,16 +334,13 @@ public class CoursesControllerTest : IntegrationTestBase
     public async Task 作者別の講座一覧は指定した範囲と公開中の総件数を返す()
     {
         var owner = new UserBuilder().Build();
-        var liker = new UserBuilder().Build();
         var middle = new CourseBuilder(owner).WithName("2日前").CreatedAt(Now.AddDays(-2)).Build();
         await SeedAsync(
             owner,
-            liker,
             new CourseBuilder(owner).WithName("1日前").CreatedAt(Now.AddDays(-1)).Build(),
             middle,
             new CourseBuilder(owner).WithName("3日前").CreatedAt(Now.AddDays(-3)).Build(),
-            new CourseBuilder(owner).WithName("下書き").Draft().Build(),
-            TestEntity.CourseLike(liker, middle)
+            new CourseBuilder(owner).WithName("下書き").Draft().Build()
         );
 
         var response = await CreateClient().GetAsync($"/api/courses/author/{owner.Id.Value}?limit=1&offset=1");
@@ -264,7 +349,6 @@ public class CoursesControllerTest : IntegrationTestBase
         var body = await ReadAsync<GetCoursesByAuthorResponse>(response);
         var dto = Assert.Single(body.Courses);
         Assert.Equal("2日前", dto.Name);
-        Assert.Equal(1, dto.LikeCount);
         Assert.Equal(3, body.TotalCount);
     }
 

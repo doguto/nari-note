@@ -15,9 +15,6 @@ public partial struct CommentId;
 public partial struct CourseId;
 
 [ValueObject<int>(Conversions.EfCoreValueConverter)]
-public partial struct CourseLikeId;
-
-[ValueObject<int>(Conversions.EfCoreValueConverter)]
 public partial struct EmailVerificationId;
 
 [ValueObject<int>(Conversions.EfCoreValueConverter)]
@@ -28,9 +25,6 @@ public partial struct KifuId;
 
 [ValueObject<int>(Conversions.EfCoreValueConverter)]
 public partial struct LikeId;
-
-[ValueObject<int>(Conversions.EfCoreValueConverter)]
-public partial struct NotificationId;
 
 [ValueObject<int>(Conversions.EfCoreValueConverter)]
 public partial struct PasswordResetTokenId;
