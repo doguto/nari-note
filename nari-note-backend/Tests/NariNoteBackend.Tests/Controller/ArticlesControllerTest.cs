@@ -174,6 +174,21 @@ public class ArticlesControllerTest : IntegrationTestBase
     }
 
     [Fact]
+    public async Task 入力の検証エラーはエラーレスポンスの形式でメッセージを返す()
+    {
+        var author = new UserBuilder().Build();
+        await SeedAsync(author);
+
+        var response = await CreateClientAs(author).PostAsJsonAsync("/api/articles", new { title = "", body = "本文" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await ReadAsync<ErrorResponse>(response);
+        Assert.Equal(400, body.StatusCode);
+        Assert.Equal("タイトルは必須です", body.Message);
+        Assert.Equal(Now, body.TimeStamp);
+    }
+
+    [Fact]
     public async Task 上限文字数の棋譜を付けて記事を作成できる()
     {
         var author = new UserBuilder().Build();
