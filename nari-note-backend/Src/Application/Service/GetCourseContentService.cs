@@ -49,7 +49,8 @@ public class GetCourseContentService
                         IsPublished = a.IsPublished
                     })
                     .ToList()
-            }
+            },
+            IsLiked = userId.HasValue && course.IsLikedBy(userId.Value)
         };
     }
 }
