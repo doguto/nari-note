@@ -7,6 +7,9 @@ on:
       - main
       - develop
 
+# Deploy Hook を叩くだけで GITHUB_TOKEN は使わない
+permissions: {}
+
 jobs:
   deploy:
     if: github.event.pull_request.merged == true

@@ -5,3 +5,7 @@ include "root" {
 terraform {
   source = "${get_repo_root()}/infrastruture/terraform/modules/image_delivery/cert"
 }
+
+inputs = {
+  domain_name = "image.nari-note.com"
+}

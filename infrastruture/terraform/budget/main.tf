@@ -11,7 +11,7 @@ resource "aws_budgets_budget" "monthly-budget" {
     comparison_operator = "GREATER_THAN"
     notification_type   = "ACTUAL"
 
-    # 75%を超えたら通知する
+    # 90%を超えたら通知する
     threshold      = 90.0
     threshold_type = "PERCENTAGE"
 

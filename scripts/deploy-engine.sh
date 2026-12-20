@@ -7,23 +7,12 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ENGINE_DIR="${REPO_ROOT}/nari-note-engine"
 
-# .env があれば読み込む
-ENV_FILE="${SCRIPT_DIR}/.env"
-if [[ -f "${ENV_FILE}" ]]; then
-  # shellcheck disable=SC1090
-  source "${ENV_FILE}"
-fi
+# shellcheck source=lib/aws.sh
+source "${SCRIPT_DIR}/lib/aws.sh"
 
-APP_NAME="${APP_NAME:-nari-note}"
 S3_BUCKET="${S3_BUCKET:-${APP_NAME}-images}"
-AWS_REGION="ap-northeast-1"
-AWS_VAULT_PROFILE="${AWS_VAULT_PROFILE:-narinote}"
 # 版ごとにパスを分けて中身を変えないので、ブラウザと CDN に長くキャッシュさせる
 CACHE_CONTROL="public, max-age=31536000, immutable"
-
-aws_cli() {
-  aws-vault exec "${AWS_VAULT_PROFILE}" -- aws --region "${AWS_REGION}" "$@"
-}
 
 echo "[1/2] ビルド中..."
 VERSION="${VERSION:-$(date +%Y%m%d)-$(git -C "${REPO_ROOT}" rev-parse --short=7 HEAD)}"

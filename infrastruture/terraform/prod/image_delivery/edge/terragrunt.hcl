@@ -12,3 +12,7 @@ dependencies {
     "../cert"
   ]
 }
+
+inputs = {
+  domain_name = "image.nari-note.com"
+}

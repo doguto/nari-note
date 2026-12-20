@@ -4,17 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# .env があれば読み込む
-ENV_FILE="${SCRIPT_DIR}/.env"
-if [[ -f "${ENV_FILE}" ]]; then
-  # shellcheck disable=SC1090
-  source "${ENV_FILE}"
-fi
-
-APP_NAME="${APP_NAME:-nari-note}"
-AWS_REGION="ap-northeast-1"
-AWS_VAULT_PROFILE="${AWS_VAULT_PROFILE:-narinote}"
-
+# shellcheck source=lib/aws.sh
+source "${SCRIPT_DIR}/lib/aws.sh"
 # shellcheck source=lib/ssm.sh
 source "${SCRIPT_DIR}/lib/ssm.sh"
 

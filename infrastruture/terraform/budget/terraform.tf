@@ -6,4 +6,11 @@ terraform {
       version = "6.31.0"
     }
   }
+
+  backend "s3" {
+    bucket       = "nari-note-terraform"
+    key          = "budget/terraform.tfstate"
+    region       = "ap-northeast-1"
+    use_lockfile = true
+  }
 }
