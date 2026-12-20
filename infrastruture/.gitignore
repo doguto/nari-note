@@ -15,3 +15,6 @@
 
 # module は単体で init しないので、ロックファイルは apply するユニットの側にだけ置く
 terraform/modules/**/.terraform.lock.hcl
+
+# 削除済みの旧 RDS ユニットの手元に残ったキャッシュ
+terraform/prod/db/rdb/
