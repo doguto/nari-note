@@ -60,7 +60,7 @@ const LAYOUT_OPTIONS = {
   'elk.spacing.edgeNode': '14',
   'elk.spacing.edgeEdge': '8',
   'elk.layered.spacing.nodeNodeBetweenLayers': '20',
-  'elk.layered.spacing.edgeNodeBetweenLayers': '12',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '20',
   'elk.layered.spacing.edgeEdgeBetweenLayers': '8',
   // 同じノードに出入りする線を 1 点にまとめ、枝分かれ・合流として見せる
   'elk.layered.mergeEdges': 'true',
@@ -95,8 +95,18 @@ function nodeHeight(node: LayoutNode): number {
   return node.label ? NODE_DIMENSIONS[node.size].height : 0;
 }
 
+const distinctPoints = (points: Point[]) => points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
+
+// 角を丸める半径。短い辺では辺の半分まで小さくする
+function cornerRadius(corners: Point[], i: number): number {
+  const [x, y] = corners[i];
+  const [px, py] = corners[i - 1];
+  const [nx, ny] = corners[i + 1];
+  return Math.min(RADIUS, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+}
+
 function roundedPath(points: Point[]): string {
-  const corners = points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
+  const corners = distinctPoints(points);
   let d = `M ${corners[0][0]} ${corners[0][1]}`;
   for (let i = 1; i < corners.length; i++) {
     const [x, y] = corners[i];
@@ -108,7 +118,7 @@ function roundedPath(points: Point[]): string {
     const [px, py] = corners[i - 1];
     const before = Math.hypot(x - px, y - py);
     const after = Math.hypot(next[0] - x, next[1] - y);
-    const r = Math.min(RADIUS, before / 2, after / 2);
+    const r = cornerRadius(corners, i);
     d += ` L ${x - ((x - px) / before) * r} ${y - ((y - py) / before) * r}`;
     d += ` Q ${x} ${y}, ${x + ((next[0] - x) / after) * r} ${y + ((next[1] - y) / after) * r}`;
   }
@@ -310,7 +320,8 @@ export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(no
   const placedNodes = [...top.nodes];
   const placedEdges = [...top.edges];
   for (const [head, layout] of columnLayouts) {
-    const { x: dx, y: dy } = top.boxes.get(head)!;
+    const { y: dy } = top.boxes.get(head)!;
+    const dx = top.boxes.get(head)!.x + alignColumnEntry(placedEdges, shownEdges, head);
     placedNodes.push(...layout.nodes.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })));
     placedEdges.push(
       ...layout.edges.map((p) => ({
@@ -321,6 +332,30 @@ export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(no
     );
   }
   return { nodes: placedNodes, edges: placedEdges, width: top.width, height: top.height };
+}
+
+const ENTRY_JOG_LIMIT = 20;
+
+// 列の箱へ入る線は、合流した横線から大ノードの中心へ数 px ずれて入ることがある。
+// 上から降りてくる線に大ノードの中心がそろうよう列を動かし、点が線の折れ目に乗らないようにする。動かした量を返す
+function alignColumnEntry<E extends LayoutEdge>(edges: BaseLayout<LayoutNode>['edges'], shownEdges: IndexedEdge<E>[], head: number): number {
+  const entering = edges.filter((p) => !p.isOpen && shownEdges.find((e) => e.index === p.index)?.edge.to === head && p.points.length >= 4);
+  if (entering.length === 0) return 0;
+  const [portX, barY] = entering[0].points.at(-2)!;
+  if (entering.some((p) => p.points.at(-2)![0] !== portX || p.points.at(-2)![1] !== barY || p.points.at(-3)![1] !== barY)) return 0;
+  const offsets = new Set(
+    entering.flatMap((p) => {
+      const [[x0], [x1]] = p.points.slice(-4, -2);
+      return x0 === x1 && x1 !== portX && Math.abs(x1 - portX) < ENTRY_JOG_LIMIT ? [x1 - portX] : [];
+    }),
+  );
+  if (offsets.size !== 1) return 0;
+  const [shift] = offsets;
+  for (const p of entering) {
+    const [, end] = p.points.splice(-2, 2);
+    p.points.push([portX + shift, barY], [end[0] + shift, end[1]]);
+  }
+  return shift;
 }
 
 // 札が並べたときより高くなった辺は、その札の段より下をすべて伸びた分だけ下げる。横の並びは変えない
@@ -384,21 +419,43 @@ function isOnPolyline([x, y]: Point, points: Point[]): boolean {
   });
 }
 
-// lines はどれも同じ点から始まる。1 本目を辿り、すべての線が重なっている最後の点を返す
-function lastSharedPoint(lines: Point[][]): Point | undefined {
+// lines はどれも同じ点から始まる。1 本目を辿り、すべての線が重なっている最後の点と、そこへ向かう向きを返す
+function lastSharedPoint(lines: Point[][]): { point: Point; direction: Point } | undefined {
   const [first, ...others] = lines;
-  let shared: Point | undefined;
+  let shared: { point: Point; direction: Point } | undefined;
   for (let i = 0; i + 1 < first.length; i++) {
     const [x1, y1] = first[i];
     const [x2, y2] = first[i + 1];
     const length = Math.hypot(x2 - x1, y2 - y1);
-    for (let d = 0; d <= length; d++) {
-      const point: Point = [x1 + ((x2 - x1) * d) / (length || 1), y1 + ((y2 - y1) * d) / (length || 1)];
+    if (length === 0) continue;
+    const direction: Point = [(x2 - x1) / length, (y2 - y1) / length];
+    // 1px ずつ進め、角そのものも必ず調べる。辺の始点は前の辺の終点として調べ済みなので、向きは角へ入る向きのままにする
+    for (const d of [...Array(Math.ceil(length)).keys(), length]) {
+      if (d === 0 && i > 0) continue;
+      const point: Point = [x1 + direction[0] * d, y1 + direction[1] * d];
       if (!others.every((line) => isOnPolyline(point, line))) return shared;
-      shared = point;
+      shared = { point, direction };
     }
   }
   return shared;
+}
+
+// 線は角を丸めて描くので、角で分かれる線は角の手前で曲がり始める。点は曲線が分かれ始める所に置く
+function curveSplitPoint(lines: Point[][], { point, direction }: { point: Point; direction: Point }): Point {
+  const back = Math.max(
+    0,
+    ...lines.map((line) => {
+      const corners = distinctPoints(line);
+      const i = corners.findIndex(([x, y], j) => j > 0 && j < corners.length - 1 && Math.hypot(x - point[0], y - point[1]) < 1);
+      return i < 0 ? 0 : cornerRadius(corners, i);
+    }),
+  );
+  return [point[0] - direction[0] * back, point[1] - direction[1] * back];
+}
+
+function junctionOf(lines: Point[][]): Point | undefined {
+  const shared = lastSharedPoint(lines);
+  return shared && curveSplitPoint(lines, shared);
 }
 
 // 同じノードへ合流する線は、すべてが 1 本になる点で、同じノードから分かれる線は、1 本だった線が初めて分かれる点で示す。
@@ -413,8 +470,8 @@ function findJunctions<N extends LayoutNode, E extends LayoutEdge>(routes: { edg
     if (node.isStub) continue;
     const incoming = indexesOf('to', node.id);
     const outgoing = indexesOf('from', node.id);
-    const merged = incoming.length > 1 ? lastSharedPoint(incoming.map((i) => [...routes[i].points].reverse())) : undefined;
-    const split = outgoing.length > 1 ? lastSharedPoint(outgoing.map((i) => routes[i].points)) : undefined;
+    const merged = incoming.length > 1 ? junctionOf(incoming.map((i) => [...routes[i].points].reverse())) : undefined;
+    const split = outgoing.length > 1 ? junctionOf(outgoing.map((i) => routes[i].points)) : undefined;
     if (width === 0) {
       // 合流と分岐が同じノードなら、線が実際に分かれる所の 1 点にする
       if (split) add(outgoing[0], split);
