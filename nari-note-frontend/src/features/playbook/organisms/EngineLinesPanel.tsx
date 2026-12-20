@@ -66,7 +66,6 @@ export function EngineLinesPanel({
       {!unavailable && (
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-xs text-brand-secondary-text">
-            候補手
             {depth > 0 && <span className="tabular-nums">深さ {depth}</span>}
             {isAnalyzing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="解析中" />}
           </span>
