@@ -30,8 +30,6 @@ export interface PlacedEdge<E extends LayoutEdge> {
   path: string;
   // 手のラベルを並べる縦の通り道
   lane: { x: number; top: number; bottom: number };
-  // 線が分かれる・合わさる点。線の交差と見分けられるよう点を描く。同じノードへの合流・同じノードからの分岐は 1 点にまとめる
-  junctions: Point[];
 }
 
 export type Point = [number, number];
@@ -50,6 +48,7 @@ export const NODE_DIMENSIONS: Record<PlaybookNodeSize, { height: number; fontSiz
   large: { height: 52, fontSize: 22, countFontSize: 14, charWidth: 22, countWidth: 36 },
 };
 const RADIUS = 8;
+const HOP_RADIUS = 5;
 
 const LAYOUT_OPTIONS = {
   'elk.algorithm': 'layered',
@@ -60,7 +59,7 @@ const LAYOUT_OPTIONS = {
   'elk.spacing.edgeNode': '14',
   'elk.spacing.edgeEdge': '8',
   'elk.layered.spacing.nodeNodeBetweenLayers': '20',
-  'elk.layered.spacing.edgeNodeBetweenLayers': '20',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '12',
   'elk.layered.spacing.edgeEdgeBetweenLayers': '8',
   // 同じノードに出入りする線を 1 点にまとめ、枝分かれ・合流として見せる
   'elk.layered.mergeEdges': 'true',
@@ -97,28 +96,48 @@ function nodeHeight(node: LayoutNode): number {
 
 const distinctPoints = (points: Point[]) => points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
 
-// 角を丸める半径。短い辺では辺の半分まで小さくする
-function cornerRadius(corners: Point[], i: number): number {
-  const [x, y] = corners[i];
-  const [px, py] = corners[i - 1];
-  const [nx, ny] = corners[i + 1];
-  return Math.min(RADIUS, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+type Segment = [Point, Point];
+
+// 横線がまたぐ縦線の x。半円が横線の角の丸めや縦線の端に重ならない交差だけを返す
+function crossingsOf([[x1, y], [x2]]: Segment, verticals: Segment[]): number[] {
+  const alongMargin = RADIUS + HOP_RADIUS;
+  const acrossMargin = HOP_RADIUS + 1;
+  return [
+    ...new Set(
+      verticals
+        .filter(
+          ([[x, vy1], [, vy2]]) =>
+            x > Math.min(x1, x2) + alongMargin &&
+            x < Math.max(x1, x2) - alongMargin &&
+            y > Math.min(vy1, vy2) + acrossMargin &&
+            y < Math.max(vy1, vy2) - acrossMargin,
+        )
+        .map(([[x]]) => x),
+    ),
+  ].sort((a, b) => (x2 > x1 ? a - b : b - a));
 }
 
-function roundedPath(points: Point[]): string {
+// 線の交差を分岐・合流と見分けられるよう、横線は縦線を半円でまたいで描く
+function roundedPath(points: Point[], verticals: Segment[]): string {
   const corners = distinctPoints(points);
   let d = `M ${corners[0][0]} ${corners[0][1]}`;
   for (let i = 1; i < corners.length; i++) {
     const [x, y] = corners[i];
+    const [px, py] = corners[i - 1];
+    if (py === y) {
+      const sign = Math.sign(x - px);
+      for (const cx of crossingsOf([corners[i - 1], corners[i]], verticals)) {
+        d += ` L ${cx - sign * HOP_RADIUS} ${y} A ${HOP_RADIUS} ${HOP_RADIUS} 0 0 ${sign > 0 ? 1 : 0} ${cx + sign * HOP_RADIUS} ${y}`;
+      }
+    }
     const next = corners[i + 1];
     if (!next) {
       d += ` L ${x} ${y}`;
       continue;
     }
-    const [px, py] = corners[i - 1];
     const before = Math.hypot(x - px, y - py);
     const after = Math.hypot(next[0] - x, next[1] - y);
-    const r = cornerRadius(corners, i);
+    const r = Math.min(RADIUS, before / 2, after / 2);
     d += ` L ${x - ((x - px) / before) * r} ${y - ((y - py) / before) * r}`;
     d += ` Q ${x} ${y}, ${x + ((next[0] - x) / after) * r} ${y + ((next[1] - y) / after) * r}`;
   }
@@ -399,8 +418,10 @@ export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: B
     const lane = node.isStub ? stubLane.get(node.id) : undefined;
     return lane ? { node, x: lane.x, y: lane.bottom, width: 0, height: 0 } : { node, x, y: y + shift(y), width, height };
   });
-  const junctions = findJunctions(routes, placedNodes);
-  const placedEdges = routes.map(({ edge, lane, points }, i): PlacedEdge<E> => ({ edge, path: roundedPath(points), lane, junctions: junctions[i] }));
+  const verticals = routes.flatMap(({ points }) =>
+    distinctPoints(points).flatMap((p, i, corners): Segment[] => (i > 0 && corners[i - 1][0] === p[0] ? [[corners[i - 1], p]] : [])),
+  );
+  const placedEdges = routes.map(({ edge, lane, points }): PlacedEdge<E> => ({ edge, path: roundedPath(points, verticals), lane }));
 
   return {
     nodes: placedNodes,
@@ -408,79 +429,4 @@ export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: B
     width: base.width,
     height: base.height + shifts.reduce((sum, [, extra]) => sum + extra, 0),
   };
-}
-
-function isOnPolyline([x, y]: Point, points: Point[]): boolean {
-  return points.some(([x1, y1], i) => {
-    const next = points[i + 1];
-    if (!next) return false;
-    const [x2, y2] = next;
-    return Math.abs((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) < 0.5 && x >= Math.min(x1, x2) - 0.5 && x <= Math.max(x1, x2) + 0.5 && y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5;
-  });
-}
-
-// lines はどれも同じ点から始まる。1 本目を辿り、すべての線が重なっている最後の点と、そこへ向かう向きを返す
-function lastSharedPoint(lines: Point[][]): { point: Point; direction: Point } | undefined {
-  const [first, ...others] = lines;
-  let shared: { point: Point; direction: Point } | undefined;
-  for (let i = 0; i + 1 < first.length; i++) {
-    const [x1, y1] = first[i];
-    const [x2, y2] = first[i + 1];
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    if (length === 0) continue;
-    const direction: Point = [(x2 - x1) / length, (y2 - y1) / length];
-    // 1px ずつ進め、角そのものも必ず調べる。辺の始点は前の辺の終点として調べ済みなので、向きは角へ入る向きのままにする
-    for (const d of [...Array(Math.ceil(length)).keys(), length]) {
-      if (d === 0 && i > 0) continue;
-      const point: Point = [x1 + direction[0] * d, y1 + direction[1] * d];
-      if (!others.every((line) => isOnPolyline(point, line))) return shared;
-      shared = { point, direction };
-    }
-  }
-  return shared;
-}
-
-// 線は角を丸めて描くので、角で分かれる線は角の手前で曲がり始める。点は曲線が分かれ始める所に置く
-function curveSplitPoint(lines: Point[][], { point, direction }: { point: Point; direction: Point }): Point {
-  const back = Math.max(
-    0,
-    ...lines.map((line) => {
-      const corners = distinctPoints(line);
-      const i = corners.findIndex(([x, y], j) => j > 0 && j < corners.length - 1 && Math.hypot(x - point[0], y - point[1]) < 1);
-      return i < 0 ? 0 : cornerRadius(corners, i);
-    }),
-  );
-  return [point[0] - direction[0] * back, point[1] - direction[1] * back];
-}
-
-function junctionOf(lines: Point[][]): Point | undefined {
-  const shared = lastSharedPoint(lines);
-  return shared && curveSplitPoint(lines, shared);
-}
-
-// 同じノードへ合流する線は、すべてが 1 本になる点で、同じノードから分かれる線は、1 本だった線が初めて分かれる点で示す。
-// 分岐・合流のための見えないノードは、合流と分岐をまとめて 1 点で示す
-function findJunctions<N extends LayoutNode, E extends LayoutEdge>(routes: { edge: E; points: Point[] }[], nodes: PlacedNode<N>[]): Point[][] {
-  const junctions: Point[][] = routes.map(() => []);
-  const add = (index: number, point: Point | undefined) => {
-    if (point) junctions[index].push(point);
-  };
-  const indexesOf = (key: 'from' | 'to', id: number) => routes.flatMap((r, i) => (r.edge[key] === id && r.points.length > 1 ? [i] : []));
-  for (const { node, x, y, width } of nodes) {
-    if (node.isStub) continue;
-    const incoming = indexesOf('to', node.id);
-    const outgoing = indexesOf('from', node.id);
-    const merged = incoming.length > 1 ? junctionOf(incoming.map((i) => [...routes[i].points].reverse())) : undefined;
-    const split = outgoing.length > 1 ? junctionOf(outgoing.map((i) => routes[i].points)) : undefined;
-    if (width === 0) {
-      // 合流と分岐が同じノードなら、線が実際に分かれる所の 1 点にする
-      if (split) add(outgoing[0], split);
-      else if (merged) add(incoming[0], merged);
-      else if (incoming.length + outgoing.length > 2) add(incoming[0] ?? outgoing[0], [x, y]);
-      continue;
-    }
-    if (merged) add(incoming[0], merged);
-    if (split) add(outgoing[0], split);
-  }
-  return junctions;
 }
