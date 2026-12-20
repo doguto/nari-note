@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+using NariNoteBackend.Application.Dto.Response;
 using NariNoteBackend.Application.Service;
 using NariNoteBackend.Domain.Entity;
 using NariNoteBackend.Domain.Gateway;
@@ -27,18 +27,19 @@ public class UploadUserIconServiceTest
         this.service = new UploadUserIconService(this.imageStorageGateway, this.userRepository, new TestTimeProvider());
     }
 
-    static IFormFile CreateFile(byte[] bytes, string contentType, long? length = null)
+    static TestFile CreateFile(byte[] bytes, string contentType, long? length = null)
     {
-        var file = Substitute.For<IFormFile>();
-        file.ContentType.Returns(contentType);
-        file.Length.Returns(length ?? bytes.Length);
-        file.OpenReadStream().Returns(_ => new MemoryStream(bytes));
-        return file;
+        return new TestFile(bytes, contentType, length ?? bytes.Length);
     }
 
-    async Task AssertRejectedAsync(IFormFile file)
+    Task<UploadUserIconResponse> Upload(TestFile file)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => this.service.ExecuteAsync(this.user.Id, file));
+        return this.service.ExecuteAsync(this.user.Id, new MemoryStream(file.Bytes), file.ContentType, file.Length);
+    }
+
+    async Task AssertRejectedAsync(TestFile file)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => Upload(file));
 
         await this.imageStorageGateway.DidNotReceiveWithAnyArgs().UploadUserIconAsync("", Stream.Null, "");
         await this.userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
@@ -51,7 +52,7 @@ public class UploadUserIconServiceTest
             .UploadUserIconAsync(this.user.Id.Value.ToString(), Arg.Any<Stream>(), "image/png")
             .Returns("https://images.test/icon");
 
-        var response = await this.service.ExecuteAsync(this.user.Id, CreateFile(PngBytes, "image/png"));
+        var response = await Upload(CreateFile(PngBytes, "image/png"));
 
         Assert.Equal("https://images.test/icon", response.UserIconImageUrl);
         Assert.Equal("https://images.test/icon", this.user.ProfileImage);
@@ -79,4 +80,6 @@ public class UploadUserIconServiceTest
     {
         await AssertRejectedAsync(CreateFile("not an image"u8.ToArray(), "image/png"));
     }
+
+    record TestFile(byte[] Bytes, string ContentType, long Length);
 }

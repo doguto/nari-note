@@ -30,7 +30,7 @@ flowchart TD
 
 | 層 | 担うこと | 担わないこと |
 |---|---|---|
-| Controller | ルーティング、`[Auth]` による認証レベル指定、`[ValidateModelState]` による入力検証、Service 呼び出し | ビジネスロジック、try-catch |
+| Controller | ルーティング、`[Auth]` による認証レベル指定、DTO の属性による入力検証（`[ApiController]` が自動で行う）、Service 呼び出し | ビジネスロジック、try-catch |
 | Application | Service（ユースケース）、Request/Response DTO、カスタム例外、Helper | DB・外部 API の直接操作 |
 | Domain | Entity とドメインロジック、Repository / Gateway の interface、ID の ValueObject、ReadModel（一覧用の射影） | 永続化の実装 |
 | Infrastructure | EF Core DbContext（`Infrastructure/Database`）、Repository 実装、外部サービスの Gateway、バックグラウンドジョブ、ValueObject のバインド・JSON 変換 | ビジネス判断 |
@@ -56,7 +56,7 @@ flowchart LR
 | ミドルウェア | 役割 |
 |---|---|
 | `UseRouting` | 先頭に置き、後続がエンドポイントのメタデータ（`[Auth]` / `[NoTransaction]`）を参照できるようにする |
-| `GlobalExceptionHandlerMiddleware` | 後続で発生した例外を捕捉し、ログ・Sentry 送信のうえ `ErrorResponse` に変換する |
+| `GlobalExceptionHandlerMiddleware` | 後続で発生した例外を捕捉し、ログ出力のうえ `ErrorResponse` に変換する。500 になる例外だけ Error ログを出して Sentry に送り、4xx は Warning ログに留める |
 | `JwtAuthenticationMiddleware` | Cookie の JWT を検証し、`[Auth]` のレベルに応じて通過・拒否する。詳細は [authentication-strategy.md](./authentication-strategy.md) |
 | `TransactionMiddleware` | GET / HEAD 以外のリクエスト全体を 1 つの DB トランザクションで包み、例外時はロールバックする。1 秒以上かかったトランザクションは Warning ログを出す |
 
@@ -70,20 +70,21 @@ Service や Repository は適切な例外を throw するだけでよい。`Glob
 
 | 例外 | ステータス | 主な用途 |
 |---|---|---|
-| `ArgumentException`（`ArgumentNullException` / `ArgumentOutOfRangeException` を含む）、`System.ComponentModel.DataAnnotations.ValidationException`、`InvalidOperationException` | 400 | 入力不正、ビジネスルール違反、無効・期限切れトークン |
+| `ArgumentException`（`ArgumentNullException` / `ArgumentOutOfRangeException` を含む）、`System.ComponentModel.DataAnnotations.ValidationException` | 400 | 入力不正、ビジネスルール違反、無効・期限切れトークン |
 | `UnauthorizedAccessException` | 401 | 認証エラー |
 | `ForbiddenException` | 403 | 認証済みだが操作権限が無い（他人の記事の編集等） |
 | `KeyNotFoundException` | 404 | リソースが存在しない（`FindForce*Async` が throw） |
 | `ConflictException` | 409 | 一意制約に当たる重複（ユーザー名等）、状態の競合 |
 | `TooManyRequestsException` | 429 | 送信間隔の制限 |
-| `TimeoutException` | 408 | タイムアウト |
-| `NariNoteException`、その他すべて | 500 | 想定外のエラー |
+| `NariNoteException`、`InvalidOperationException`（設定漏れ等）、その他すべて | 500 | 想定外のエラー |
 
 カスタム例外は `Src/Application/Exception/` の `ConflictException` / `ForbiddenException` / `TooManyRequestsException` / `NariNoteException` のみ。404 は専用の例外を作らず `KeyNotFoundException` を使う。
 
+クライアントが応答を待たずに切断した（`RequestAborted` によるキャンセル）リクエストは、エラーとして扱わず Information ログだけを出し、応答本文を書かない（ステータスは 499）。
+
 ### エラーレスポンス形式
 
-例外ハンドラーが返す形式（`ErrorResponse`、camelCase で出力）:
+例外ハンドラーと入力検証エラーが返す形式（`ErrorResponse`、camelCase で出力）:
 
 ```json
 { "statusCode": 404, "message": "...", "timeStamp": "2026-01-01T00:00:00Z", "code": null }
@@ -91,10 +92,10 @@ Service や Repository は適切な例外を throw するだけでよい。`Glob
 
 - 500 のときは `message` を固定文言にし、例外メッセージ（内部情報）を返さない。それ以外は例外メッセージをそのまま返すため、**ユーザーに見せてよい日本語で書く**
 - `code` はクライアントがエラー種別で分岐する必要がある場合のみ設定する（`ErrorCode` 定数。例: `EMAIL_NOT_VERIFIED`）
+- DTO の属性（`[Required]` 等）による入力検証エラーは、`Program.cs` の `InvalidModelStateResponseFactory` が 400 の `ErrorResponse` にする。`message` は各属性の `ErrorMessage` を空白区切りで連結したもの
 
 例外ハンドラーを通らないエラー応答もある:
 
-- `[ValidateModelState]` による入力検証エラー: 400 で `{ "errors": { "<項目名>": ["メッセージ", ...] } }`
 - `JwtAuthenticationMiddleware` の 401: `{ "error": { "code": "UNAUTHORIZED", "message", "timestamp", "path" } }`
 - 同ミドルウェアのメール未認証による 403: `ErrorResponse` 形式で `code` = `EMAIL_NOT_VERIFIED`
 

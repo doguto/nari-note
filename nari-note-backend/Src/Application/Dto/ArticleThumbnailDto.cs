@@ -1,4 +1,5 @@
-﻿using NariNoteBackend.Domain.ValueObject;
+using NariNoteBackend.Domain.ReadModel;
+using NariNoteBackend.Domain.ValueObject;
 
 namespace NariNoteBackend.Application.Dto;
 
@@ -14,4 +15,21 @@ public class ArticleThumbnailDto
     public bool IsPublished { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    public static ArticleThumbnailDto From(ArticleSummary summary)
+    {
+        return new ArticleThumbnailDto
+        {
+            Id = summary.Id,
+            Title = summary.Title,
+            AuthorId = summary.AuthorId,
+            AuthorName = summary.AuthorName,
+            UserIconImageUrl = summary.UserIconImageUrl,
+            Tags = summary.Tags,
+            LikeCount = summary.LikeCount,
+            IsPublished = summary.IsPublished,
+            PublishedAt = summary.PublishedAt,
+            UpdatedAt = summary.UpdatedAt
+        };
+    }
 }

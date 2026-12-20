@@ -26,7 +26,7 @@ public class GetArticleCommentsService
 
     public async Task<GetArticleCommentsResponse> ExecuteAsync(GetArticleCommentsRequest request, UserId? userId = null)
     {
-        var article = await this.articleRepository.FindForceByIdAsync(request.Id);
+        var article = await this.articleRepository.FindForceWithoutRelationsByIdAsync(request.Id);
 
         // 記事本体と同じく、未公開の記事のコメントは作者本人以外には存在自体を秘匿する
         var isAuthor = userId.HasValue && article.AuthorId == userId.Value;

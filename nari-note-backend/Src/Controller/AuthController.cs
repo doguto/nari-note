@@ -48,37 +48,34 @@ public class AuthController : ApplicationController
 
     [HttpPost("signup")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<SignUpResponse>> SignUp([FromBody] SignUpRequest request)
     {
-        var response = await signUpService.ExecuteAsync(request);
+        var response = await this.signUpService.ExecuteAsync(request);
         return Ok(response);
     }
 
     [HttpPost("signin")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<AuthResponse>> SignIn([FromBody] SignInRequest request)
     {
-        var response = await signInService.ExecuteAsync(request, Response);
+        var response = await this.signInService.ExecuteAsync(request, Response);
         return Ok(response);
     }
 
     [HttpGet("me")]
     [Auth(AuthLevel.Optional)]
-    public ActionResult<AuthResponse> GetCurrentUser()
+    public async Task<ActionResult<AuthResponse>> GetCurrentUser()
     {
         var request = new GetCurrentUserRequest();
-        var response = getCurrentUserService.Execute(request, UserId, UserName, IsEmailVerified);
+        var response = await this.getCurrentUserService.ExecuteAsync(request, UserId, UserName, IsEmailVerified);
         return Ok(response);
     }
 
     [HttpPost("verify-email")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<AuthResponse>> VerifyEmail([FromBody] VerifyEmailRequest request)
     {
-        var response = await verifyEmailService.ExecuteAsync(request, Response);
+        var response = await this.verifyEmailService.ExecuteAsync(request, Response);
         return Ok(response);
     }
 
@@ -86,34 +83,31 @@ public class AuthController : ApplicationController
     [Auth(AuthLevel.Authenticated)]
     public async Task<ActionResult<ResendVerificationEmailResponse>> ResendVerificationEmail()
     {
-        var response = await resendVerificationEmailService.ExecuteAsync(UserId!.Value);
+        var response = await this.resendVerificationEmailService.ExecuteAsync(UserId!.Value);
         return Ok(response);
     }
 
     [HttpPut("password")]
     [Auth(AuthLevel.Authenticated)]
-    [ValidateModelState]
     public async Task<ActionResult<UpdatePasswordResponse>> UpdatePassword([FromBody] UpdatePasswordRequest request)
     {
-        var response = await updatePasswordService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.updatePasswordService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 
     [HttpPost("forgot-password")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<ForgotPasswordResponse>> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
-        var response = await forgotPasswordService.ExecuteAsync(request);
+        var response = await this.forgotPasswordService.ExecuteAsync(request);
         return Ok(response);
     }
 
     [HttpPost("reset-password")]
     [Auth(AuthLevel.Anonymous)]
-    [ValidateModelState]
     public async Task<ActionResult<ResetPasswordResponse>> ResetPassword([FromBody] ResetPasswordRequest request)
     {
-        var response = await resetPasswordService.ExecuteAsync(request);
+        var response = await this.resetPasswordService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -122,17 +116,16 @@ public class AuthController : ApplicationController
     public async Task<ActionResult> Logout()
     {
         var request = new LogoutRequest();
-        await logoutService.ExecuteAsync(request, Response);
+        await this.logoutService.ExecuteAsync(request, Response);
         return NoContent();
     }
 
     [HttpPost("withdraw")]
     [Auth(AuthLevel.Authenticated)]
     [NoTransaction]
-    [ValidateModelState]
     public async Task<ActionResult<WithdrawResponse>> Withdraw([FromBody] WithdrawRequest request)
     {
-        var response = await withdrawService.ExecuteAsync(UserId!.Value, request, Response);
+        var response = await this.withdrawService.ExecuteAsync(UserId!.Value, request, Response);
         return Ok(response);
     }
 }

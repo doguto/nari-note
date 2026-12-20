@@ -23,7 +23,7 @@ public class TransactionMiddleware
     {
         if (ShouldSkipTransaction(httpContext))
         {
-            await next(httpContext);
+            await this.next(httpContext);
             return;
         }
 
@@ -33,7 +33,7 @@ public class TransactionMiddleware
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
         try
         {
-            await next(httpContext);
+            await this.next(httpContext);
             await transaction.CommitAsync();
             outcome = "Commit";
         }
@@ -63,7 +63,7 @@ public class TransactionMiddleware
     void LogTransactionDuration(HttpContext httpContext, TimeSpan elapsed, string outcome)
     {
         var level = elapsed >= SlowTransactionThreshold ? LogLevel.Warning : LogLevel.Information;
-        logger.Log(
+        this.logger.Log(
             level,
             "Transaction finished. Outcome={Outcome} ElapsedMs={ElapsedMs} Method={Method} Path={Path}",
             outcome,

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { Heart, BookOpen } from 'lucide-react';
-import { UserAvatar } from '@/components/ui';
+import { BookOpen } from 'lucide-react';
+import { LikeButton, UserAvatar } from '@/components/ui';
 import { ShareButtons } from '@/components/molecules';
 
 interface CourseDetailHeaderProps {
@@ -10,6 +10,9 @@ interface CourseDetailHeaderProps {
   userName: string;
   userIconImageUrl?: string;
   likeCount: number;
+  isLiked: boolean;
+  isLikePending: boolean;
+  onLikeClick: () => void;
   articleCount: number;
   createdAt?: string;
 }
@@ -21,6 +24,9 @@ export function CourseDetailHeader({
   userName,
   userIconImageUrl,
   likeCount,
+  isLiked,
+  isLikePending,
+  onLikeClick,
   articleCount,
   createdAt,
 }: CourseDetailHeaderProps) {
@@ -64,11 +70,12 @@ export function CourseDetailHeader({
             <span className="font-medium">{articleCount}</span>
             <span className="text-sm">記事</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Heart className="w-5 h-5" />
-            <span className="font-medium">{likeCount}</span>
-            <span className="text-sm">いいね</span>
-          </div>
+          <LikeButton
+            isLiked={isLiked}
+            likeCount={likeCount}
+            onClick={onLikeClick}
+            disabled={isLikePending}
+          />
         </div>
       </div>
 

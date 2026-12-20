@@ -16,17 +16,16 @@ public class UploadArticleImageService
         this.timeProvider = timeProvider;
     }
 
-    public async Task<UploadArticleImageResponse> ExecuteAsync(UserId userId, IFormFile file)
+    public async Task<UploadArticleImageResponse> ExecuteAsync(UserId userId, Stream stream, string contentType, long length)
     {
-        await using var stream = file.OpenReadStream();
-        ImageFileValidator.Validate(file, stream);
+        ImageFileValidator.Validate(stream, contentType, length);
 
         var imageId = Guid.CreateVersion7(this.timeProvider.GetUtcNow()).ToString();
         var imageUrl = await this.imageStorageGateway.UploadArticleImageAsync(
             userId.Value.ToString(),
             imageId,
             stream,
-            file.ContentType
+            contentType
         );
 
         return new UploadArticleImageResponse { ImageUrl = imageUrl };

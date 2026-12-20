@@ -29,33 +29,29 @@ public class UpdateArticleService
 
     public async Task<UpdateArticleResponse> ExecuteAsync(UserId userId, UpdateArticleRequest request)
     {
-        var article = await articleRepository.FindForceByIdAsync(request.Id);
+        var article = await this.articleRepository.FindForceByIdAsync(request.Id);
         if (article.AuthorId != userId) throw new ForbiddenException("この記事を更新する権限がありません");
 
-        // 講座記事の場合、講座の所有権を検証
         if (article.CourseId.HasValue)
         {
-            var course = await courseRepository.FindForceByIdAsync(article.CourseId.Value);
+            var course = await this.courseRepository.FindForceByIdAsync(article.CourseId.Value);
             if (course.UserId != userId) throw new ForbiddenException("この講座の記事を更新する権限がありません");
         }
 
-        // nullでない値のみ更新
         if (!request.Title.IsNullOrEmpty()) article.Title = request.Title!;
         if (!request.Body.IsNullOrEmpty()) article.Body = request.Body!;
 
-        // ArticleOrderの更新（講座記事の順序変更）
         if (request.ArticleOrder.HasValue)
         {
             if (!article.CourseId.HasValue)
             {
-                throw new InvalidOperationException("講座に所属していない記事の順序は変更できません");
+                throw new ArgumentException("講座に所属していない記事の順序は変更できません");
             }
             article.ArticleOrder = request.ArticleOrder.Value;
         }
 
-        var wasPubliclyVisible = article.IsPubliclyVisibleAt(timeProvider.UtcNow());
+        var wasPubliclyVisible = article.IsPubliclyVisibleAt(this.timeProvider.UtcNow());
 
-        // PublishedAtが明示的に指定されている場合はそれを使用
         // 下書き・予約投稿を公開する際に日時が未指定の場合は現在時刻を自動設定
         // （既に公開済みの記事を更新する場合は自動設定しない）
         if (request.PublishedAt.HasValue)
@@ -64,12 +60,12 @@ public class UpdateArticleService
         }
         else if (!wasPubliclyVisible && request.IsPublished.HasValue && request.IsPublished.Value)
         {
-            article.PublishedAt = timeProvider.UtcNow();
+            article.PublishedAt = this.timeProvider.UtcNow();
         }
 
-        article.UpdatedAt = timeProvider.UtcNow();
+        article.UpdatedAt = this.timeProvider.UtcNow();
 
-        await articleRepository.UpdateWithTagAsync(article, request.Tags);
+        await this.articleRepository.UpdateWithTagAsync(article, request.Tags);
 
         if (request.Kifus != null)
         {
@@ -80,7 +76,7 @@ public class UpdateArticleService
                 KifuText = k.KifuText,
                 SortOrder = k.SortOrder
             }).ToList();
-            await kifuRepository.ReplaceAllByArticleIdAsync(article.Id, kifus);
+            await this.kifuRepository.ReplaceAllByArticleIdAsync(article.Id, kifus);
         }
 
         return new UpdateArticleResponse

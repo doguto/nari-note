@@ -30,7 +30,7 @@ public class OutboxWorker : BackgroundService
             int processed;
             do
             {
-                using var scope = scopeFactory.CreateScope();
+                using var scope = this.scopeFactory.CreateScope();
                 var processor = scope.ServiceProvider.GetRequiredService<OutboxProcessor>();
                 processed = await processor.ProcessBatchAsync();
             } while (processed >= OutboxProcessor.BatchSize && !stoppingToken.IsCancellationRequested);
@@ -40,7 +40,7 @@ public class OutboxWorker : BackgroundService
         }
         catch (System.Exception ex)
         {
-            logger.LogError(ex, "Outbox polling failed");
+            this.logger.LogError(ex, "Outbox polling failed");
         }
     }
 

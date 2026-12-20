@@ -17,14 +17,14 @@ public class KifuRepository : IKifuRepository
 
     public async Task<Kifu> CreateAsync(Kifu entity)
     {
-        context.Kifus.Add(entity);
-        await context.SaveChangesAsync();
+        this.context.Kifus.Add(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<Kifu?> FindByIdAsync(KifuId id)
     {
-        return await context.Kifus.FindAsync(id);
+        return await this.context.Kifus.FindAsync(id);
     }
 
     public async Task<Kifu> FindForceByIdAsync(KifuId id)
@@ -36,8 +36,8 @@ public class KifuRepository : IKifuRepository
 
     public async Task<Kifu> UpdateAsync(Kifu entity)
     {
-        context.Kifus.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.Kifus.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
@@ -46,13 +46,13 @@ public class KifuRepository : IKifuRepository
         var kifu = await FindByIdAsync(id);
         if (kifu == null) return;
 
-        context.Kifus.Remove(kifu);
-        await context.SaveChangesAsync();
+        this.context.Kifus.Remove(kifu);
+        await this.context.SaveChangesAsync();
     }
 
     public async Task ReplaceAllByArticleIdAsync(ArticleId articleId, List<Kifu> kifus)
     {
-        var existing = await context.Kifus
+        var existing = await this.context.Kifus
                                     .Where(k => k.ArticleId == articleId)
                                     .OrderBy(k => k.SortOrder)
                                     .ToListAsync();
@@ -65,9 +65,9 @@ public class KifuRepository : IKifuRepository
             existing[i].SortOrder = kifus[i].SortOrder;
         }
 
-        context.Kifus.RemoveRange(existing.Skip(kifus.Count));
-        context.Kifus.AddRange(kifus.Skip(existing.Count));
+        this.context.Kifus.RemoveRange(existing.Skip(kifus.Count));
+        this.context.Kifus.AddRange(kifus.Skip(existing.Count));
 
-        await context.SaveChangesAsync();
+        await this.context.SaveChangesAsync();
     }
 }

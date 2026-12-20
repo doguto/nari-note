@@ -24,7 +24,6 @@ public class NariNoteDbContext : DbContext
     public DbSet<CourseLike> CourseLikes { get; set; }
     public DbSet<Comment> Comments { get; set; }
     public DbSet<Follow> Follows { get; set; }
-    public DbSet<Notification> Notifications { get; set; }
     public DbSet<EmailVerification> EmailVerifications { get; set; }
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
@@ -51,7 +50,7 @@ public class NariNoteDbContext : DbContext
     // 明示的に設定された値（シードデータ等）は上書きしない
     void SetTimestampsOnAdded()
     {
-        var now = timeProvider.UtcNow();
+        var now = this.timeProvider.UtcNow();
 
         foreach (var entry in ChangeTracker.Entries<EntityBase>())
         {
@@ -199,30 +198,6 @@ public class NariNoteDbContext : DbContext
              .HasVogenConversion();
 
             x.Property(f => f.FollowingId)
-             .HasVogenConversion();
-        });
-
-        modelBuilder.Entity<Notification>(x =>
-        {
-            x.HasOne(n => n.User)
-             .WithMany(u => u.Notifications)
-             .HasForeignKey(n => n.UserId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            x.HasOne(n => n.Article)
-             .WithMany()
-             .HasForeignKey(n => n.ArticleId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            x.Property(n => n.Id)
-             .HasVogenConversion()
-             .ValueGeneratedOnAdd()
-             .UseIdentityByDefaultColumn();
-
-            x.Property(n => n.UserId)
-             .HasVogenConversion();
-
-            x.Property(n => n.ArticleId)
              .HasVogenConversion();
         });
 

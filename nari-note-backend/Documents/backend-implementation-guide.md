@@ -6,6 +6,8 @@
 
 命名・`private` 省略・`this.`・コメントの書き方などの基本規約はルートの [AGENTS.md](../../AGENTS.md#バックエンドc) が正本。ここではその補足を書く。
 
+- 命名と `this.` の規約はリポジトリ直下の `.editorconfig` に書いてあり、IDE と `dotnet format style --verify-no-changes --severity warn` が違反を警告する（ビルドは失敗させない）。`this.` の付け忘れは `dotnet format style --diagnostics IDE0009 --severity warn` で直せる
+
 ### ログ
 
 - ログメッセージは英語のシステム的な文言にし、値は構造化ログのプレースホルダで渡す（例: `"Outbox message failed. Id={Id}"`）
@@ -18,7 +20,8 @@
 ### ID の ValueObject（Vogen）
 
 - Entity の ID は Vogen の ValueObject を使う（`UserId`, `ArticleId` 等。`Src/Domain/ValueObject/EntityKeyObject.cs`）。`int` / `Guid` を直接扱わず、型で取り違えを防ぐ
-- 新しい Entity を追加したら、ValueObject の定義に加えて、UUID の場合は `Src/Infrastructure/Database/IdValueGenerator/` に採番クラス（UUID v7）を、JSON で返す場合は `Src/Infrastructure/Binding/ValueObjectJsonConverterFactory.cs` への登録を追加する
+- 新しい Entity を追加したら ValueObject を定義し、UUID の場合は `Src/Infrastructure/Database/IdValueGenerator/` に採番クラス（UUID v7）を追加する
+- JSON の変換は `Src/Infrastructure/Binding/ValueObjectJsonConverterFactory.cs` が ValueObject の名前空間にある型をすべて扱うため、型ごとの登録は要らない
 - int の ID は DB の IDENTITY 列で採番する
 
 ### 例外の使い分け
@@ -27,13 +30,15 @@ Controller / Service / Repository で try-catch はしない。状況に合っ�
 
 | 状況 | 例外 |
 |---|---|
-| 入力不正、ビジネスルール違反、無効なトークン | `ArgumentException` |
+| 入力不正、ビジネスルール違反、無効なトークン | `ArgumentException`（`ValidationException` も 400） |
 | リソースが存在しない | `KeyNotFoundException`（通常は Repository の `FindForce*Async` に任せる） |
 | 他人のリソースを操作しようとした | `ForbiddenException` |
 | 重複・状態の競合 | `ConflictException` |
 | 送信間隔などの回数制限 | `TooManyRequestsException` |
 
 - 例外メッセージは（500 以外）そのままクライアントに返るため、ユーザーに見せる日本語で書く
+- `InvalidOperationException` は 500 になる。業務エラーには使わず、設定漏れ等の想定外の状態に使う
+- DTO の入力検証は `[Required]` 等の属性に日本語の `ErrorMessage` を付ける。`[ApiController]` が検証し、エラー時は 400 の `ErrorResponse` を返す
 - 存在を隠したいリソース（他人の下書き等）は 403 ではなく 404 にする
 
 ## 層ごとのルール
@@ -41,15 +46,17 @@ Controller / Service / Repository で try-catch はしない。状況に合っ�
 ### Controller
 
 - `ApplicationController` を継承し、認証済みユーザーは `UserId` / `UserName` / `IsEmailVerified` で参照する
-- 各アクションに `[Auth(AuthLevel.X)]` を付ける（レベルの意味は [authentication-strategy.md](./authentication-strategy.md#認証レベル)）。リクエストボディを受け取るアクションには `[ValidateModelState]` を付ける
+- 各アクションに `[Auth(AuthLevel.X)]` を付ける（レベルの意味は [authentication-strategy.md](./authentication-strategy.md#認証レベル)）
 - 1 アクションで呼ぶ Service は 1 つ。ビジネスロジックは書かない
 - パスパラメータの ID は ValueObject 型（`ArticleId` 等）で受け取る
 - 外部ストレージへの書き込み等でリクエスト全体のトランザクションを張りたくない場合は `[NoTransaction]` を付ける
 
 ### Service
 
-- **API 一個につき Service 一個**。クラス名は `{動詞}{対象}Service`、公開メソッドは `ExecuteAsync` 1 つ
-- 入力は Request DTO（必要に応じて `UserId` 等の引数を追加）、出力は Response DTO
+- **API 一個につき Service 一個**。クラス名は `{動詞}{対象}Service`、公開メソッドは `ExecuteAsync` 1 つ。非同期の処理が無くても `Task` を返す
+- 入力は Request DTO（認証ユーザーの `UserId` 等は別の引数）。認証ユーザーだけで決まる一覧など、入力が `UserId` だけなら Request DTO は作らない
+- 出力は `Task<Response DTO>`。削除など返す値が無い API は `Task`
+- ASP.NET の型は受け取らない。例外は認証 Cookie を書き込む Service（`SignInService` / `VerifyEmailService` / `LogoutService` / `WithdrawService`）で、`HttpResponse` を受け取る。アップロードされたファイルは Controller が `Stream` と形式・サイズにして渡す
 - Repository / Gateway の interface に依存する。DbContext や外部 SDK を直接使わない
 - メール送信・Discord 通知は直接呼ばず、`OutboxMessage` を `IOutboxMessageRepository` に追加する（[architecture.md](./architecture.md#outbox-によるメールdiscord-通知の配送)）
 - トランザクションはミドルウェアが張るので、Service では管理しない。外部ストレージの削除など DB でロールバックできない処理は、DB 操作の後に置く
@@ -167,7 +174,6 @@ public class {ActionName}Service
 ```csharp
 [HttpPost("path")]
 [Auth(AuthLevel.VerifiedEmail)]
-[ValidateModelState]
 public async Task<ActionResult<{ActionName}Response>> {ActionName}([FromBody] {ActionName}Request request)
 {
     var response = await this.{actionName}Service.ExecuteAsync(UserId!.Value, request);

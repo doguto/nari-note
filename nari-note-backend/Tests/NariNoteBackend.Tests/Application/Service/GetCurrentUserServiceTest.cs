@@ -17,12 +17,12 @@ public class GetCurrentUserServiceTest
     }
 
     [Fact]
-    public void 認証済みならユーザー情報とアイコンのURLを返す()
+    public async Task 認証済みならユーザー情報とアイコンのURLを返す()
     {
         var user = new UserBuilder().WithName("taro").Build();
         this.imageStorageGateway.GetUserIconUrl(user.Id.Value.ToString()).Returns("https://images.test/taro");
 
-        var response = this.service.Execute(new GetCurrentUserRequest(), user.Id, "taro", true);
+        var response = await this.service.ExecuteAsync(new GetCurrentUserRequest(), user.Id, "taro", true);
 
         Assert.Equal(user.Id, response.UserId);
         Assert.Equal("taro", response.UserName);
@@ -31,20 +31,20 @@ public class GetCurrentUserServiceTest
     }
 
     [Fact]
-    public void メール未認証なら未認証として返す()
+    public async Task メール未認証なら未認証として返す()
     {
         var user = new UserBuilder().EmailUnverified().Build();
 
-        var response = this.service.Execute(new GetCurrentUserRequest(), user.Id, user.Name, false);
+        var response = await this.service.ExecuteAsync(new GetCurrentUserRequest(), user.Id, user.Name, false);
 
         Assert.Equal(user.Id, response.UserId);
         Assert.False(response.IsEmailVerified);
     }
 
     [Fact]
-    public void 未認証なら空の情報を返す()
+    public async Task 未認証なら空の情報を返す()
     {
-        var response = this.service.Execute(new GetCurrentUserRequest(), null, null, false);
+        var response = await this.service.ExecuteAsync(new GetCurrentUserRequest(), null, null, false);
 
         Assert.Null(response.UserId);
         Assert.False(response.IsEmailVerified);

@@ -47,7 +47,7 @@ public class OutboxProcessor
             await ProcessAsync(message);
         }
 
-        logger.LogInformation(
+        this.logger.LogInformation(
             "Outbox batch processed. Count={Count} Succeeded={Succeeded}",
             messages.Count,
             messages.Count(message => message.ProcessedAt != null)
@@ -60,7 +60,7 @@ public class OutboxProcessor
     {
         using (LogContext.PushProperty(PollingLogProperty, true))
         {
-            return await outboxMessageRepository.ClaimPendingAsync(BatchSize, timeProvider.UtcNow(), Lease);
+            return await this.outboxMessageRepository.ClaimPendingAsync(BatchSize, this.timeProvider.UtcNow(), Lease);
         }
     }
 
@@ -69,12 +69,12 @@ public class OutboxProcessor
         try
         {
             await DispatchAsync(message);
-            message.MarkProcessed(timeProvider.UtcNow());
+            message.MarkProcessed(this.timeProvider.UtcNow());
         }
         catch (System.Exception ex)
         {
-            message.MarkFailed(timeProvider.UtcNow(), ex.Message);
-            logger.LogWarning(
+            message.MarkFailed(this.timeProvider.UtcNow(), ex.Message);
+            this.logger.LogWarning(
                 ex,
                 "Outbox message failed. Id={Id} Type={Type} Attempts={Attempts} Abandoned={Abandoned}",
                 message.Id,
@@ -84,7 +84,7 @@ public class OutboxProcessor
             );
         }
 
-        await outboxMessageRepository.SaveResultAsync(message);
+        await this.outboxMessageRepository.SaveResultAsync(message);
     }
 
     async Task DispatchAsync(OutboxMessage message)
@@ -94,12 +94,12 @@ public class OutboxProcessor
             case OutboxMessage.EmailType:
                 var email = JsonSerializer.Deserialize<EmailMessage>(message.Payload)
                             ?? throw new InvalidOperationException("Outbox email payload is empty");
-                await emailHelper.SendAsync(email);
+                await this.emailHelper.SendAsync(email);
                 break;
             case OutboxMessage.DiscordEmbedType:
                 var embed = JsonSerializer.Deserialize<DiscordEmbed>(message.Payload)
                             ?? throw new InvalidOperationException("Outbox discord payload is empty");
-                await discordNotifier.NotifyWithEmbedAsync(embed);
+                await this.discordNotifier.NotifyWithEmbedAsync(embed);
                 break;
             default:
                 throw new InvalidOperationException($"Unknown outbox message type: {message.Type}");

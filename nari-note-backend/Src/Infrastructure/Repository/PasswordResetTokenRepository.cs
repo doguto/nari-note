@@ -17,14 +17,14 @@ public class PasswordResetTokenRepository : IPasswordResetTokenRepository
 
     public async Task<PasswordResetToken> CreateAsync(PasswordResetToken entity)
     {
-        context.PasswordResetTokens.Add(entity);
-        await context.SaveChangesAsync();
+        this.context.PasswordResetTokens.Add(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<PasswordResetToken?> FindByIdAsync(PasswordResetTokenId id)
     {
-        return await context.PasswordResetTokens.FindAsync(id);
+        return await this.context.PasswordResetTokens.FindAsync(id);
     }
 
     public async Task<PasswordResetToken> FindForceByIdAsync(PasswordResetTokenId id)
@@ -36,14 +36,14 @@ public class PasswordResetTokenRepository : IPasswordResetTokenRepository
 
     public async Task<PasswordResetToken?> FindByTokenAsync(string token)
     {
-        return await context.PasswordResetTokens
+        return await this.context.PasswordResetTokens
             .Include(prt => prt.User)
             .FirstOrDefaultAsync(prt => prt.Token == token);
     }
 
     public async Task<PasswordResetToken?> FindLatestByUserIdAsync(UserId userId)
     {
-        return await context.PasswordResetTokens
+        return await this.context.PasswordResetTokens
             .Where(prt => prt.UserId == userId)
             .OrderByDescending(prt => prt.CreatedAt)
             .FirstOrDefaultAsync();
@@ -51,18 +51,18 @@ public class PasswordResetTokenRepository : IPasswordResetTokenRepository
 
     public async Task<PasswordResetToken> UpdateAsync(PasswordResetToken entity)
     {
-        context.PasswordResetTokens.Update(entity);
-        await context.SaveChangesAsync();
+        this.context.PasswordResetTokens.Update(entity);
+        await this.context.SaveChangesAsync();
         return entity;
     }
 
     public async Task DeleteAsync(PasswordResetTokenId id)
     {
-        var entity = await context.PasswordResetTokens.FindAsync(id);
+        var entity = await this.context.PasswordResetTokens.FindAsync(id);
         if (entity != null)
         {
-            context.PasswordResetTokens.Remove(entity);
-            await context.SaveChangesAsync();
+            this.context.PasswordResetTokens.Remove(entity);
+            await this.context.SaveChangesAsync();
         }
     }
 }

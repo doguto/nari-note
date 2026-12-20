@@ -24,18 +24,18 @@ public class ResetPasswordService
 
     public async Task<ResetPasswordResponse> ExecuteAsync(ResetPasswordRequest request)
     {
-        var passwordResetToken = await passwordResetTokenRepository.FindByTokenAsync(request.Token);
+        var passwordResetToken = await this.passwordResetTokenRepository.FindByTokenAsync(request.Token);
         if (passwordResetToken == null) throw new ArgumentException("無効なトークンです");
         if (passwordResetToken.IsUsed) throw new ArgumentException("このトークンは既に使用されています");
-        if (passwordResetToken.ExpiresAt < timeProvider.UtcNow()) throw new ArgumentException("トークンの有効期限が切れています");
+        if (passwordResetToken.ExpiresAt < this.timeProvider.UtcNow()) throw new ArgumentException("トークンの有効期限が切れています");
 
         passwordResetToken.IsUsed = true;
-        await passwordResetTokenRepository.UpdateAsync(passwordResetToken);
+        await this.passwordResetTokenRepository.UpdateAsync(passwordResetToken);
 
         var user = passwordResetToken.User;
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
-        user.UpdatedAt = timeProvider.UtcNow();
-        await userRepository.UpdateAsync(user);
+        user.UpdatedAt = this.timeProvider.UtcNow();
+        await this.userRepository.UpdateAsync(user);
 
         return new ResetPasswordResponse();
     }

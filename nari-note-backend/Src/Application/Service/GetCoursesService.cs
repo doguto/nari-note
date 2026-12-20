@@ -16,14 +16,14 @@ public class GetCoursesService
 
     public async Task<GetCoursesResponse> ExecuteAsync(GetCoursesRequest request)
     {
-        var (courses, totalCount) = await courseRepository.FindLatestAsync(request.Limit, request.Offset);
+        var courses = await this.courseRepository.FindLatestSummariesAsync(request.Limit, request.Offset);
 
         var courseDtos = courses.Select(c => new CourseDto
         {
             Id = c.Id,
             UserId = c.UserId,
-            UserName = c.User.Name,
-            UserIconImageUrl = c.User.ProfileImage,
+            UserName = c.UserName,
+            UserIconImageUrl = c.UserIconImageUrl,
             Name = c.Name,
             ArticleIds = c.Articles.Select(a => a.Id).ToList(),
             ArticleNames = c.Articles.Select(a => a.Title).ToList(),

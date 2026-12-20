@@ -44,7 +44,7 @@ public class SearchArticlesServiceTest
             Title = title,
             AuthorId = UserId.From(Guid.CreateVersion7()),
             AuthorName = "author",
-            TagNames = ["振り飛車"],
+            Tags = ["振り飛車"],
             LikeCount = 1,
             PublishedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         };

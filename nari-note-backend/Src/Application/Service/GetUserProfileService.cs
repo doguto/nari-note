@@ -29,30 +29,28 @@ public class GetUserProfileService
     
     public async Task<GetUserProfileResponse> ExecuteAsync(GetUserProfileRequest request, UserId? currentUserId = null)
     {
-        var user = await userRepository.FindForceByIdAsync(request.Id);
+        var user = await this.userRepository.FindForceByIdAsync(request.Id);
 
-        var followerCount = await followRepository.CountFollowersAsync(request.Id);
-        var followingCount = await followRepository.CountFollowingsAsync(request.Id);
+        var followerCount = await this.followRepository.CountFollowersAsync(request.Id);
+        var followingCount = await this.followRepository.CountFollowingsAsync(request.Id);
 
         bool isFollowing = false;
         if (currentUserId.HasValue)
         {
-            var follow = await followRepository.FindByFollowerAndFollowingAsync(currentUserId.Value, request.Id);
+            var follow = await this.followRepository.FindByFollowerAndFollowingAsync(currentUserId.Value, request.Id);
             isFollowing = follow != null;
         }
 
-        // 記事数を取得
-        var articleCount = await articleRepository.CountByAuthorAsync(request.Id);
+        var articleCount = await this.articleRepository.CountByAuthorAsync(request.Id);
 
         var courseCount = await this.courseRepository.CountPublishedByAuthorAsync(request.Id);
 
-        // いいねした記事数を取得
-        var likedArticleCount = await likeRepository.CountLikedArticlesByUserAsync(request.Id);
+        var likedArticleCount = await this.likeRepository.CountLikedArticlesByUserAsync(request.Id);
 
         return new GetUserProfileResponse
         {
             Id = user.Id,
-            Username = user.Name,  // Domain の Name を Username として返す
+            Username = user.Name,
             Bio = user.Bio,
             CreatedAt = user.CreatedAt,
             FollowerCount = followerCount,

@@ -23,7 +23,7 @@ public class GetCoursesByTagService
             Id = c.Id,
             UserId = c.UserId,
             UserName = c.UserName,
-            UserIconImageUrl = c.UserProfileImage,
+            UserIconImageUrl = c.UserIconImageUrl,
             Name = c.Name,
             ArticleIds = c.Articles.Select(a => a.Id).ToList(),
             ArticleNames = c.Articles.Select(a => a.Title).ToList(),

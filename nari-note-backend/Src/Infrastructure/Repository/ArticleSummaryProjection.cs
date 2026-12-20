@@ -15,8 +15,8 @@ static class ArticleSummaryProjection
         Title = a.Title,
         AuthorId = a.AuthorId,
         AuthorName = a.Author.Name,
-        AuthorProfileImage = a.Author.ProfileImage,
-        TagNames = a.ArticleTags.OrderBy(at => at.Id).Select(at => at.Tag.Name).ToList(),
+        UserIconImageUrl = a.Author.ProfileImage,
+        Tags = a.ArticleTags.OrderBy(at => at.Id).Select(at => at.Tag.Name).ToList(),
         LikeCount = a.Likes.Count(),
         PublishedAt = a.PublishedAt,
         UpdatedAt = a.UpdatedAt
