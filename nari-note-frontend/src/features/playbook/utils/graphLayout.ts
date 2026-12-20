@@ -50,6 +50,9 @@ export const NODE_DIMENSIONS: Record<PlaybookNodeSize, { height: number; fontSiz
   large: { height: 52, fontSize: 22, countFontSize: 14, charWidth: 22, countWidth: 36 },
 };
 const RADIUS = 8;
+// ELK が線を分ける位置は、ノードや札から段の間隔ほど離れる
+const JUNCTION_BOX_GAP = 32;
+const JUNCTION_MERGE_DISTANCE = 16;
 
 const LAYOUT_OPTIONS = {
   'elk.algorithm': 'layered',
@@ -368,5 +371,30 @@ export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: B
     return lane ? { node, x: lane.x, y: lane.bottom, width: 0, height: 0 } : { node, x, y: y + shift(y), width, height };
   });
 
-  return { nodes: placedNodes, edges: placedEdges, width: base.width, height: base.height + shifts.reduce((sum, [, extra]) => sum + extra, 0) };
+  return {
+    nodes: placedNodes,
+    edges: tidyJunctions(placedEdges, placedNodes),
+    width: base.width,
+    height: base.height + shifts.reduce((sum, [, extra]) => sum + extra, 0),
+  };
+}
+
+// ノードや札のすぐ上下で分かれる線は、点が無くても分岐と分かるので点を描かない。近くに並ぶ点は 1 つにまとめる
+function tidyJunctions<N extends LayoutNode, E extends LayoutEdge>(edges: PlacedEdge<E>[], nodes: PlacedNode<N>[]): PlacedEdge<E>[] {
+  const boxes = [
+    ...nodes.filter((p) => p.width > 0).map((p) => ({ left: p.x - p.width / 2, right: p.x + p.width / 2, top: p.y - p.height / 2, bottom: p.y + p.height / 2 })),
+    ...edges.map((p) => ({ left: p.lane.x - p.edge.labelWidth / 2, right: p.lane.x + p.edge.labelWidth / 2, top: p.lane.top, bottom: p.lane.bottom })),
+  ];
+  const isBesideBox = ([x, y]: Point) =>
+    boxes.some((b) => x >= b.left && x <= b.right && y >= b.top - JUNCTION_BOX_GAP && y <= b.bottom + JUNCTION_BOX_GAP);
+  const kept: Point[] = [];
+  return edges.map((p) => ({
+    ...p,
+    junctions: p.junctions.filter((point) => {
+      if (isBesideBox(point)) return false;
+      if (kept.some(([x, y]) => Math.abs(x - point[0]) < JUNCTION_MERGE_DISTANCE && Math.abs(y - point[1]) < JUNCTION_MERGE_DISTANCE)) return false;
+      kept.push(point);
+      return true;
+    }),
+  }));
 }
