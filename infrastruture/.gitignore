@@ -12,3 +12,6 @@
 **/*.tfvars
 
 .env
+
+# module は単体で init しないので、ロックファイルは apply するユニットの側にだけ置く
+terraform/modules/**/.terraform.lock.hcl
