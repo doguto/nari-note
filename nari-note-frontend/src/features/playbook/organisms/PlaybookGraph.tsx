@@ -46,13 +46,6 @@ const OMISSION_HEIGHT = 20;
 const CURRENT_RING = 'ring-2 ring-orange-500 ring-offset-2';
 // 札の間に線が見えるだけ空ける。下の pt-3 / gap-3 と同じ値
 const FOCUS_GAP = 12;
-// 分かれ目の点。線の交差と見分けがつく大きさにする
-const JUNCTION_RADIUS = 3;
-const EDGE_COLOR = {
-  conditional: { stroke: 'stroke-orange-700', fill: 'fill-orange-700' },
-  draft: { stroke: 'stroke-brand-secondary-text', fill: 'fill-brand-secondary-text' },
-  saved: { stroke: 'stroke-shogi-koma-edge', fill: 'fill-shogi-koma-edge' },
-};
 
 const EMPTY_BASE = { layout: { nodes: [], edges: [], width: 0, height: 0 }, chains: [] };
 
@@ -201,22 +194,17 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
           style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
         >
           <svg width={layout.width} height={layout.height} className="absolute inset-0" aria-hidden="true">
-            {layout.edges.map(({ edge, path, junctions }, i) => {
+            {layout.edges.map(({ edge, path }, i) => {
               const isDraft = edge.lastMoves.every((m) => isDraftSfen(m.sfen));
-              const color = EDGE_COLOR[edge.isConditional ? 'conditional' : isDraft ? 'draft' : 'saved'];
               return (
-                <g key={i}>
-                  <path
-                    d={path}
-                    fill="none"
-                    strokeWidth={edge.isConditional ? 2 : 1.5}
-                    strokeDasharray={edge.isConditional ? '6 5' : isDraft ? '3 4' : undefined}
-                    className={color.stroke}
-                  />
-                  {junctions.map(([x, y]) => (
-                    <circle key={`${x},${y}`} cx={x} cy={y} r={JUNCTION_RADIUS} className={color.fill} />
-                  ))}
-                </g>
+                <path
+                  key={i}
+                  d={path}
+                  fill="none"
+                  strokeWidth={edge.isConditional ? 2 : 1.5}
+                  strokeDasharray={edge.isConditional ? '6 5' : isDraft ? '3 4' : undefined}
+                  className={edge.isConditional ? 'stroke-orange-700' : isDraft ? 'stroke-brand-secondary-text' : 'stroke-shogi-koma-edge'}
+                />
               );
             })}
           </svg>
