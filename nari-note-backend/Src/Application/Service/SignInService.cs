@@ -7,19 +7,22 @@ namespace NariNoteBackend.Application.Service;
 
 public class SignInService
 {
+    readonly ICookieOptionsHelper cookieOptionsHelper;
     readonly IJwtHelper jwtHelper;
     readonly IUserRepository userRepository;
 
     public SignInService(
         IUserRepository userRepository,
-        IJwtHelper jwtHelper
+        IJwtHelper jwtHelper,
+        ICookieOptionsHelper cookieOptionsHelper
     )
     {
         this.userRepository = userRepository;
         this.jwtHelper = jwtHelper;
+        this.cookieOptionsHelper = cookieOptionsHelper;
     }
 
-    public async Task<(AuthResponse Response, string Token)> ExecuteAsync(SignInRequest request)
+    public async Task<AuthResponse> ExecuteAsync(SignInRequest request, HttpResponse response)
     {
         var user = await this.userRepository.FindByUsernameOrEmailAsync(request.UsernameOrEmail);
         if (user == null) throw new ArgumentException("ユーザー名またはパスワードが正しくありません");
@@ -29,11 +32,16 @@ public class SignInService
 
         var token = this.jwtHelper.GenerateToken(user);
 
-        var response = new AuthResponse
+        // HttpOnly Cookieにトークンを設定
+        var cookieOptions = this.cookieOptionsHelper.CreateAuthCookieOptions(
+            TimeSpan.FromHours(this.jwtHelper.GetExpiration())
+        );
+        response.Cookies.Append("authToken", token, cookieOptions);
+
+        return new AuthResponse
         {
             UserId = user.Id,
             IsEmailVerified = user.IsEmailVerified
         };
-        return (response, token);
     }
 }

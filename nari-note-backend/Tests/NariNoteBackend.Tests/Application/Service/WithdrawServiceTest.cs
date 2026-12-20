@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Service;
 using NariNoteBackend.Domain.Entity;
@@ -12,6 +13,7 @@ public class WithdrawServiceTest
 {
     const string Password = "password123";
 
+    readonly HttpResponse httpResponse = new DefaultHttpContext().Response;
     readonly IImageStorageGateway imageStorageGateway = Substitute.For<IImageStorageGateway>();
     readonly IUserRepository userRepository = Substitute.For<IUserRepository>();
 
@@ -22,14 +24,15 @@ public class WithdrawServiceTest
     }
 
     [Fact]
-    public async Task パスワードが正しければユーザーを削除する()
+    public async Task パスワードが正しければユーザーを削除し認証Cookieを消す()
     {
         var user = new UserBuilder().WithPassword(Password).Build();
         var service = CreateService(user);
 
-        await service.ExecuteAsync(user.Id, new WithdrawRequest { Password = Password });
+        await service.ExecuteAsync(user.Id, new WithdrawRequest { Password = Password }, this.httpResponse);
 
         await this.userRepository.Received(1).DeleteAsync(user.Id);
+        Assert.StartsWith("authToken=;", this.httpResponse.Headers.SetCookie.ToString());
     }
 
     [Fact]
@@ -38,7 +41,7 @@ public class WithdrawServiceTest
         var user = new UserBuilder().WithPassword(Password).WithProfileImage("https://images.test/icon").Build();
         var service = CreateService(user);
 
-        await service.ExecuteAsync(user.Id, new WithdrawRequest { Password = Password });
+        await service.ExecuteAsync(user.Id, new WithdrawRequest { Password = Password }, this.httpResponse);
 
         Received.InOrder(() =>
         {
@@ -53,7 +56,7 @@ public class WithdrawServiceTest
         var user = new UserBuilder().WithPassword(Password).Build();
         var service = CreateService(user);
 
-        await service.ExecuteAsync(user.Id, new WithdrawRequest { Password = Password });
+        await service.ExecuteAsync(user.Id, new WithdrawRequest { Password = Password }, this.httpResponse);
 
         await this.imageStorageGateway.DidNotReceive().DeleteUserIconAsync(Arg.Any<string>());
     }
@@ -65,9 +68,10 @@ public class WithdrawServiceTest
         var service = CreateService(user);
         var request = new WithdrawRequest { Password = "wrong-password" };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.ExecuteAsync(user.Id, request));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ExecuteAsync(user.Id, request, this.httpResponse));
 
         await this.userRepository.DidNotReceiveWithAnyArgs().DeleteAsync(user.Id);
         await this.imageStorageGateway.DidNotReceive().DeleteUserIconAsync(Arg.Any<string>());
+        Assert.Equal("", this.httpResponse.Headers.SetCookie.ToString());
     }
 }

@@ -9,6 +9,7 @@ namespace NariNoteBackend.Application.Service;
 
 public class VerifyEmailService
 {
+    readonly ICookieOptionsHelper cookieOptionsHelper;
     readonly IEmailVerificationRepository emailVerificationRepository;
     readonly IJwtHelper jwtHelper;
     readonly TimeProvider timeProvider;
@@ -18,16 +19,18 @@ public class VerifyEmailService
         IUserRepository userRepository,
         IEmailVerificationRepository emailVerificationRepository,
         IJwtHelper jwtHelper,
+        ICookieOptionsHelper cookieOptionsHelper,
         TimeProvider timeProvider
     )
     {
         this.userRepository = userRepository;
         this.emailVerificationRepository = emailVerificationRepository;
         this.jwtHelper = jwtHelper;
+        this.cookieOptionsHelper = cookieOptionsHelper;
         this.timeProvider = timeProvider;
     }
 
-    public async Task<(AuthResponse Response, string Token)> ExecuteAsync(VerifyEmailRequest request)
+    public async Task<AuthResponse> ExecuteAsync(VerifyEmailRequest request, HttpResponse response)
     {
         var emailVerification = await this.emailVerificationRepository.FindByTokenAsync(request.Token);
         if (emailVerification == null) throw new ArgumentException("無効なトークンです");
@@ -47,7 +50,12 @@ public class VerifyEmailService
 
         var token = this.jwtHelper.GenerateToken(user);
 
-        return (new AuthResponse { UserId = user.Id, IsEmailVerified = user.IsEmailVerified }, token);
+        var cookieOptions = this.cookieOptionsHelper.CreateAuthCookieOptions(
+            TimeSpan.FromHours(this.jwtHelper.GetExpiration())
+        );
+        response.Cookies.Append("authToken", token, cookieOptions);
+
+        return new AuthResponse { UserId = user.Id, IsEmailVerified = user.IsEmailVerified };
     }
 
     // サインアップ時に入力されたユーザー名・パスワードを反映する。パスワードが変わった場合は true を返す

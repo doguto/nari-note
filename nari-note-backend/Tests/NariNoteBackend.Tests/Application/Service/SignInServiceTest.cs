@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using NariNoteBackend.Application.Dto.Request;
 using NariNoteBackend.Application.Service;
 using NariNoteBackend.Domain.Entity;
@@ -12,6 +13,8 @@ public class SignInServiceTest
 {
     const string Password = "password123";
 
+    readonly ICookieOptionsHelper cookieOptionsHelper = Substitute.For<ICookieOptionsHelper>();
+    readonly HttpResponse httpResponse = new DefaultHttpContext().Response;
     readonly IJwtHelper jwtHelper = Substitute.For<IJwtHelper>();
     readonly SignInService service;
     readonly User user = new UserBuilder().WithName("taro").WithPassword(Password).Build();
@@ -21,19 +24,28 @@ public class SignInServiceTest
     {
         this.userRepository.FindByUsernameOrEmailAsync("taro").Returns(this.user);
         this.jwtHelper.GenerateToken(this.user).Returns("jwt-token");
+        this.jwtHelper.GetExpiration().Returns(24);
+        this.cookieOptionsHelper
+            .CreateAuthCookieOptions(Arg.Any<TimeSpan>())
+            .Returns(new CookieOptions { HttpOnly = true, Path = "/" });
 
-        this.service = new SignInService(this.userRepository, this.jwtHelper);
+        this.service = new SignInService(this.userRepository, this.jwtHelper, this.cookieOptionsHelper);
     }
 
+    string SetCookieHeader => this.httpResponse.Headers.SetCookie.ToString();
+
     [Fact]
-    public async Task パスワードが正しければ認証トークンを発行する()
+    public async Task パスワードが正しければ認証トークンをCookieに設定する()
     {
-        var (response, token) = await this.service.ExecuteAsync(
-            new SignInRequest { UsernameOrEmail = "taro", Password = Password }
+        var response = await this.service.ExecuteAsync(
+            new SignInRequest { UsernameOrEmail = "taro", Password = Password },
+            this.httpResponse
         );
 
         Assert.Equal(this.user.Id, response.UserId);
-        Assert.Equal("jwt-token", token);
+        Assert.Contains("authToken=jwt-token", SetCookieHeader);
+        // Cookie の有効期間はトークンの有効期間に合わせる
+        this.cookieOptionsHelper.Received(1).CreateAuthCookieOptions(TimeSpan.FromHours(24));
     }
 
     [Fact]
@@ -41,8 +53,9 @@ public class SignInServiceTest
     {
         var request = new SignInRequest { UsernameOrEmail = "taro", Password = "wrong-password" };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => this.service.ExecuteAsync(request));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.service.ExecuteAsync(request, this.httpResponse));
 
+        Assert.Equal("", SetCookieHeader);
         this.jwtHelper.DidNotReceiveWithAnyArgs().GenerateToken(null!);
     }
 
@@ -52,16 +65,18 @@ public class SignInServiceTest
         // ユーザーの存在有無をエラーメッセージから判別できないようにするため
         var wrongPassword = await Assert.ThrowsAsync<ArgumentException>(
             () => this.service.ExecuteAsync(
-                new SignInRequest { UsernameOrEmail = "taro", Password = "wrong-password" }
+                new SignInRequest { UsernameOrEmail = "taro", Password = "wrong-password" },
+                this.httpResponse
             )
         );
         var unknownUser = await Assert.ThrowsAsync<ArgumentException>(
             () => this.service.ExecuteAsync(
-                new SignInRequest { UsernameOrEmail = "unknown", Password = Password }
+                new SignInRequest { UsernameOrEmail = "unknown", Password = Password },
+                this.httpResponse
             )
         );
 
         Assert.Equal(wrongPassword.Message, unknownUser.Message);
-        this.jwtHelper.DidNotReceiveWithAnyArgs().GenerateToken(null!);
+        Assert.Equal("", SetCookieHeader);
     }
 }

@@ -19,8 +19,6 @@
 | MaxAge | JWT の有効期限と同じ |
 | Path | `/` |
 
-Cookie の発行と削除は `AuthCookie`（`Src/Infrastructure/Security/AuthCookie.cs`）にまとめている。ブラウザは Path / Domain が一致しないと Cookie を削除しないため、削除時も発行時と同じ属性を指定する。Service は発行したトークンを返し、Cookie への書き込みは Controller が行う。
-
 ### JWT の内容
 
 HS256 署名。`sub`（UserId）、`name`（ユーザー名）、`jti`、`security_stamp`（ユーザーに SecurityStamp がある場合のみ）を含む。Issuer / Audience / 有効期限を検証し、時計のずれ（ClockSkew）は許容しない。有効期限の判定には DI した `TimeProvider` を使う。

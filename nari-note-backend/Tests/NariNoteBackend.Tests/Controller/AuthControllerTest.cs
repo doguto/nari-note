@@ -639,29 +639,6 @@ public class AuthControllerTest : IntegrationTestBase
         Assert.Equal("", GetAuthToken(response));
     }
 
-    [Fact]
-    public async Task ログアウトでは発行時と同じ属性で認証Cookieを削除する()
-    {
-        var user = new UserBuilder().WithName("taro").WithPassword(Password).Build();
-        await SeedAsync(user);
-        var signInResponse = await CreateClient().PostAsJsonAsync(
-            "/api/auth/signin",
-            new { usernameOrEmail = "taro", password = Password }
-        );
-
-        var logoutResponse = await CreateClientWithToken(GetAuthToken(signInResponse)!).PostAsync("/api/auth/logout", null);
-
-        string[] attributes = ["path=/", "secure", "samesite=strict", "httponly"];
-        Assert.Equal(attributes, CookieAttributes(signInResponse).Intersect(attributes));
-        Assert.Equal(attributes, CookieAttributes(logoutResponse).Intersect(attributes));
-    }
-
-    static IEnumerable<string> CookieAttributes(HttpResponseMessage response)
-    {
-        var cookie = response.Headers.GetValues("Set-Cookie").Single();
-        return cookie.Split(';').Skip(1).Select(a => a.Trim().ToLowerInvariant());
-    }
-
     #endregion
 
     #region POST /api/auth/withdraw

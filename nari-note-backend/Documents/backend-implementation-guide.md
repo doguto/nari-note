@@ -56,7 +56,7 @@ Controller / Service / Repository で try-catch はしない。状況に合っ�
 - **API 一個につき Service 一個**。クラス名は `{動詞}{対象}Service`、公開メソッドは `ExecuteAsync` 1 つ。非同期の処理が無くても `Task` を返す
 - 入力は Request DTO（認証ユーザーの `UserId` 等は別の引数）。認証ユーザーだけで決まる一覧など、入力が `UserId` だけなら Request DTO は作らない
 - 出力は `Task<Response DTO>`。削除など返す値が無い API は `Task`
-- `HttpResponse` や `IFormFile` など ASP.NET の型は受け取らない。認証 Cookie は Service が返したトークンを Controller が `AuthCookie` で書き、アップロードされたファイルは Controller が `Stream` と形式・サイズにして渡す
+- ASP.NET の型は受け取らない。例外は認証 Cookie を書き込む Service（`SignInService` / `VerifyEmailService` / `LogoutService` / `WithdrawService`）で、`HttpResponse` を受け取る。アップロードされたファイルは Controller が `Stream` と形式・サイズにして渡す
 - Repository / Gateway の interface に依存する。DbContext や外部 SDK を直接使わない
 - メール送信・Discord 通知は直接呼ばず、`OutboxMessage` を `IOutboxMessageRepository` に追加する（[architecture.md](./architecture.md#outbox-によるメールdiscord-通知の配送)）
 - トランザクションはミドルウェアが張るので、Service では管理しない。外部ストレージの削除など DB でロールバックできない処理は、DB 操作の後に置く

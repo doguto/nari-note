@@ -7,7 +7,6 @@ using NariNoteBackend.Domain.Entity;
 using NariNoteBackend.Domain.Security;
 using NariNoteBackend.Infrastructure.Database;
 using NariNoteBackend.Infrastructure.Job;
-using NariNoteBackend.Infrastructure.Security;
 
 namespace NariNoteBackend.Tests.Support.Integration;
 
@@ -65,14 +64,14 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     protected HttpClient CreateClientWithToken(string token)
     {
         var client = Factory.CreateClient();
-        client.DefaultRequestHeaders.Add("Cookie", $"{AuthCookie.Name}={token}");
+        client.DefaultRequestHeaders.Add("Cookie", $"authToken={token}");
         return client;
     }
 
     // レスポンスの Set-Cookie から認証トークンを取り出す（無ければ null）
     protected static string? GetAuthToken(HttpResponseMessage response)
     {
-        const string prefix = $"{AuthCookie.Name}=";
+        const string prefix = "authToken=";
         if (!response.Headers.TryGetValues("Set-Cookie", out var cookies)) return null;
 
         var cookie = cookies.FirstOrDefault(c => c.StartsWith(prefix));

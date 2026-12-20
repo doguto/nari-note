@@ -5,7 +5,6 @@ using NariNoteBackend.Domain.Repository;
 using NariNoteBackend.Domain.Security;
 using NariNoteBackend.Extension;
 using NariNoteBackend.Filter;
-using NariNoteBackend.Infrastructure.Security;
 
 namespace NariNoteBackend.Middleware;
 
@@ -22,7 +21,6 @@ public class JwtAuthenticationMiddleware
         HttpContext context,
         IJwtHelper jwtHelper,
         IUserRepository userRepository,
-        AuthCookie authCookie,
         TimeProvider timeProvider
     )
     {
@@ -51,7 +49,7 @@ public class JwtAuthenticationMiddleware
             });
         }
 
-        var token = context.Request.Cookies[AuthCookie.Name];
+        var token = context.Request.Cookies["authToken"];
         if (token.IsNullOrEmpty())
         {
             await RejectAsync("認証が必要です");
@@ -69,7 +67,10 @@ public class JwtAuthenticationMiddleware
         var user = await userRepository.FindForAuthenticationAsync(claims.UserId);
         if (user == null || !IsSecurityStampValid(user, claims.SecurityStamp))
         {
-            authCookie.Delete(context.Response);
+            context.Response.Cookies.Delete("authToken", new CookieOptions
+            {
+                Path = "/"
+            });
             await RejectAsync(user == null ? "ユーザーが存在しません" : "無効なトークンです");
             return;
         }
