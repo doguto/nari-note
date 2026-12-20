@@ -63,7 +63,12 @@ const LAYOUT_OPTIONS = {
   // 局面を移るたびに並びが入れ替わらないよう、交差が増えない範囲で登録順を保つ
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
   'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+  'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+  // 入れ子の枠の中の座標も全体の左上からにして、枠を気にせず描けるようにする
+  'elk.json.shapeCoords': 'ROOT',
+  'elk.json.edgeCoords': 'ROOT',
 };
+const GROUP_PADDING = '[top=12,left=24,bottom=12,right=24]';
 
 type Point = [number, number];
 
@@ -129,6 +134,51 @@ function findBackEdges<E extends LayoutEdge>(outgoing: Map<number, E[]>, rootId:
   return { backEdges, reachable };
 }
 
+// 大ノードは戦型などの大きなくくりなので、その配下を 1 つの入れ子の枠にまとめて横に分けて並べる。
+// 別の大ノードから合流するノードは、両方を含む枠に置く
+function groupNodes<N extends LayoutNode, E extends LayoutEdge>(shownNodes: N[], forwardEdges: E[], rootId: number) {
+  const parentGroup = new Map<number, number | null>();
+  const depth = (g: number | null): number => (g === null ? 0 : 1 + depth(parentGroup.get(g) ?? null));
+  const commonGroup = (a: number | null, b: number | null): number | null => {
+    while (depth(a) > depth(b)) a = parentGroup.get(a!) ?? null;
+    while (depth(b) > depth(a)) b = parentGroup.get(b!) ?? null;
+    while (a !== b) {
+      a = parentGroup.get(a!) ?? null;
+      b = parentGroup.get(b!) ?? null;
+    }
+    return a;
+  };
+
+  const incoming = new Map<number, number[]>();
+  const outgoing = new Map<number, number[]>();
+  for (const e of forwardEdges) {
+    incoming.set(e.to, [...(incoming.get(e.to) ?? []), e.from]);
+    outgoing.set(e.from, [...(outgoing.get(e.from) ?? []), e.to]);
+  }
+  const order: number[] = [];
+  const visited = new Set<number>();
+  const visit = (id: number) => {
+    visited.add(id);
+    for (const to of outgoing.get(id) ?? []) if (!visited.has(to)) visit(to);
+    order.push(id);
+  };
+  visit(rootId);
+
+  const isGroup = new Set(shownNodes.filter((n) => n.size === 'large' && n.id !== rootId).map((n) => n.id));
+  const groupOf = new Map<number, number | null>();
+  for (const id of order.reverse()) {
+    const preds = (incoming.get(id) ?? []).filter((p) => groupOf.has(p));
+    const outer = preds.length === 0 ? null : preds.map((p) => groupOf.get(p) ?? null).reduce(commonGroup);
+    if (isGroup.has(id)) {
+      parentGroup.set(id, outer);
+      groupOf.set(id, id);
+    } else {
+      groupOf.set(id, outer);
+    }
+  }
+  return { groupOf: (id: number) => groupOf.get(id) ?? null, parentGroup, commonGroup };
+}
+
 function sectionPoints(edge: ElkExtendedEdge | undefined): Point[] {
   const section = edge?.sections?.[0];
   if (!section) return [];
@@ -153,45 +203,84 @@ export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(no
   const nodeById = new Map(shownNodes.map((n) => [n.id, n]));
   const shownEdges = edges.map((edge, index) => ({ edge, index })).filter(({ edge: e }) => reachable.has(e.from) && nodeById.has(e.to));
 
+  const { groupOf, parentGroup, commonGroup } = groupNodes(
+    shownNodes,
+    shownEdges.map(({ edge }) => edge).filter((e) => !backEdges.has(e)),
+    rootId,
+  );
+  const graph: ElkNode = { id: 'root', layoutOptions: LAYOUT_OPTIONS, children: [], edges: [] };
+  const groups = new Map<number | null, ElkNode>([[null, graph]]);
+  const groupNode = (g: number | null): ElkNode => {
+    const found = groups.get(g);
+    if (found) return found;
+    const created: ElkNode = { id: `g${g}`, layoutOptions: { 'elk.padding': GROUP_PADDING }, children: [], edges: [] };
+    groups.set(g, created);
+    groupNode(parentGroup.get(g!) ?? null).children!.push(created);
+    return created;
+  };
+  const containerOf = new Map<string, number | null>();
+  const addChild = (child: ElkNode, g: number | null) => {
+    containerOf.set(child.id, g);
+    groupNode(g).children!.push(child);
+  };
+
   const nodeKey = (id: number) => `n${id}`;
-  const children: ElkNode[] = shownNodes
-    .filter((n) => !n.isStub)
-    .map((n) => ({
-      id: nodeKey(n.id),
-      width: nodeWidth(n),
-      height: nodeHeight(n),
-      layoutOptions: n.id === rootId ? { 'elk.layered.layering.layerConstraint': 'FIRST' } : undefined,
-    }));
-  const elkEdges: ElkExtendedEdge[] = [];
+  for (const n of shownNodes.filter((n) => !n.isStub)) {
+    addChild(
+      {
+        id: nodeKey(n.id),
+        width: nodeWidth(n),
+        height: nodeHeight(n),
+        layoutOptions: n.id === rootId ? { 'elk.layered.layering.layerConstraint': 'FIRST' } : undefined,
+      },
+      groupOf(n.id),
+    );
+  }
   shownEdges.forEach(({ edge: e }, i) => {
     const label = `l${i}`;
     const width = e.labelWidth;
     const height = e.labelHeight;
-    children.push({
-      id: label,
-      width,
-      height,
-      layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
-      ports: [
-        { id: `${label}t`, x: width / 2, y: 0, width: 0, height: 0, layoutOptions: { 'elk.port.side': 'NORTH' } },
-        { id: `${label}b`, x: width / 2, y: height, width: 0, height: 0, layoutOptions: { 'elk.port.side': 'SOUTH' } },
-      ],
-    });
+    // 大ノードへ入る手は、その大ノードの枠の外に置く
+    const toContainer = parentGroup.has(e.to) ? (parentGroup.get(e.to) ?? null) : groupOf(e.to);
+    addChild(
+      {
+        id: label,
+        width,
+        height,
+        layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
+        ports: [
+          { id: `${label}t`, x: width / 2, y: 0, width: 0, height: 0, layoutOptions: { 'elk.port.side': 'NORTH' } },
+          { id: `${label}b`, x: width / 2, y: height, width: 0, height: 0, layoutOptions: { 'elk.port.side': 'SOUTH' } },
+        ],
+      },
+      commonGroup(groupOf(e.from), toContainer),
+    );
     const from = nodeKey(e.from);
     const to = nodeKey(e.to);
+    // 辺は両端を含む一番内側の枠に置く
+    const pushEdge = (id: string, [source, sourceOwner]: [string, string], [target, targetOwner]: [string, string]) =>
+      groupNode(commonGroup(containerOf.get(sourceOwner)!, containerOf.get(targetOwner)!)).edges!.push({ id, sources: [source], targets: [target] });
     if (backEdges.has(e)) {
-      elkEdges.push({ id: `${label}a`, sources: [`${label}b`], targets: [from] });
-      elkEdges.push({ id: `${label}z`, sources: [to], targets: [`${label}t`] });
+      pushEdge(`${label}a`, [`${label}b`, label], [from, from]);
+      pushEdge(`${label}z`, [to, to], [`${label}t`, label]);
     } else {
-      elkEdges.push({ id: `${label}a`, sources: [from], targets: [`${label}t`] });
-      if (!nodeById.get(e.to)!.isStub) elkEdges.push({ id: `${label}z`, sources: [`${label}b`], targets: [to] });
+      pushEdge(`${label}a`, [from, from], [`${label}t`, label]);
+      if (!nodeById.get(e.to)!.isStub) pushEdge(`${label}z`, [`${label}b`, label], [to, to]);
     }
   });
 
   const elk = await loadElk();
-  const result = await elk.layout({ id: 'root', layoutOptions: LAYOUT_OPTIONS, children, edges: elkEdges });
-  const shapes = new Map((result.children ?? []).map((c) => [c.id, c]));
-  const routes = new Map((result.edges ?? []).map((e) => [e.id, e as ElkExtendedEdge]));
+  const result = await elk.layout(graph);
+  const shapes = new Map<string, ElkNode>();
+  const routes = new Map<string, ElkExtendedEdge>();
+  const collect = (node: ElkNode) => {
+    for (const c of node.children ?? []) {
+      shapes.set(c.id, c);
+      collect(c);
+    }
+    for (const e of node.edges ?? []) routes.set(e.id, e);
+  };
+  collect(result);
 
   const placedEdges = shownEdges.map(({ edge, index }, i): BaseLayout<N>['edges'][number] => {
     const label = shapes.get(`l${i}`)!;
