@@ -26,7 +26,7 @@ public class GetLikedArticlesServiceTest
             Title = title,
             AuthorId = UserId.From(Guid.CreateVersion7()),
             AuthorName = "author",
-            TagNames = tagNames.ToList(),
+            Tags = tagNames.ToList(),
             LikeCount = likeCount,
             PublishedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         };

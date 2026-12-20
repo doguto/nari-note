@@ -16,8 +16,8 @@ public class CookieOptionsHelper : ICookieOptionsHelper
         return new CookieOptions
         {
             HttpOnly = true,
-            Secure = !environment.IsDevelopment(),
-            SameSite = environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
+            Secure = !this.environment.IsDevelopment(),
+            SameSite = this.environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
             MaxAge = maxAge,
             Path = "/"
         };

@@ -18,7 +18,7 @@ public class DeleteArticleServiceTest
     public DeleteArticleServiceTest()
     {
         this.article = new ArticleBuilder(this.author).Build();
-        this.articleRepository.FindForceByIdAsync(this.article.Id).Returns(this.article);
+        this.articleRepository.FindForceWithoutRelationsByIdAsync(this.article.Id).Returns(this.article);
         this.service = new DeleteArticleService(this.articleRepository);
     }
 

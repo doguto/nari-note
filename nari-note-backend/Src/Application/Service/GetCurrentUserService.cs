@@ -14,7 +14,7 @@ public class GetCurrentUserService
         this.imageStorageGateway = imageStorageGateway;
     }
 
-    public AuthResponse Execute(
+    public Task<AuthResponse> ExecuteAsync(
         GetCurrentUserRequest request,
         UserId? currentUserId,
         string? userName,
@@ -22,15 +22,15 @@ public class GetCurrentUserService
     )
     {
         var profileImage = currentUserId.HasValue
-            ? imageStorageGateway.GetUserIconUrl(currentUserId.Value.Value.ToString())
+            ? this.imageStorageGateway.GetUserIconUrl(currentUserId.Value.Value.ToString())
             : null;
 
-        return new AuthResponse
+        return Task.FromResult(new AuthResponse
         {
             UserId = currentUserId,
             UserName = userName,
             UserIconImageUrl = profileImage,
             IsEmailVerified = isEmailVerified
-        };
+        });
     }
 }

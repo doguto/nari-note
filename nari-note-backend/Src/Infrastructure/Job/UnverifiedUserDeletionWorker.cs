@@ -27,12 +27,12 @@ public class UnverifiedUserDeletionWorker : BackgroundService
     {
         try
         {
-            using var scope = scopeFactory.CreateScope();
+            using var scope = this.scopeFactory.CreateScope();
             await scope.ServiceProvider.GetRequiredService<UnverifiedUserDeletionProcessor>().ProcessAsync();
         }
         catch (System.Exception ex)
         {
-            logger.LogError(ex, "Unverified user deletion failed");
+            this.logger.LogError(ex, "Unverified user deletion failed");
         }
     }
 

@@ -25,23 +25,11 @@ public class GetArticlesByTagService
             throw new ValidationException("タグ名に使用できない文字が含まれています");
         }
 
-        var (articles, totalCount) = await articleRepository.FindSummariesByTagAsync(request.TagName, request.Limit, request.Offset);
+        var (articles, totalCount) = await this.articleRepository.FindSummariesByTagAsync(request.TagName, request.Limit, request.Offset);
 
         return new GetArticlesByTagResponse
         {
-            Articles = articles.Select(a => new ArticleThumbnailDto
-            {
-                Id = a.Id,
-                Title = a.Title,
-                AuthorId = a.AuthorId,
-                AuthorName = a.AuthorName,
-                UserIconImageUrl = a.AuthorProfileImage,
-                Tags = a.TagNames,
-                LikeCount = a.LikeCount,
-                IsPublished = a.IsPublished,
-                PublishedAt = a.PublishedAt,
-                UpdatedAt = a.UpdatedAt
-            }).ToList(),
+            Articles = articles.Select(ArticleThumbnailDto.From).ToList(),
             TotalCount = totalCount
         };
     }

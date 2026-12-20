@@ -24,17 +24,17 @@ public class SignInService
 
     public async Task<AuthResponse> ExecuteAsync(SignInRequest request, HttpResponse response)
     {
-        var user = await userRepository.FindByUsernameOrEmailAsync(request.UsernameOrEmail);
+        var user = await this.userRepository.FindByUsernameOrEmailAsync(request.UsernameOrEmail);
         if (user == null) throw new ArgumentException("ユーザー名またはパスワードが正しくありません");
 
         var isPasswordValid = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
         if (!isPasswordValid) throw new ArgumentException("ユーザー名またはパスワードが正しくありません");
 
-        var token = jwtHelper.GenerateToken(user);
+        var token = this.jwtHelper.GenerateToken(user);
 
         // HttpOnly Cookieにトークンを設定
-        var cookieOptions = cookieOptionsHelper.CreateAuthCookieOptions(
-            TimeSpan.FromHours(jwtHelper.GetExpiration())
+        var cookieOptions = this.cookieOptionsHelper.CreateAuthCookieOptions(
+            TimeSpan.FromHours(this.jwtHelper.GetExpiration())
         );
         response.Cookies.Append("authToken", token, cookieOptions);
 

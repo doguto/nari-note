@@ -22,7 +22,7 @@ public class WithdrawService
 
     public async Task<WithdrawResponse> ExecuteAsync(UserId userId, WithdrawRequest request, HttpResponse response)
     {
-        var user = await userRepository.FindForceByIdAsync(userId);
+        var user = await this.userRepository.FindForceByIdAsync(userId);
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
@@ -30,12 +30,12 @@ public class WithdrawService
         }
 
         // 記事・講座・いいね・コメント・フォロー・通知・認証トークン等は Cascade で削除される
-        await userRepository.DeleteAsync(userId);
+        await this.userRepository.DeleteAsync(userId);
 
         // 外部ストレージはロールバックできないため、DB 操作が成功した後に削除する
         if (user.ProfileImage != null)
         {
-            await imageStorageGateway.DeleteUserIconAsync(userId.Value.ToString());
+            await this.imageStorageGateway.DeleteUserIconAsync(userId.Value.ToString());
         }
 
         response.Cookies.Delete("authToken", new CookieOptions

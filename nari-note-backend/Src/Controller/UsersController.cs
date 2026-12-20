@@ -44,8 +44,7 @@ public class UsersController : ApplicationController
     {
         var request = new GetUserProfileRequest { Id = id };
 
-        // 認証済みの場合は現在のユーザーIDを渡す
-        var response = await getUserProfileService.ExecuteAsync(request, UserId);
+        var response = await this.getUserProfileService.ExecuteAsync(request, UserId);
         return Ok(response);
     }
 
@@ -55,7 +54,8 @@ public class UsersController : ApplicationController
     [RequestSizeLimit(5_000_000)]
     public async Task<ActionResult> UploadUserIcon(IFormFile file)
     {
-        var response = await uploadUserIconService.ExecuteAsync(UserId!.Value, file);
+        await using var stream = file.OpenReadStream();
+        var response = await this.uploadUserIconService.ExecuteAsync(UserId!.Value, stream, file.ContentType, file.Length);
         return Ok(response);
     }
 
@@ -63,7 +63,7 @@ public class UsersController : ApplicationController
     [Auth(AuthLevel.Authenticated)]
     public async Task<ActionResult> UpdateUserProfile([FromBody] UpdateUserProfileRequest request)
     {
-        var response = await updateUserProfileService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.updateUserProfileService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 
@@ -75,7 +75,7 @@ public class UsersController : ApplicationController
         {
             FollowingId = id
         };
-        var response = await toggleFollowService.ExecuteAsync(UserId!.Value, request);
+        var response = await this.toggleFollowService.ExecuteAsync(UserId!.Value, request);
         return Ok(response);
     }
 
@@ -88,7 +88,7 @@ public class UsersController : ApplicationController
     )
     {
         var request = new GetFollowersRequest { UserId = id, Limit = limit, Offset = offset };
-        var response = await getFollowersService.ExecuteAsync(request);
+        var response = await this.getFollowersService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -101,7 +101,7 @@ public class UsersController : ApplicationController
     )
     {
         var request = new GetFollowingsRequest { UserId = id, Limit = limit, Offset = offset };
-        var response = await getFollowingsService.ExecuteAsync(request);
+        var response = await this.getFollowingsService.ExecuteAsync(request);
         return Ok(response);
     }
 
@@ -114,7 +114,7 @@ public class UsersController : ApplicationController
     )
     {
         var request = new GetLikedArticlesRequest { UserId = id, Limit = limit, Offset = offset };
-        var response = await getLikedArticlesService.ExecuteAsync(request);
+        var response = await this.getLikedArticlesService.ExecuteAsync(request);
         return Ok(response);
     }
 }

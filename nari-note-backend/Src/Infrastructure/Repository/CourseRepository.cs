@@ -232,7 +232,7 @@ public class CourseRepository : ICourseRepository
             Id = c.Id,
             UserId = c.UserId,
             UserName = c.User.Name,
-            UserProfileImage = c.User.ProfileImage,
+            UserIconImageUrl = c.User.ProfileImage,
             Name = c.Name,
             Articles = c.Articles
                         .Where(a => visibleAt == null || (a.PublishedAt.HasValue && a.PublishedAt.Value <= visibleAt))

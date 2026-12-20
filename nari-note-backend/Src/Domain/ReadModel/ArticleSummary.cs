@@ -9,8 +9,8 @@ public class ArticleSummary
     public required string Title { get; init; }
     public UserId AuthorId { get; init; }
     public required string AuthorName { get; init; }
-    public string? AuthorProfileImage { get; init; }
-    public List<string> TagNames { get; init; } = new();
+    public string? UserIconImageUrl { get; init; }
+    public List<string> Tags { get; init; } = new();
     public int LikeCount { get; init; }
     public DateTime? PublishedAt { get; init; }
     public DateTime UpdatedAt { get; init; }

@@ -16,7 +16,7 @@ public static class InfrastructureServiceInstaller
 {
     static readonly TimeSpan ExternalRequestTimeout = TimeSpan.FromSeconds(10);
 
-    // 本番 PostgreSQL の max_connections (infrastruture/terraform/prod/app/server/postgresql.conf) より小さく保つこと
+    // 本番 PostgreSQL の max_connections (infrastruture/terraform/modules/app/server/postgresql.conf) より小さく保つこと
     // 上限を超えた分は DB に拒否されずプール内で Timeout まで待機させる
     const int DbMaxPoolSize = 20;
     const string DbApplicationName = "nari-note-backend";
@@ -27,7 +27,6 @@ public static class InfrastructureServiceInstaller
         IWebHostEnvironment env
     )
     {
-        // Register DbContext
         // GetConnectionString("DefaultConnection") は ConnectionStrings__DefaultConnection 環境変数 / appsettings を参照
         // 取得できない場合は SSM から読み込んだ個別キーでフォールバック
         var connectionString =
@@ -47,7 +46,6 @@ public static class InfrastructureServiceInstaller
             options => options.UseNpgsql(connectionStringBuilder.ConnectionString)
         );
 
-        // Register repositories
         services.AddScoped<IEmailVerificationRepository, EmailVerificationRepository>();
         services.AddScoped<IArticleRepository, ArticleRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
@@ -68,12 +66,10 @@ public static class InfrastructureServiceInstaller
         services.AddScoped<UnverifiedUserDeletionProcessor>();
         services.AddHostedService<UnverifiedUserDeletionWorker>();
 
-        // Register helpers
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IJwtHelper, JwtHelper>();
         services.AddScoped<ICookieOptionsHelper, CookieOptionsHelper>();
 
-        // Register gateways
         services.AddOptions();
         services.AddHttpClient<ResendClient>(client => client.Timeout = ExternalRequestTimeout);
         services.Configure<ResendClientOptions>(o => { o.ApiToken = configuration["resend_api_token"]!; });

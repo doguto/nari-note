@@ -28,7 +28,7 @@ public class GetCoursesServiceTest
             Id = CourseId.From(Guid.CreateVersion7()),
             UserId = ownerId,
             UserName = "owner",
-            UserProfileImage = "https://images.test/owner",
+            UserIconImageUrl = "https://images.test/owner",
             Name = "四間飛車講座",
             Articles = [new CourseArticleSummary { Id = articleId, Title = "第1回" }],
             LikeCount = 1,
