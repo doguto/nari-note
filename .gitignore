@@ -23,3 +23,6 @@ bash.exe.stackdump
 google-analytics-mcp/
 
 experiments/
+
+# Claude Code が作る作業用の worktree
+.claude/worktrees/
