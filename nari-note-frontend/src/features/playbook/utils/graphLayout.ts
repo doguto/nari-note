@@ -30,7 +30,11 @@ export interface PlacedEdge<E extends LayoutEdge> {
   path: string;
   // 手のラベルを並べる縦の通り道
   lane: { x: number; top: number; bottom: number };
+  // 線が分かれる・合わさる点。線の交差と見分けられるよう点を描く
+  junctions: Point[];
 }
+
+export type Point = [number, number];
 
 export interface GraphLayout<N extends LayoutNode, E extends LayoutEdge> {
   nodes: PlacedNode<N>[];
@@ -66,8 +70,6 @@ const LAYOUT_OPTIONS = {
 };
 // 列は序盤の図の中に箱として置くので、箱の上端に大ノードが来るよう上の余白を無くす
 const COLUMN_PADDING = '[top=0,left=24,bottom=0,right=24]';
-
-type Point = [number, number];
 
 let elkPromise: Promise<{ layout: (graph: ElkNode) => Promise<ElkNode> }> | undefined;
 
@@ -141,7 +143,14 @@ function sectionPoints(edge: ElkExtendedEdge | undefined): Point[] {
 // ELK で並べた後に札が伸びても、並べ直さずに下をずらして収めるための配置
 export interface BaseLayout<N extends LayoutNode> {
   nodes: PlacedNode<N>[];
-  edges: { index: number; labelHeight: number; points: Point[]; lane: PlacedEdge<LayoutEdge>['lane']; isOpen: boolean }[];
+  edges: {
+    index: number;
+    labelHeight: number;
+    points: Point[];
+    lane: PlacedEdge<LayoutEdge>['lane'];
+    junctions: Point[];
+    isOpen: boolean;
+  }[];
   width: number;
   height: number;
 }
@@ -246,7 +255,8 @@ async function runElk<N extends LayoutNode, E extends LayoutEdge>(
     const first = sectionPoints(routes.get(`l${i}a`));
     const last = sectionPoints(routes.get(`l${i}z`));
     const points = backEdges.has(edge) ? [...first.reverse(), ...last.reverse()] : [...first, ...last];
-    return { index, labelHeight: edge.labelHeight, points, lane, isOpen: !routes.has(`l${i}z`) };
+    const junctions = [routes.get(`l${i}a`), routes.get(`l${i}z`)].flatMap((r) => (r?.junctionPoints ?? []).map((p): Point => [p.x, p.y]));
+    return { index, labelHeight: edge.labelHeight, points, lane, junctions, isOpen: !routes.has(`l${i}z`) };
   });
   const placedNodes = nodes.map((node) => {
     const shape = shapes.get(nodeKey(node.id));
@@ -308,6 +318,7 @@ export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(no
       ...layout.edges.map((p) => ({
         ...p,
         points: p.points.map(([x, y]): Point => [x + dx, y + dy]),
+        junctions: p.junctions.map(([x, y]): Point => [x + dx, y + dy]),
         lane: { x: p.lane.x + dx, top: p.lane.top + dy, bottom: p.lane.bottom + dy },
       })),
     );
@@ -349,7 +360,7 @@ export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: B
     const lane = { x: p.lane.x, top: p.lane.top + shift(p.lane.top), bottom: p.lane.bottom + shift(p.lane.bottom) + (growth.get(p.index) ?? 0) };
     const points = p.points.map(([x, y]): Point => [x, y + shift(y)]);
     if (p.isOpen) points.push([lane.x, lane.bottom]);
-    return { edge: edges[p.index], path: roundedPath(points), lane };
+    return { edge: edges[p.index], path: roundedPath(points), lane, junctions: p.junctions.map(([x, y]): Point => [x, y + shift(y)]) };
   });
   const stubLane = new Map(placedEdges.filter((_, i) => base.edges[i].isOpen).map((p) => [p.edge.to, p.lane]));
   const placedNodes = base.nodes.map(({ node, x, y, width, height }): PlacedNode<N> => {
