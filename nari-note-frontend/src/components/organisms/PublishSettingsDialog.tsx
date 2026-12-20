@@ -23,17 +23,6 @@ interface PublishSettingsDialogProps {
 
 type PublishType = 'immediate' | 'scheduled';
 
-/**
- * PublishSettingsDialog - Organism Component
- * 
- * 記事の投稿設定を行うダイアログコンポーネント
- * 即座に公開するか、予約投稿するかを選択可能
- * 
- * @param open - ダイアログの開閉状態
- * @param onOpenChange - ダイアログの開閉状態を変更するコールバック
- * @param onPublish - 公開ボタンが押されたときのコールバック（ISO 8601形式の日時文字列を受け取る）
- * @param isLoading - ローディング状態
- */
 export function PublishSettingsDialog({
   open,
   onOpenChange,

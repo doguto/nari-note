@@ -17,12 +17,6 @@ interface CourseDetailHeaderProps {
   createdAt?: string;
 }
 
-/**
- * CourseDetailHeader - Organism Component
- * 
- * 講座詳細ページのヘッダー情報を表示するコンポーネント
- * 講座名、作成者、いいね数、記事数などを表示します
- */
 export function CourseDetailHeader({
   courseId,
   courseName,

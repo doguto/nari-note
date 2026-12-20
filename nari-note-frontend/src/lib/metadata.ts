@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nari-note.com';
 export const SITE_NAME = 'なりノート';
 export const SITE_TITLE = '将棋ブログ投稿サイト ～なりノート～';
 export const SITE_DESCRIPTION = '将棋の記事投稿プラットフォーム。みんなの記事を読んで、将棋の知識を深めよう！';
+
+export const NO_INDEX_ROBOTS: Metadata['robots'] = { index: false, follow: false };
 
 // app/opengraph-image.jpg（ページ側で openGraph を指定すると継承されないため明示する）
 const DEFAULT_OG_IMAGE = '/opengraph-image.jpg';

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { TagChip } from '@/components/ui';
+import { TagChip } from './TagChip';
 
 interface TagInputProps {
   tags: string[];
@@ -14,11 +14,6 @@ interface TagInputProps {
 
 const VALID_TAG_PATTERN = /^[a-zA-Z0-9\u3040-\u30FF\u4E00-\u9FFF_.\-]+$/;
 
-/**
- * TagInput - Molecule Component
- * 
- * タグ入力コンポーネント（入力フィールド + タグ一覧）
- */
 export function TagInput({ tags, onTagsChange, required = true }: TagInputProps) {
   const [tagInput, setTagInput] = useState('');
   const [tagError, setTagError] = useState('');

@@ -1,4 +1,5 @@
-import { CharacterCounter, TextareaField } from '@/components/ui';
+import { CharacterCounter } from '@/components/ui';
+import { TextareaField } from './TextareaField';
 
 interface BioFieldProps {
   value: string;

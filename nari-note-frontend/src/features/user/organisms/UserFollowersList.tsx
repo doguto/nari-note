@@ -1,7 +1,7 @@
 import { Users } from 'lucide-react';
 import { EmptyState, LoadingSpinner, ErrorMessage } from '@/components/ui';
-import { UserListItem } from '@/components/molecules';
 import type { FollowerUserDto } from '@/lib/api/types';
+import { UserListItem } from './UserListItem';
 
 interface UserFollowersListProps {
   users?: FollowerUserDto[];
@@ -13,12 +13,6 @@ interface UserFollowersListProps {
   emptyMessage: string;
 }
 
-/**
- * UserFollowersList - Organism Component
- *
- * フォロワー/フォロー中のユーザー一覧
- * ローディング、エラー、空状態、一覧表示を管理
- */
 export function UserFollowersList({
   users,
   isLoading,

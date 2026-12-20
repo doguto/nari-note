@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useUpdatePassword } from '@/lib/api';
-import { PasswordEditTemplate } from '../templates/PasswordEditTemplate';
+import { PasswordEditTemplate } from '../templates';
 
 
 export function PasswordEditPage() {

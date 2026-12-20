@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { FollowButton, ProfileStat, UserAvatar, XLogo } from '@/components/ui';
+import { UserAvatar, XLogo } from '@/components/ui';
 import type { GetUserProfileResponse } from '@/lib/api/types';
+import { FollowButton } from './FollowButton';
+import { ProfileStat } from './ProfileStat';
 
 interface ProfileCardProps {
   user: GetUserProfileResponse;
@@ -61,10 +63,10 @@ export function ProfileCard({
       )}
 
       <div className="mt-4 grid grid-cols-4 divide-x divide-brand-bg-gradient-to rounded-lg border border-brand-bg-gradient-to sm:flex sm:flex-wrap sm:gap-7 sm:divide-x-0 sm:border-0">
-        <ProfileStat label="記事" count={user.articleCount ?? 0} onClick={() => onTabChange('articles')} />
-        <ProfileStat label="講座" count={user.courseCount ?? 0} onClick={() => onTabChange('courses')} />
-        <ProfileStat label="フォロワー" count={user.followerCount ?? 0} onClick={() => onTabChange('followers')} />
-        <ProfileStat label="フォロー中" count={user.followingCount ?? 0} onClick={() => onTabChange('followings')} />
+        <ProfileStat label="記事" count={user.articleCount} onClick={() => onTabChange('articles')} />
+        <ProfileStat label="講座" count={user.courseCount} onClick={() => onTabChange('courses')} />
+        <ProfileStat label="フォロワー" count={user.followerCount} onClick={() => onTabChange('followers')} />
+        <ProfileStat label="フォロー中" count={user.followingCount} onClick={() => onTabChange('followings')} />
       </div>
     </div>
   );

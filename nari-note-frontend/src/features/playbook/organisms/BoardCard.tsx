@@ -11,9 +11,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ScaleToFit } from '@/components/molecules';
 import { cn } from '@/lib/utils';
 import { ResearchBoard } from './ResearchBoard';
+import { ScaleToFit } from './ScaleToFit';
 
 export interface ForwardChoice {
   label: string;

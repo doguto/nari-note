@@ -6,11 +6,6 @@ interface NameFieldProps {
   required?: boolean;
 }
 
-/**
- * NameField - Molecule Component
- * 
- * ユーザー名入力フィールド
- */
 export function NameField({ value, onChange, required = true }: NameFieldProps) {
   return (
     <FormField

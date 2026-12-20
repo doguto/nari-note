@@ -12,12 +12,8 @@ import { HeaderAuthButtons } from './HeaderAuthButtons';
 
 export function Header() {
   const isMounted = useIsMounted();
-  const { userId, userName, userIconImageUrl, isLoggedIn, isLoading, refetch } = useAuth();
-  const logoutMutation = useLogout({
-    onSuccess: () => {
-      refetch();
-    },
-  });
+  const { userId, userName, userIconImageUrl, isLoggedIn, isLoading } = useAuth();
+  const logoutMutation = useLogout();
 
   const handleLogout = () => {
     logoutMutation.mutate();

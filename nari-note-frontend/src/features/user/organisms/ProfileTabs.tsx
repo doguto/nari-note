@@ -17,12 +17,6 @@ const FOLLOW_TABS = [
   { key: 'followings', label: 'フォロー中' },
 ];
 
-/**
- * ProfileTabs - Organism Component
- *
- * プロフィールのタブ（記事/講座/いいね、またはフォロワー/フォロー中）
- * スマホでは等幅、PC では左寄せで並べる
- */
 export function ProfileTabs({ activeTab, tabContext, onTabChange }: ProfileTabsProps) {
   const tabs = tabContext === 'content' ? CONTENT_TABS : FOLLOW_TABS;
 

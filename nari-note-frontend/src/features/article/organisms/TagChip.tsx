@@ -5,11 +5,6 @@ interface TagChipProps {
   onRemove: (tag: string) => void;
 }
 
-/**
- * TagChip - Atom Component
- * 
- * タグを表示する削除可能なチップ
- */
 export function TagChip({ tag, onRemove }: TagChipProps) {
   return (
     <span className="px-3 py-1 bg-[var(--brand-bg-light)] text-[var(--brand-text)] rounded-full text-sm flex items-center gap-2">

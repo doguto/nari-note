@@ -6,7 +6,7 @@ import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { useAuth } from '@/lib/providers/AuthProvider';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { PageWithSidebar } from '@/features/global/organisms';
-import { UserProfileTemplate } from '../templates/UserProfileTemplate';
+import { UserProfileTemplate } from '../templates';
 
 const PAGE_SIZE = 20;
 
@@ -29,12 +29,7 @@ export function UserProfilePage({ userId }: UserProfilePageProps) {
   const { data: user, isLoading, error, refetch } = useGetUserProfile({ id: userId });
   const { userId: currentUserId } = useAuth();
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
-  const { mutate: toggleFollow, isPending: isFollowPending } = useToggleFollow({
-    onSuccess: () => {
-      // フォロー/フォロー解除成功時にプロフィールを再取得
-      refetch();
-    },
-  });
+  const { mutate: toggleFollow, isPending: isFollowPending } = useToggleFollow();
   
   // フォロワー一覧取得（タブがfollowersの場合のみ）
   const { data: followersData, isLoading: isFollowersLoading, error: followersError, refetch: refetchFollowers } = useGetFollowers(

@@ -6,11 +6,6 @@ interface CourseBreadcrumbProps {
   courseName: string;
 }
 
-/**
- * CourseBreadcrumb - Molecule Component
- *
- * コースに属する記事のパンくずリストを表示するコンポーネント
- */
 export function CourseBreadcrumb({ courseId, courseName }: CourseBreadcrumbProps) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-600">

@@ -1,4 +1,4 @@
-import { NarinoteMarkdown } from '@/components/molecules/NarinoteMarkdown';
+import { NarinoteMarkdown } from '@/components/molecules';
 
 const privacyPolicyContent = `
 # プライバシーポリシー

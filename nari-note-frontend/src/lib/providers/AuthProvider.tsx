@@ -10,13 +10,12 @@ interface AuthContextType {
   isLoggedIn: boolean;
   isEmailVerified: boolean;
   isLoading: boolean;
-  refetch: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { data, isLoading, refetch } = useGetCurrentUser({
+  const { data, isLoading } = useGetCurrentUser({
     retry: false,
     // 別タブでメール認証を完了して戻ってきたときに、リロード無しで認証状態を反映する
     refetchOnWindowFocus: (query) => {
@@ -50,7 +49,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoggedIn: userId !== null,
         isEmailVerified,
         isLoading,
-        refetch,
       }}
     >
       {children}

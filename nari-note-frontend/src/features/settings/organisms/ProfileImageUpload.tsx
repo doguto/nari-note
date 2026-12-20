@@ -1,6 +1,6 @@
 'use client';
 
-import { ImageUploadField } from '@/components/ui';
+import { ImageUploadField } from './ImageUploadField';
 
 interface ProfileImageUploadProps {
   currentImage?: string;

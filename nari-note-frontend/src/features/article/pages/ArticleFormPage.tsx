@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCreateArticle, useUpdateArticle, useGetArticleContent } from '@/lib/api';
 import { PageWithoutSidebar } from '@/features/global/organisms';
-import { ArticleFormTemplate } from '../templates/ArticleFormTemplate';
+import { ArticleFormTemplate } from '../templates';
 import { useAuth } from '@/lib/providers/AuthProvider';
 import type { KifuDto } from '@/lib/api/types';
 import type { KifuItem } from '../types/kifu';
@@ -63,7 +63,7 @@ export function ArticleFormPage({ articleId, mode = 'create', courseId }: Articl
     onSuccess: (_, variables) => {
       setHasUnsavedChanges(false);
       // 下書きを公開したときだけ案内を出す（公開済み記事の更新では出さない）
-      const isNewlyPublished = !article?.article?.isPublished && isPublishedImmediately(variables);
+      const isNewlyPublished = !article?.article.isPublished && isPublishedImmediately(variables);
       router.push(`/articles/${articleId}${isNewlyPublished ? '?published=1' : ''}`);
     },
     onError: (error) => {
@@ -76,8 +76,8 @@ export function ArticleFormPage({ articleId, mode = 'create', courseId }: Articl
   if (isEditMode && article && !isInitialized) {
     setTitle(article.article.title || '');
     setBody(article.article.body || '');
-    setTags(article.article.tags || []);
-    setKifuList(fromKifuDtos(article.article.kifus || []));
+    setTags(article.article.tags);
+    setKifuList(fromKifuDtos(article.article.kifus));
     setIsInitialized(true);
   }
 
@@ -175,8 +175,8 @@ export function ArticleFormPage({ articleId, mode = 'create', courseId }: Articl
         body: body,
         tags: tags,
         kifus: toKifuDtos(kifuList),
-        isPublished: article?.article?.isPublished || false,
-        publishedAt: article?.article?.publishedAt,
+        isPublished: article?.article.isPublished ?? false,
+        publishedAt: article?.article.publishedAt,
       });
     } else {
       createArticle.mutate({

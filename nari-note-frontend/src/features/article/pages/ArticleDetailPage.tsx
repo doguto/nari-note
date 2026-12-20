@@ -5,7 +5,7 @@ import { useGetArticleContent, useToggleLike } from '@/lib/api';
 import { useAuth } from '@/lib/providers/AuthProvider';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { PageWithSidebar } from '@/features/global/organisms';
-import { ArticleDetailTemplate } from '../templates/ArticleDetailTemplate';
+import { ArticleDetailTemplate } from '../templates';
 import { useArticleComments } from '../hooks/useArticleComments';
 
 interface ArticleDetailPageProps {
@@ -19,11 +19,7 @@ export function ArticleDetailPage({ articleId, justPublished = false }: ArticleD
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
   const { data: article, isLoading, error, refetch } = useGetArticleContent({ id: articleId });
   const articleComments = useArticleComments(articleId);
-  const { mutate: toggleLike, isPending: isLikePending } = useToggleLike({
-    onSuccess: () => {
-      refetch();
-    },
-  });
+  const { mutate: toggleLike, isPending: isLikePending } = useToggleLike();
 
   const handleLikeClick = () => {
     if (isLikePending) return;
@@ -32,7 +28,7 @@ export function ArticleDetailPage({ articleId, justPublished = false }: ArticleD
   };
 
   // 自分の記事かどうかを判定
-  const isOwnArticle = userId === article?.article?.authorId;
+  const isOwnArticle = userId === article?.article.authorId;
 
   return (
     <PageWithSidebar wide>

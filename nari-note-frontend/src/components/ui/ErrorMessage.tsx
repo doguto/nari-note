@@ -5,12 +5,6 @@ interface ErrorMessageProps {
   onRetry?: () => void;
 }
 
-/**
- * ErrorMessage - Atom Component
- * 
- * エラーメッセージ表示の最小単位コンポーネント
- * APIエラーなどのエラー状態を表示します
- */
 export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
   return (
     <div className="bg-red-50 border border-red-200 rounded-lg p-4">

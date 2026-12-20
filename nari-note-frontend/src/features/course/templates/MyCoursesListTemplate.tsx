@@ -104,10 +104,10 @@ export function MyCoursesListTemplate({
                         {course.name || '無題'}
                       </Link>
                       <div className="mt-2 flex items-center gap-4 text-sm text-gray-600">
-                        <span>記事数: {course.articleIds?.length || 0}</span>
-                        <span>いいね: {course.likeCount || 0}</span>
+                        <span>記事数: {course.articleIds.length}</span>
+                        <span>いいね: {course.likeCount}</span>
                       </div>
-                      {course.articleNames && course.articleNames.length > 0 && (
+                      {course.articleNames.length > 0 && (
                         <div className="mt-2">
                           <p className="text-sm text-gray-500">
                             含まれる記事: {course.articleNames.slice(0, 3).join(', ')}
@@ -118,7 +118,7 @@ export function MyCoursesListTemplate({
                     </div>
                     <div className="flex items-center gap-2 ml-4">
                       <Button
-                        onClick={() => onEdit(course.id!)}
+                        onClick={() => onEdit(course.id)}
                         variant="outline"
                         size="sm"
                         className="border-[var(--brand-primary)] text-[var(--brand-primary)] hover:bg-[var(--brand-bg-light)]"
@@ -127,7 +127,7 @@ export function MyCoursesListTemplate({
                         編集
                       </Button>
                       <Button
-                        onClick={() => onDelete(course.id!, course.name || '無題')}
+                        onClick={() => onDelete(course.id, course.name || '無題')}
                         variant="outline"
                         size="sm"
                         className="border-red-500 text-red-500 hover:bg-red-50"

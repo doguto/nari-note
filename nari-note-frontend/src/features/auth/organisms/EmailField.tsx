@@ -6,11 +6,6 @@ interface EmailFieldProps {
   required?: boolean;
 }
 
-/**
- * EmailField - Molecule Component
- * 
- * メールアドレス入力フィールド
- */
 export function EmailField({ value, onChange, required = true }: EmailFieldProps) {
   return (
     <FormField

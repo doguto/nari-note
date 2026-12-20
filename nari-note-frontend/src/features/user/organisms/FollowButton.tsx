@@ -7,12 +7,6 @@ interface FollowButtonProps {
   disabled?: boolean;
 }
 
-/**
- * FollowButton - Atom Component
- *
- * フォロー/フォロー解除ボタン
- * フォロー中はホバー時のみ「フォロー解除」を表示する
- */
 export function FollowButton({ isFollowing, onClick, disabled = false }: FollowButtonProps) {
   if (!isFollowing) {
     return (

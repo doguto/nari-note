@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { FormTitle, ErrorAlert } from '@/components/ui';
-import { EmailField } from '@/components/molecules';
+import { EmailField } from '../organisms';
 
 interface ForgotPasswordTemplateProps {
   email: string;

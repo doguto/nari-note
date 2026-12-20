@@ -1,15 +1,10 @@
-import { Comment } from '@/types/comment';
+import type { CommentDto } from '@/lib/api/types';
 import { UserAvatar } from '@/components/ui';
 
 interface CommentItemProps {
-  comment: Comment;
+  comment: CommentDto;
 }
 
-/**
- * CommentItem - Molecule Component
- *
- * 個別のコメント表示コンポーネント
- */
 export function CommentItem({ comment }: CommentItemProps) {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

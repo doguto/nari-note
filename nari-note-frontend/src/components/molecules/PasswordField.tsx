@@ -14,12 +14,6 @@ interface PasswordFieldProps {
   helperText?: string;
 }
 
-/**
- * PasswordField - Molecule Component
- *
- * パスワード入力フィールド
- * 表示/非表示を切り替えるトグルボタン付き
- */
 export function PasswordField({
   value,
   onChange,

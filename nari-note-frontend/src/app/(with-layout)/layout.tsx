@@ -1,5 +1,5 @@
 
-import { MainLayout } from '@/features/global/organisms/MainLayout';
+import { MainLayout } from '@/features/global/organisms';
 
 
 export default function WithLayoutGroup({

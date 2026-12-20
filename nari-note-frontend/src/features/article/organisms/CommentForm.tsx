@@ -2,12 +2,11 @@
 
 import { useState } from 'react';
 import { CommentField } from './CommentField';
-import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Button } from '@/components/ui/button';
 import { useCreateComment } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { useAuth } from '@/lib/providers/AuthProvider';
-import { CharacterCounter, UserAvatar } from '@/components/ui';
+import { CharacterCounter, UserAvatar, ErrorAlert } from '@/components/ui';
 
 const MAX_LENGTH = 1000;
 
@@ -16,13 +15,6 @@ interface CommentFormProps {
   onSuccess?: () => void;
 }
 
-/**
- * CommentForm - Organism Component
- * 
- * 記事へのコメント投稿フォーム
- * Atomic Designパターンにおける Organism として、
- * ビジネスロジックと UI を統合
- */
 export function CommentForm({ articleId, onSuccess }: CommentFormProps) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string>('');
@@ -44,7 +36,6 @@ export function CommentForm({ articleId, onSuccess }: CommentFormProps) {
     e.preventDefault();
 
     if (!ensureVerifiedEmail()) return;
-
 
     // バリデーション
     if (!message.trim()) {

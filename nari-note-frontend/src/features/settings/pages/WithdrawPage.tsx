@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useWithdraw } from '@/lib/api';
-import { WithdrawTemplate } from '../templates/WithdrawTemplate';
+import { WithdrawTemplate } from '../templates';
 
 
 export function WithdrawPage() {

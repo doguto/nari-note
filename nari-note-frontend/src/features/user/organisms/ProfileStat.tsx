@@ -4,12 +4,6 @@ interface ProfileStatProps {
   onClick: () => void;
 }
 
-/**
- * ProfileStat - Atom Component
- *
- * プロフィールの件数（記事数・フォロワー数など）を表示し、押すと対応する一覧へ切り替える
- * スマホでは数値とラベルを縦に積んだマス、PC では横並びのテキストとして表示する
- */
 export function ProfileStat({ label, count, onClick }: ProfileStatProps) {
   return (
     <button

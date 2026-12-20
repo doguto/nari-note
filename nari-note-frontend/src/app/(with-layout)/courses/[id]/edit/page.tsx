@@ -1,17 +1,19 @@
-'use client';
-
-import { useParams } from 'next/navigation';
+import type { Metadata } from 'next';
 import { AuthGuard, VerifiedEmailGuard } from '@/features/global/organisms';
 import { CourseFormPage } from '@/features/course/pages';
+import { NO_INDEX_ROBOTS } from '@/lib/metadata';
 
-export default function EditCoursePage() {
-  const params = useParams();
-  const courseId = params.id as string;
+export const metadata: Metadata = {
+  robots: NO_INDEX_ROBOTS,
+};
+
+export default async function EditCoursePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
 
   return (
-    <AuthGuard redirectPath={`/courses/${courseId}/edit`}>
+    <AuthGuard redirectPath={`/courses/${id}/edit`}>
       <VerifiedEmailGuard>
-        <CourseFormPage mode="edit" courseId={courseId} />
+        <CourseFormPage mode="edit" courseId={id} />
       </VerifiedEmailGuard>
     </AuthGuard>
   );

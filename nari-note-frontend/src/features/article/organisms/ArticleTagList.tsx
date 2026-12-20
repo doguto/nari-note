@@ -4,11 +4,6 @@ interface ArticleTagListProps {
   tags: string[];
 }
 
-/**
- * ArticleTagList - Molecule Component
- *
- * 記事のタグ一覧をリンク付きで表示するコンポーネント
- */
 export function ArticleTagList({ tags }: ArticleTagListProps) {
   if (tags.length === 0) return null;
 

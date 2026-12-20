@@ -1,7 +1,5 @@
-
 import { MetadataRoute } from 'next';
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://nari-note.com';
+import { SITE_URL } from '@/lib/metadata';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -20,6 +18,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

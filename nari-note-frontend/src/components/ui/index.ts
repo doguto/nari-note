@@ -1,12 +1,6 @@
 export { FormField } from './FormField';
 export { ErrorAlert } from './ErrorAlert';
 export { FormTitle } from './FormTitle';
-export { TagChip } from './TagChip';
-export { TextareaField } from './TextareaField';
-export { ImageUploadField } from './ImageUploadField';
-export { FollowButton } from './FollowButton';
-export { ProfileStat } from './ProfileStat';
-export { LikeButton } from './LikeButton';
 export { LoadingSpinner } from './LoadingSpinner';
 export { EmptyState } from './EmptyState';
 export { ErrorMessage } from './ErrorMessage';
@@ -15,3 +9,4 @@ export { UserAvatar } from './UserAvatar';
 export { SuccessAlert } from './SuccessAlert';
 export { CharacterCounter } from './CharacterCounter';
 export { XLogo } from './XLogo';
+export { LikeButton } from './LikeButton';

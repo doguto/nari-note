@@ -1,9 +1,8 @@
-import { DraftArticleCard } from '@/components/molecules/DraftArticleCard';
-import { PublishedArticleCard } from '@/components/molecules/PublishedArticleCard';
 import { LoadingSpinner, ErrorAlert } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { ArticleThumbnailDto } from '@/lib/api/types';
+import { DraftArticleCard, PublishedArticleCard } from '../organisms';
 
 interface MyArticlesListTemplateProps {
   activeTab: 'published' | 'drafts';
@@ -93,23 +92,23 @@ export function MyArticlesListTemplate({
                 displayArticles.map((article) => (
                   <PublishedArticleCard
                     key={article.id}
-                    id={article.id!}
-                    title={article.title ?? '無題'}
+                    id={article.id}
+                    title={article.title}
                     tags={article.tags}
                     publishedAt={article.publishedAt ?? ''}
-                    likeCount={article.likeCount ?? 0}
-                    onDelete={() => onDelete(article.id!, article.title ?? '無題')}
+                    likeCount={article.likeCount}
+                    onDelete={() => onDelete(article.id, article.title)}
                   />
                 ))
               ) : (
                 displayArticles.map((article) => (
                   <DraftArticleCard
                     key={article.id}
-                    id={article.id!}
-                    title={article.title ?? '無題'}
+                    id={article.id}
+                    title={article.title}
                     tags={article.tags}
-                    updatedAt={article.updatedAt ?? ''}
-                    onDelete={() => onDelete(article.id!, article.title ?? '無題')}
+                    updatedAt={article.updatedAt}
+                    onDelete={() => onDelete(article.id, article.title)}
                   />
                 ))
               )}

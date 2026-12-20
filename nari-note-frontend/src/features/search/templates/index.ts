@@ -1,1 +1,1 @@
-export { UnifiedSearchTemplate } from './UnifiedSearchTemplate';
+export { UnifiedSearchTemplate, type SearchTab } from './UnifiedSearchTemplate';
