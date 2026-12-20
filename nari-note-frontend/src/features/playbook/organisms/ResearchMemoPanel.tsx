@@ -19,7 +19,7 @@ export function ResearchMemoPanel({ plain, memo, isBusy, onSave }: ResearchMemoP
   const isDirty = value !== memo;
 
   return (
-    <ResearchPanel plain={plain} title="研究メモ">
+    <ResearchPanel plain={plain}>
       <textarea
         value={value}
         rows={5}
