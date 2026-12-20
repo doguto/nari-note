@@ -27,8 +27,8 @@ public class GetMyArticlesServiceTest
             Title = "公開記事",
             AuthorId = authorId,
             AuthorName = "author",
-            AuthorProfileImage = "https://images.test/icon",
-            TagNames = ["振り飛車"],
+            UserIconImageUrl = "https://images.test/icon",
+            Tags = ["振り飛車"],
             LikeCount = 1,
             PublishedAt = TestTimeProvider.DefaultUtcNow,
             UpdatedAt = TestTimeProvider.DefaultUtcNow

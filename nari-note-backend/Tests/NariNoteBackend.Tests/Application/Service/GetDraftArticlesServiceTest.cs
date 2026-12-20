@@ -27,7 +27,7 @@ public class GetDraftArticlesServiceTest
             Title = "下書き",
             AuthorId = authorId,
             AuthorName = "author",
-            TagNames = ["振り飛車"],
+            Tags = ["振り飛車"],
             UpdatedAt = updatedAt
         };
         this.articleRepository.FindDraftSummariesByAuthorAsync(authorId).Returns(new List<ArticleSummary> { draft });
