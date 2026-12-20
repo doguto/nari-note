@@ -48,6 +48,20 @@ public class GetCourseContentServiceTest
     }
 
     [Fact]
+    public async Task ログインユーザーがいいね済みかを返す()
+    {
+        var course = SetupCourse(new CourseBuilder(this.owner).LikedBy(this.otherUser));
+        var request = new GetCourseContentRequest { Id = course.Id };
+
+        var liked = await this.service.ExecuteAsync(request, this.otherUser.Id);
+        Assert.True(liked.IsLiked);
+        Assert.Equal(1, liked.Course.LikeCount);
+
+        Assert.False((await this.service.ExecuteAsync(request, this.owner.Id)).IsLiked);
+        Assert.False((await this.service.ExecuteAsync(request)).IsLiked);
+    }
+
+    [Fact]
     public async Task 下書きの講座は作成者以外には存在しないものとして扱う()
     {
         var course = SetupCourse(new CourseBuilder(this.owner).Draft());

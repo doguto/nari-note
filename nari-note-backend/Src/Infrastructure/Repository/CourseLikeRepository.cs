@@ -20,6 +20,16 @@ public class CourseLikeRepository : ICourseLikeRepository
         return await context.CourseLikes.FindAsync(id);
     }
 
+    public async Task<CourseLike?> FindByUserAndCourseAsync(UserId userId, CourseId courseId)
+    {
+        return await this.context.CourseLikes.FirstOrDefaultAsync(cl => cl.UserId == userId && cl.CourseId == courseId);
+    }
+
+    public async Task<int> CountByCourseAsync(CourseId courseId)
+    {
+        return await this.context.CourseLikes.CountAsync(cl => cl.CourseId == courseId);
+    }
+
     public async Task<CourseLike> FindForceByIdAsync(CourseLikeId id)
     {
         var courseLike = await FindByIdAsync(id);

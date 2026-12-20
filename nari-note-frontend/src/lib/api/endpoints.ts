@@ -71,6 +71,8 @@ import type {
   SignUpResponse,
   SplitPlaybookBoardRequest,
   SplitPlaybookBoardResponse,
+  ToggleCourseLikeRequest,
+  ToggleCourseLikeResponse,
   ToggleFollowRequest,
   ToggleFollowResponse,
   ToggleLikeRequest,
@@ -239,6 +241,10 @@ export const coursesApi = {
   },
   deleteCourse: async (data: DeleteCourseRequest): Promise<void> => {
     await apiClient.delete(`/api/courses/${data.id}`);
+  },
+  toggleCourseLike: async (data: ToggleCourseLikeRequest): Promise<ToggleCourseLikeResponse> => {
+    const response = await apiClient.post<ToggleCourseLikeResponse>(`/api/courses/${data.courseId}/like`);
+    return response;
   },
   updateCourse: async (data: UpdateCourseRequest): Promise<UpdateCourseResponse> => {
     const response = await apiClient.put<UpdateCourseResponse>(`/api/courses/${data.id}`, data);

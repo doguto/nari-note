@@ -21,6 +21,7 @@ public class CoursesController : ApplicationController
     readonly GetCoursesByTagService getCoursesByTagService;
     readonly GetMyCoursesService getMyCoursesService;
     readonly SearchCoursesService searchCoursesService;
+    readonly ToggleCourseLikeService toggleCourseLikeService;
     readonly UpdateCourseService updateCourseService;
 
     public CoursesController(
@@ -33,7 +34,8 @@ public class CoursesController : ApplicationController
         GetMyCoursesService getMyCoursesService,
         GetCourseContentService getCourseContentService,
         GetCourseContentForEditService getCourseContentForEditService,
-        SearchCoursesService searchCoursesService
+        SearchCoursesService searchCoursesService,
+        ToggleCourseLikeService toggleCourseLikeService
     )
     {
         this.createCourseService = createCourseService;
@@ -46,6 +48,7 @@ public class CoursesController : ApplicationController
         this.getCoursesByTagService = getCoursesByTagService;
         this.getMyCoursesService = getMyCoursesService;
         this.searchCoursesService = searchCoursesService;
+        this.toggleCourseLikeService = toggleCourseLikeService;
     }
 
     [HttpGet]
@@ -134,6 +137,18 @@ public class CoursesController : ApplicationController
         var request = new DeleteCourseRequest { Id = id };
         await this.deleteCourseService.ExecuteAsync(UserId!.Value, request);
         return NoContent();
+    }
+
+    [HttpPost("{id}/like")]
+    [Auth(AuthLevel.VerifiedEmail)]
+    public async Task<ActionResult<ToggleCourseLikeResponse>> ToggleCourseLike(CourseId id)
+    {
+        var request = new ToggleCourseLikeRequest
+        {
+            CourseId = id
+        };
+        var response = await this.toggleCourseLikeService.ExecuteAsync(UserId!.Value, request);
+        return Ok(response);
     }
 
     [HttpPut("{id}")]

@@ -72,6 +72,8 @@ import type {
   SignUpResponse,
   SplitPlaybookBoardRequest,
   SplitPlaybookBoardResponse,
+  ToggleCourseLikeRequest,
+  ToggleCourseLikeResponse,
   ToggleFollowRequest,
   ToggleFollowResponse,
   ToggleLikeRequest,
@@ -467,6 +469,18 @@ export function useDeleteCourse(options?: UseMutationOptions<void, Error, Delete
   return useMutation<void, Error, DeleteCourseRequest>({
     ...options,
     mutationFn: (data) => coursesApi.deleteCourse(data),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: ['courses'] });
+      options?.onSuccess?.(...args);
+    },
+  });
+}
+
+export function useToggleCourseLike(options?: UseMutationOptions<ToggleCourseLikeResponse, Error, ToggleCourseLikeRequest>) {
+  const queryClient = useQueryClient();
+  return useMutation<ToggleCourseLikeResponse, Error, ToggleCourseLikeRequest>({
+    ...options,
+    mutationFn: (data) => coursesApi.toggleCourseLike(data),
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       options?.onSuccess?.(...args);

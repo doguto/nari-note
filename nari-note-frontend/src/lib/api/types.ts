@@ -234,6 +234,7 @@ export interface GetCourseContentRequest {
 
 export interface GetCourseContentResponse {
   course: CourseContentDto;
+  isLiked: boolean;
 }
 
 export interface GetCoursesByAuthorRequest {
@@ -534,6 +535,15 @@ export interface SplitPlaybookBoardResponse {
 export interface TagDto {
   name: string;
   articleCount: number;
+}
+
+export interface ToggleCourseLikeRequest {
+  courseId?: string;
+}
+
+export interface ToggleCourseLikeResponse {
+  isLiked: boolean;
+  currentLikeCount: number;
 }
 
 export interface ToggleFollowRequest {

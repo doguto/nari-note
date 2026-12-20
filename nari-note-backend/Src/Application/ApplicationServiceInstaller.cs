@@ -34,6 +34,7 @@ public static class ApplicationServiceInstaller
         services.AddScoped<SignInService>();
         services.AddScoped<GetCurrentUserService>();
         services.AddScoped<ToggleLikeService>();
+        services.AddScoped<ToggleCourseLikeService>();
         services.AddScoped<GetDraftArticlesService>();
         services.AddScoped<SearchArticlesService>();
         services.AddScoped<SearchCoursesService>();
