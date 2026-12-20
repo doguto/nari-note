@@ -30,7 +30,7 @@ export interface PlacedEdge<E extends LayoutEdge> {
   path: string;
   // 手のラベルを並べる縦の通り道
   lane: { x: number; top: number; bottom: number };
-  // 線が分かれる・合わさる点。線の交差と見分けられるよう点を描く
+  // 線が分かれる・合わさる点。線の交差と見分けられるよう点を描く。同じノードへの合流・同じノードからの分岐は 1 点にまとめる
   junctions: Point[];
 }
 
@@ -50,9 +50,6 @@ export const NODE_DIMENSIONS: Record<PlaybookNodeSize, { height: number; fontSiz
   large: { height: 52, fontSize: 22, countFontSize: 14, charWidth: 22, countWidth: 36 },
 };
 const RADIUS = 8;
-// ELK が線を分ける位置は、ノードや札から段の間隔ほど離れる
-const JUNCTION_BOX_GAP = 32;
-const JUNCTION_MERGE_DISTANCE = 16;
 
 const LAYOUT_OPTIONS = {
   'elk.algorithm': 'layered',
@@ -151,7 +148,6 @@ export interface BaseLayout<N extends LayoutNode> {
     labelHeight: number;
     points: Point[];
     lane: PlacedEdge<LayoutEdge>['lane'];
-    junctions: Point[];
     isOpen: boolean;
   }[];
   width: number;
@@ -258,8 +254,7 @@ async function runElk<N extends LayoutNode, E extends LayoutEdge>(
     const first = sectionPoints(routes.get(`l${i}a`));
     const last = sectionPoints(routes.get(`l${i}z`));
     const points = backEdges.has(edge) ? [...first.reverse(), ...last.reverse()] : [...first, ...last];
-    const junctions = [routes.get(`l${i}a`), routes.get(`l${i}z`)].flatMap((r) => (r?.junctionPoints ?? []).map((p): Point => [p.x, p.y]));
-    return { index, labelHeight: edge.labelHeight, points, lane, junctions, isOpen: !routes.has(`l${i}z`) };
+    return { index, labelHeight: edge.labelHeight, points, lane, isOpen: !routes.has(`l${i}z`) };
   });
   const placedNodes = nodes.map((node) => {
     const shape = shapes.get(nodeKey(node.id));
@@ -321,7 +316,6 @@ export async function layoutGraph<N extends LayoutNode, E extends LayoutEdge>(no
       ...layout.edges.map((p) => ({
         ...p,
         points: p.points.map(([x, y]): Point => [x + dx, y + dy]),
-        junctions: p.junctions.map(([x, y]): Point => [x + dx, y + dy]),
         lane: { x: p.lane.x + dx, top: p.lane.top + dy, bottom: p.lane.bottom + dy },
       })),
     );
@@ -359,42 +353,77 @@ export function expandLabels<N extends LayoutNode, E extends LayoutEdge>(base: B
   }
   const shift = (y: number) => shifts.reduce((sum, [line, extra]) => (y > line ? sum + extra : sum), 0);
 
-  const placedEdges = base.edges.map((p): PlacedEdge<E> => {
+  const routes = base.edges.map((p) => {
     const lane = { x: p.lane.x, top: p.lane.top + shift(p.lane.top), bottom: p.lane.bottom + shift(p.lane.bottom) + (growth.get(p.index) ?? 0) };
     const points = p.points.map(([x, y]): Point => [x, y + shift(y)]);
     if (p.isOpen) points.push([lane.x, lane.bottom]);
-    return { edge: edges[p.index], path: roundedPath(points), lane, junctions: p.junctions.map(([x, y]): Point => [x, y + shift(y)]) };
+    return { edge: edges[p.index], lane, points };
   });
-  const stubLane = new Map(placedEdges.filter((_, i) => base.edges[i].isOpen).map((p) => [p.edge.to, p.lane]));
+  const stubLane = new Map(routes.filter((_, i) => base.edges[i].isOpen).map((p) => [p.edge.to, p.lane]));
   const placedNodes = base.nodes.map(({ node, x, y, width, height }): PlacedNode<N> => {
     const lane = node.isStub ? stubLane.get(node.id) : undefined;
     return lane ? { node, x: lane.x, y: lane.bottom, width: 0, height: 0 } : { node, x, y: y + shift(y), width, height };
   });
+  const junctions = findJunctions(routes, placedNodes);
+  const placedEdges = routes.map(({ edge, lane, points }, i): PlacedEdge<E> => ({ edge, path: roundedPath(points), lane, junctions: junctions[i] }));
 
   return {
     nodes: placedNodes,
-    edges: tidyJunctions(placedEdges, placedNodes),
+    edges: placedEdges,
     width: base.width,
     height: base.height + shifts.reduce((sum, [, extra]) => sum + extra, 0),
   };
 }
 
-// ノードや札のすぐ上下で分かれる線は、点が無くても分岐と分かるので点を描かない。近くに並ぶ点は 1 つにまとめる
-function tidyJunctions<N extends LayoutNode, E extends LayoutEdge>(edges: PlacedEdge<E>[], nodes: PlacedNode<N>[]): PlacedEdge<E>[] {
-  const boxes = [
-    ...nodes.filter((p) => p.width > 0).map((p) => ({ left: p.x - p.width / 2, right: p.x + p.width / 2, top: p.y - p.height / 2, bottom: p.y + p.height / 2 })),
-    ...edges.map((p) => ({ left: p.lane.x - p.edge.labelWidth / 2, right: p.lane.x + p.edge.labelWidth / 2, top: p.lane.top, bottom: p.lane.bottom })),
-  ];
-  const isBesideBox = ([x, y]: Point) =>
-    boxes.some((b) => x >= b.left && x <= b.right && y >= b.top - JUNCTION_BOX_GAP && y <= b.bottom + JUNCTION_BOX_GAP);
-  const kept: Point[] = [];
-  return edges.map((p) => ({
-    ...p,
-    junctions: p.junctions.filter((point) => {
-      if (isBesideBox(point)) return false;
-      if (kept.some(([x, y]) => Math.abs(x - point[0]) < JUNCTION_MERGE_DISTANCE && Math.abs(y - point[1]) < JUNCTION_MERGE_DISTANCE)) return false;
-      kept.push(point);
-      return true;
-    }),
-  }));
+function isOnPolyline([x, y]: Point, points: Point[]): boolean {
+  return points.some(([x1, y1], i) => {
+    const next = points[i + 1];
+    if (!next) return false;
+    const [x2, y2] = next;
+    return Math.abs((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) < 0.5 && x >= Math.min(x1, x2) - 0.5 && x <= Math.max(x1, x2) + 0.5 && y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5;
+  });
+}
+
+// lines はどれも同じ点から始まる。1 本目を辿り、すべての線が重なっている最後の点を返す
+function lastSharedPoint(lines: Point[][]): Point | undefined {
+  const [first, ...others] = lines;
+  let shared: Point | undefined;
+  for (let i = 0; i + 1 < first.length; i++) {
+    const [x1, y1] = first[i];
+    const [x2, y2] = first[i + 1];
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    for (let d = 0; d <= length; d++) {
+      const point: Point = [x1 + ((x2 - x1) * d) / (length || 1), y1 + ((y2 - y1) * d) / (length || 1)];
+      if (!others.every((line) => isOnPolyline(point, line))) return shared;
+      shared = point;
+    }
+  }
+  return shared;
+}
+
+// 同じノードへ合流する線は、すべてが 1 本になる点で、同じノードから分かれる線は、1 本だった線が初めて分かれる点で示す。
+// 分岐・合流のための見えないノードは、合流と分岐をまとめて 1 点で示す
+function findJunctions<N extends LayoutNode, E extends LayoutEdge>(routes: { edge: E; points: Point[] }[], nodes: PlacedNode<N>[]): Point[][] {
+  const junctions: Point[][] = routes.map(() => []);
+  const add = (index: number, point: Point | undefined) => {
+    if (point) junctions[index].push(point);
+  };
+  const indexesOf = (key: 'from' | 'to', id: number) => routes.flatMap((r, i) => (r.edge[key] === id && r.points.length > 1 ? [i] : []));
+  for (const { node, x, y, width } of nodes) {
+    if (node.isStub) continue;
+    const incoming = indexesOf('to', node.id);
+    const outgoing = indexesOf('from', node.id);
+    const merged = incoming.length > 1 ? lastSharedPoint(incoming.map((i) => [...routes[i].points].reverse())) : undefined;
+    const split = outgoing.length > 1 ? lastSharedPoint(outgoing.map((i) => routes[i].points)) : undefined;
+    if (width === 0) {
+      // 合流と分岐が同じノードなら、線が実際に分かれる所の 1 点にする
+      if (split) add(outgoing[0], split);
+      else if (merged) add(incoming[0], merged);
+      else if (incoming.length + outgoing.length > 2) add(incoming[0] ?? outgoing[0], [x, y]);
+      continue;
+    }
+    if (merged) add(incoming[0], merged);
+    if (split) add(outgoing[0], split);
+  }
+  return junctions;
 }
