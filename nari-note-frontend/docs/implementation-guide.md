@@ -81,6 +81,7 @@ if (error) return <ErrorMessage message="記事の取得に失敗しました" o
 | Organism / Molecule / 自作 Atom | PascalCase | `CommentList.tsx`, `TagChip.tsx` |
 | shadcn/ui の Atom | kebab-case（CLI の生成どおり） | `button.tsx`, `dropdown-menu.tsx` |
 | カスタムフック | `use{Name}.ts` | `useDebouncedValue.ts` |
+| ルート（`app/` の `page.tsx`）の default export | `{描画する Page 名}Route`。同じ Page を複数のルートで使うときはルートの意味で付ける | `UserProfilePageRoute`、`NewArticlePageRoute` |
 
 ## チェックリスト
 

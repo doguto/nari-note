@@ -30,7 +30,7 @@ flowchart LR
 | パス | 役割 |
 |---|---|
 | `src/app/` | ルーティングのみ。`page.tsx` は metadata の生成と Guard の適用を行い、`features/*/pages` に委譲する |
-| `src/features/{feature}/` | 機能ごとのモジュール。`pages/` `templates/` `organisms/` と、必要に応じて機能固有の `hooks/` `types/` など |
+| `src/features/{feature}/` | 機能ごとのモジュール。`pages/` `templates/` `organisms/` と、必要に応じて機能固有の `hooks/` `utils/` `types/` など |
 | `src/features/global/organisms/` | ヘッダー・フッター・サイドバー・レイアウト・`AuthGuard` など、全体で使う機能ブロック |
 | `src/components/ui/` | Atom（shadcn/ui ベースの部品と、機能をまたいで使う自作の最小部品） |
 | `src/components/molecules/` | 機能をまたいで使う Molecule |
@@ -69,7 +69,9 @@ flowchart TD
 - 2 つ以上の機能で使うものは `components/` に置く（`ui` / `molecules` / `organisms`）。1 機能でしか使わない部品は、Atom・Molecule 相当の小さなものも含めて `features/{feature}/organisms/` に置く。
 - 機能をまたぐページ枠（`MainLayout`、`PageWithSidebar` など）や Guard は `features/global/organisms/` に置く。
 - 各ディレクトリの `index.ts` から再エクスポートし、`@/components/molecules` や `../organisms` のようにディレクトリ単位で import する。同じディレクトリ内の部品は `./{Name}` で import する（`index.ts` を経由すると循環参照になるため）。
+- `hooks/` `utils/` などコンポーネント以外のディレクトリも同じく `index.ts` から再エクスポートする。`utils/` は `hooks/` や UI の層に依存させない。
 - shadcn/ui の部品は CLI の生成どおり `index.ts` に含めず、`@/components/ui/button` のようにファイル単位で import する。
+- サーバー側（`app/api/` の Route Handler、`generateMetadata`）から `lib/kif-player` や `lib/og` を使うときは、ファイル単位で import する。`lib/kif-player` の `index.ts` はクライアント部品も再エクスポートしているため。
 
 ## レンダリング方針
 
