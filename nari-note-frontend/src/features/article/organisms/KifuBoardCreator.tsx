@@ -2,8 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { INITIAL_BOARD, COLUMN_LABELS, ROW_LABELS } from '@/lib/kif-player/constants';
-import { KomaImage, StarPoints } from '@/lib/kif-player';
+import { KomaImage, StarPoints, INITIAL_BOARD, COLUMN_LABELS, ROW_LABELS } from '@/lib/kif-player';
 import type { CapturedPiece, PieceOwner, PieceType, FreePlayRecorderState } from '@/lib/kif-player';
 
 interface KifuBoardCreatorProps {

@@ -1,5 +1,7 @@
 export { KifPlayer, ShogiBoard, Board, CapturedPieces, KomaImage, StarPoints } from './components';
 export { parseKif, getBoardAtMove, moverOf, parseBOD, parseCapturedPieces, parseKifuEmbed, deepCopyBoard, addToCaptured, removeFromCaptured, formatCapturedBOD, generateBOD, DEMOTE_MAP } from './utils';
+export type { KifuEmbed } from './utils';
+export { INITIAL_BOARD, ROW_LABELS, COLUMN_LABELS, PIECE_ORDER, KOMA_LABEL_MAP, PROMOTED_PIECES } from './constants';
 export { useBoardEditor } from './hooks/useBoardEditor';
 export type { BoardEditorSelection, BoardEditorState } from './hooks/useBoardEditor';
 export { useFreePlayRecorder } from './hooks/useFreePlayRecorder';
@@ -9,10 +11,10 @@ export type {
   KifGame,
   PieceType,
   PieceOwner,
-  Piece as PieceData,
+  Piece,
   BoardState,
   CapturedPiece,
-  CapturedPieces as CapturedPiecesData,
+  CapturedPiecesByOwner,
   ParsedBoard,
   BoardSize,
 } from './types';

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { KifPlayer, Board, CapturedPieces, useFreePlayRecorder, getBoardAtMove, moverOf, parseKif } from '@/lib/kif-player';
-import type { KifMove, PieceOwner } from '@/lib/kif-player/types';
+import type { KifMove, PieceOwner } from '@/lib/kif-player';
 import type { KifuItem } from '../types/kifu';
 
 const COL_LABEL = ['', '１', '２', '３', '４', '５', '６', '７', '８', '９'];

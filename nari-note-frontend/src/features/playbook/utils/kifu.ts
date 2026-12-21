@@ -1,7 +1,6 @@
-import { type KifMove, parseKif } from '@/lib/kif-player';
-import { INITIAL_BOARD } from '@/lib/kif-player/constants';
+import { INITIAL_BOARD, type KifMove, parseKif } from '@/lib/kif-player';
 import { boardToSfen, dropLetter } from './sfen';
-import { destinationOf, fromSfen, legalMoves, moveLabel, play, toSfen } from './shogiRules';
+import { destinationOf, legalMoves, moveLabel, play } from './shogiRules';
 
 export interface KifuMove {
   usi: string;
@@ -36,8 +35,7 @@ export function readKifu(text: string): ReadKifuResult {
   if (game.moves.length === 0) return { error: '棋譜を読み取れませんでした。KIF 形式の棋譜を入力してください。' };
 
   const initial = game.initialPosition ?? { board: INITIAL_BOARD, captured: { sente: [], gote: [] } };
-  // ツリーの局面と文字列のまま比べるので、研究盤で指したときと同じ形の SFEN にそろえる
-  const startSfen = toSfen(fromSfen(boardToSfen(initial.board, initial.captured, game.firstTurn)));
+  const startSfen = boardToSfen(initial.board, initial.captured, game.firstTurn);
 
   const moves: KifuMove[] = [];
   let current = startSfen;

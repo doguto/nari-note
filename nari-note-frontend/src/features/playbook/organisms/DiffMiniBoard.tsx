@@ -1,8 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { PieceOwner } from '@/lib/kif-player';
-import { KOMA_LABEL_MAP, PROMOTED_PIECES } from '@/lib/kif-player/constants';
+import { KOMA_LABEL_MAP, PROMOTED_PIECES, type PieceOwner } from '@/lib/kif-player';
 import { cn } from '@/lib/utils';
 import { flipSfen } from '../utils/shogiRules';
 import { type DiffHand, type DiffMark, diffBoards } from '../utils/boardDiff';
