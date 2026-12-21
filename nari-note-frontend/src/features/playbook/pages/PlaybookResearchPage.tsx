@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ErrorMessage, LoadingSpinner } from '@/components/ui';
+import { DeleteConfirmModal } from '@/components/molecules';
 import {
   playbooksApi,
   useDeletePlaybookNode,
@@ -591,22 +590,14 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
           },
         }}
       />
-      <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{pendingDelete?.title}</DialogTitle>
-            <DialogDescription>{pendingDelete?.description}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPendingDelete(null)}>
-              キャンセル
-            </Button>
-            <Button disabled={isBusy} className="bg-red-500 text-white hover:bg-red-600" onClick={() => pendingDelete?.run()}>
-              削除する
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmModal
+        open={pendingDelete !== null}
+        title={pendingDelete?.title ?? ''}
+        description={pendingDelete?.description ?? ''}
+        isPending={isBusy}
+        onConfirm={() => pendingDelete?.run()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </>
   );
 }

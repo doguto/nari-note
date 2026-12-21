@@ -84,7 +84,8 @@ export function MyArticlesListPage() {
       />
       <DeleteConfirmModal
         open={pendingDelete !== null}
-        articleTitle={pendingDelete?.title ?? ''}
+        title="記事を削除しますか？"
+        description={`「${pendingDelete?.title ?? ''}」を削除します。この操作は取り消せません。`}
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
       />

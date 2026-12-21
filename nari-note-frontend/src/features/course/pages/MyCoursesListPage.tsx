@@ -91,7 +91,8 @@ export function MyCoursesListPage() {
       />
       <DeleteConfirmModal
         open={pendingDelete !== null}
-        articleTitle={pendingDelete?.name ?? ''}
+        title="講座を削除しますか？"
+        description={`「${pendingDelete?.name ?? ''}」を削除します。この操作は取り消せません。`}
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
       />

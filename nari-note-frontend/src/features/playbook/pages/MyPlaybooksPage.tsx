@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ErrorMessage, LoadingSpinner } from '@/components/ui';
+import { DeleteConfirmModal } from '@/components/molecules';
 import { BoardEditorDialog } from '@/components/organisms';
 import { parseBOD } from '@/lib/kif-player';
 import type { PieceOwner } from '@/lib/kif-player';
@@ -66,28 +65,14 @@ export function MyPlaybooksPage() {
         confirmLabel="この局面から始める"
         onConfirm={setRootBod}
       />
-      <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>定跡を削除しますか？</DialogTitle>
-            <DialogDescription>
-              「{pendingDelete?.name}」の局面・手順・研究メモをすべて削除します。この操作は取り消せません。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPendingDelete(null)}>
-              キャンセル
-            </Button>
-            <Button
-              disabled={deletePlaybook.isPending}
-              className="bg-red-500 text-white hover:bg-red-600"
-              onClick={() => pendingDelete && deletePlaybook.mutate({ id: pendingDelete.id })}
-            >
-              削除する
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmModal
+        open={pendingDelete !== null}
+        title="定跡を削除しますか？"
+        description={`「${pendingDelete?.name ?? ''}」の局面・手順・研究メモをすべて削除します。この操作は取り消せません。`}
+        isPending={deletePlaybook.isPending}
+        onConfirm={() => pendingDelete && deletePlaybook.mutate({ id: pendingDelete.id })}
+        onCancel={() => setPendingDelete(null)}
+      />
     </PageWithoutSidebar>
   );
 }
