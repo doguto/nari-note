@@ -152,7 +152,7 @@ export function MyPlaybooksTemplate({
                   variant="outline"
                   size="sm"
                   aria-label={`${b.name}を削除`}
-                  className="border-red-500 text-red-500 hover:bg-red-50"
+                  className="border-danger-500 text-danger-500 hover:bg-danger-50"
                   onClick={() => onDelete(b)}
                 >
                   <Trash2 className="h-4 w-4 sm:mr-1" />

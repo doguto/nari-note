@@ -69,8 +69,8 @@ export function KifPlayer({
 
   if (!parsed) {
     return (
-      <div className={cn('p-4 bg-red-50 border border-red-200 rounded', className)}>
-        <p className="text-red-700 text-sm">棋譜の読み込みに失敗しました。</p>
+      <div className={cn('p-4 bg-danger-50 border border-danger-200 rounded', className)}>
+        <p className="text-danger-700 text-sm">棋譜の読み込みに失敗しました。</p>
       </div>
     );
   }

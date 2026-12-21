@@ -13,7 +13,7 @@ export function TagChip({ tag, onRemove }: TagChipProps) {
         type="button"
         variant="ghost"
         onClick={() => onRemove(tag)}
-        className="h-auto w-auto p-0 text-red-500 hover:text-red-700 hover:bg-transparent"
+        className="h-auto w-auto p-0 text-danger-500 hover:text-danger-700 hover:bg-transparent"
         aria-label={`${tag}を削除`}
       >
         ×

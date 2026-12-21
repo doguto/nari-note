@@ -31,7 +31,7 @@ export function FollowButton({ isFollowing, onClick, disabled = false }: FollowB
     <Button
       onClick={onClick}
       aria-label="フォロー中（押すとフォロー解除）"
-      className="group bg-brand-primary-light text-brand-primary-dark font-bold hover:bg-red-50 hover:text-red-700"
+      className="group bg-brand-primary-light text-brand-primary-dark font-bold hover:bg-danger-50 hover:text-danger-700"
     >
       <span className="inline-flex items-center gap-2 group-hover:hidden">
         <UserCheck />

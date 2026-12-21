@@ -120,7 +120,7 @@ export function NextMovesPanel({
                     )}
                     {transitionId !== undefined && (
                       <div className="flex justify-end">
-                        <Button size="sm" variant="ghost" className="text-red-700" onClick={() => onDeleteTransition(transitionId)}>
+                        <Button size="sm" variant="ghost" className="text-danger-700" onClick={() => onDeleteTransition(transitionId)}>
                           <Trash2 aria-hidden="true" />
                           削除
                         </Button>

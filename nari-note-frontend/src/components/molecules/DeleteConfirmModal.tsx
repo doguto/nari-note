@@ -44,7 +44,7 @@ export function DeleteConfirmModal({
           <Button variant="outline" onClick={onCancel}>
             キャンセル
           </Button>
-          <Button disabled={isPending} onClick={onConfirm} className="bg-red-500 hover:bg-red-600 text-white">
+          <Button disabled={isPending} onClick={onConfirm} className="bg-danger-500 hover:bg-danger-600 text-white">
             削除する
           </Button>
         </DialogFooter>

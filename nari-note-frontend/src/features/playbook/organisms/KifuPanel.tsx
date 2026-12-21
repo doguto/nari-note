@@ -60,7 +60,7 @@ function KifuImport({ onLoad, onLoadFile }: Pick<KifuPanelProps, 'onLoad' | 'onL
           setError(undefined);
         }}
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <input
           ref={fileRef}
@@ -152,7 +152,7 @@ function KifuView({
         </div>
       </div>
       {addBlockedReason && <p className="text-xs text-brand-secondary-text">{addBlockedReason}</p>}
-      {analysis.hasError && <p className="text-xs text-red-600">解析に失敗しました。</p>}
+      {analysis.hasError && <p className="text-xs text-danger-600">解析に失敗しました。</p>}
       {(hasScores || analysis.isRunning) && (
         <div className="flex flex-col gap-1">
           {analysis.isRunning && (

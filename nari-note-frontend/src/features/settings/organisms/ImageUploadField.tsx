@@ -80,7 +80,7 @@ export function ImageUploadField({
     <div className="space-y-2">
       <Label htmlFor={id}>
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-danger-500">*</span>}
       </Label>
       
       <div className="flex items-start gap-4">
@@ -133,7 +133,7 @@ export function ImageUploadField({
       </div>
       
       {displayError && (
-        <p className="text-sm text-red-500">{displayError}</p>
+        <p className="text-sm text-danger-500">{displayError}</p>
       )}
     </div>
   );

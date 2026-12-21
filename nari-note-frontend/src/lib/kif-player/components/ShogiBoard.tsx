@@ -32,8 +32,8 @@ export function ShogiBoard({
 
   if (!parsed) {
     return (
-      <div className={cn('p-4 bg-red-50 border border-red-200 rounded', className)}>
-        <p className="text-red-700 text-sm">将棋盤面の読み込みに失敗しました。BOD形式が正しいか確認してください。</p>
+      <div className={cn('p-4 bg-danger-50 border border-danger-200 rounded', className)}>
+        <p className="text-danger-700 text-sm">将棋盤面の読み込みに失敗しました。BOD形式が正しいか確認してください。</p>
       </div>
     );
   }

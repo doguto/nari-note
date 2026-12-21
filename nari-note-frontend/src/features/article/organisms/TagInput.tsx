@@ -56,7 +56,7 @@ export function TagInput({ tags, onTagsChange, required = true }: TagInputProps)
   return (
     <div className="space-y-2">
       <Label htmlFor="tags">
-        タグ {required && <span className="text-red-500">*</span>}
+        タグ {required && <span className="text-danger-500">*</span>}
       </Label>
       <div className="flex gap-2 mb-2">
         <Input
@@ -78,7 +78,7 @@ export function TagInput({ tags, onTagsChange, required = true }: TagInputProps)
         </Button>
       </div>
       {tagError && (
-        <p id="tag-error" className="text-sm text-red-500" role="alert">{tagError}</p>
+        <p id="tag-error" className="text-sm text-danger-500" role="alert">{tagError}</p>
       )}
       {tags.length > 0 && (
         <div className="flex gap-2 flex-wrap">

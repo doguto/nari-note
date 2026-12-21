@@ -30,7 +30,7 @@ export function TextareaField({
     <div className="space-y-2">
       <Label htmlFor={id}>
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-danger-500">*</span>}
       </Label>
       <Textarea
         id={id}
@@ -40,13 +40,13 @@ export function TextareaField({
         required={required}
         rows={rows}
         maxLength={maxLength}
-        className={error ? 'border-red-500' : ''}
+        className={error ? 'border-danger-500' : ''}
       />
       {helperText && !error && (
         <p className="text-xs text-gray-500">{helperText}</p>
       )}
       {error && (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="text-sm text-danger-500">{error}</p>
       )}
     </div>
   );

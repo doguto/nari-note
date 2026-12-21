@@ -275,17 +275,17 @@ export function MarkdownEditor({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label htmlFor="markdown-editor">
-          本文 <span className="text-red-500">*</span>
+          本文 <span className="text-danger-500">*</span>
         </Label>
         <CharacterCounter count={characterCount} max={maxCharacters} />
       </div>
 
       {imageUploadError && (
-        <p className="text-sm text-red-500">{imageUploadError}</p>
+        <p className="text-sm text-danger-500">{imageUploadError}</p>
       )}
 
       {isOverLimit && (
-        <p className="text-sm text-red-500">
+        <p className="text-sm text-danger-500">
           文字数が上限を超えています。{maxCharacters.toLocaleString()}文字以内に収めてください。
         </p>
       )}

@@ -61,7 +61,7 @@ export function HeaderUserMenu({ userId, userName, userIconImageUrl, onLogout, i
             <Button
               onClick={handleLogoutConfirm}
               disabled={isLoggingOut}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-danger-600 hover:bg-danger-700 text-white"
               style={{ fontFamily: 'serif' }}
             >
               <LogOut className="w-4 h-4 mr-2" />

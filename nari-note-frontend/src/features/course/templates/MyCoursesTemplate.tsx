@@ -130,7 +130,7 @@ export function MyCoursesTemplate({
                         onClick={() => onDelete(course.id, course.name || '無題')}
                         variant="outline"
                         size="sm"
-                        className="border-red-500 text-red-500 hover:bg-red-50"
+                        className="border-danger-500 text-danger-500 hover:bg-danger-50"
                       >
                         <Trash2 className="w-4 h-4 mr-1" />
                         削除

@@ -26,7 +26,7 @@ export function UsernameField({
         minLength={3}
         helperText="全角文字・半角英数字・アンダーバー・ハイフンが使用可能（3文字以上）"
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-danger-500">{error}</p>}
     </div>
   );
 }

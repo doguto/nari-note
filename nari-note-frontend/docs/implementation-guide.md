@@ -48,6 +48,7 @@ export default async function UserProfilePageRoute({ params }: { params: Promise
 - UI・コード・メッセージに絵文字を使わない（環境によって表示が崩れるため）。アイコンは `lucide-react` を使う。
 - ブラウザの `alert` / `confirm` / `prompt` は使わない。確認は `DeleteConfirmModal` などのモーダル（`components/ui/dialog` ベース）で、結果の通知は `ErrorAlert` / `SuccessAlert` などの画面内表示で行う。
 - 色はブランドトークンを使う（`globals.css` で定義。例: `bg-brand-primary`、`text-brand-text`、`border-brand-border`）。カラーコードを直接書かない。
+- エラー表示・必須マーク・削除操作の赤は `danger` トークン（`text-danger-500`、`bg-danger-50` など。値は Tailwind の red と同じ）を使う。
 
 ### ローディング・エラー・空状態
 
