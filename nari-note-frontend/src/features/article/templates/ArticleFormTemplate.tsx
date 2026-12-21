@@ -5,7 +5,7 @@ import {
   ArticleFormActions,
 } from '../organisms';
 import { LoadingSpinner, ErrorMessage, ErrorAlert } from '@/components/ui';
-import type { KifuItem } from '../types/kifu';
+import type { KifuItem } from '../types';
 import { PublishSettingsDialog } from '@/components/organisms';
 
 interface ArticleFormTemplateProps {

@@ -16,14 +16,14 @@ export interface CapturedPiece {
   count: number;
 }
 
-export interface CapturedPieces {
+export interface CapturedPiecesByOwner {
   sente: CapturedPiece[];
   gote: CapturedPiece[];
 }
 
 export interface ParsedBoard {
   board: BoardState;
-  captured: CapturedPieces;
+  captured: CapturedPiecesByOwner;
   sentePlayer?: string;
   gotePlayer?: string;
 }

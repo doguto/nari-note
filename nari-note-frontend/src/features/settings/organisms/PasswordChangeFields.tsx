@@ -33,7 +33,7 @@ export function PasswordChangeFields({
           onChange={onCurrentPasswordChange}
         />
         {errors.currentPassword && (
-          <p className="text-sm text-red-500 mt-1">{errors.currentPassword}</p>
+          <p className="text-sm text-danger-500 mt-1">{errors.currentPassword}</p>
         )}
       </div>
       <div>
@@ -45,7 +45,7 @@ export function PasswordChangeFields({
           helperText="8文字以上で入力してください"
         />
         {errors.newPassword && (
-          <p className="text-sm text-red-500 mt-1">{errors.newPassword}</p>
+          <p className="text-sm text-danger-500 mt-1">{errors.newPassword}</p>
         )}
       </div>
       <div>
@@ -56,7 +56,7 @@ export function PasswordChangeFields({
           onChange={onConfirmPasswordChange}
         />
         {errors.confirmPassword && (
-          <p className="text-sm text-red-500 mt-1">{errors.confirmPassword}</p>
+          <p className="text-sm text-danger-500 mt-1">{errors.confirmPassword}</p>
         )}
       </div>
     </div>

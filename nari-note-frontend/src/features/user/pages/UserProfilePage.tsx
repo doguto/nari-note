@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useGetUserProfile, useToggleFollow, useGetFollowers, useGetFollowings, useGetArticlesByAuthor, useGetCoursesByAuthor, useGetLikedArticles } from '@/lib/api';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { UserProfileTemplate } from '../templates';

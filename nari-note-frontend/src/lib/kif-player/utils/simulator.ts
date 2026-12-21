@@ -1,4 +1,4 @@
-import type { BoardState, CapturedPieces, ParsedBoard, PieceOwner, PieceType } from '../types';
+import type { BoardState, CapturedPiecesByOwner, ParsedBoard, PieceOwner, PieceType } from '../types';
 import type { KifGame, KifMove } from '../types';
 import { INITIAL_BOARD } from '../constants';
 
@@ -17,7 +17,7 @@ function deepCopyBoard(board: BoardState): BoardState {
   return board.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
 }
 
-function addCaptured(captured: CapturedPieces, pieceType: PieceType, by: 'sente' | 'gote'): void {
+function addCaptured(captured: CapturedPiecesByOwner, pieceType: PieceType, by: 'sente' | 'gote'): void {
   const list = by === 'sente' ? captured.sente : captured.gote;
   const demoted = DEMOTE_MAP[pieceType] ?? pieceType;
   const existing = list.find((p) => p.type === demoted);
@@ -28,7 +28,7 @@ function addCaptured(captured: CapturedPieces, pieceType: PieceType, by: 'sente'
   }
 }
 
-function removeCaptured(captured: CapturedPieces, pieceType: PieceType, by: 'sente' | 'gote'): void {
+function removeCaptured(captured: CapturedPiecesByOwner, pieceType: PieceType, by: 'sente' | 'gote'): void {
   const list = by === 'sente' ? captured.sente : captured.gote;
   const existing = list.find((p) => p.type === pieceType);
   if (!existing) return;
@@ -43,7 +43,7 @@ export function moverOf(moveNumber: number, firstTurn: PieceOwner): PieceOwner {
   return isFirstSide ? 'gote' : 'sente';
 }
 
-function applyMove(board: BoardState, captured: CapturedPieces, move: KifMove, firstTurn: PieceOwner): void {
+function applyMove(board: BoardState, captured: CapturedPiecesByOwner, move: KifMove, firstTurn: PieceOwner): void {
   const owner = moverOf(move.moveNumber, firstTurn);
   const toCi = colIdx(move.toCol);
   const toRi = rowIdx(move.toRow);
@@ -71,7 +71,7 @@ function applyMove(board: BoardState, captured: CapturedPieces, move: KifMove, f
 export function getBoardAtMove(game: KifGame, moveNumber: number): ParsedBoard {
   const initial = game.initialPosition;
   const board = deepCopyBoard(initial?.board ?? INITIAL_BOARD);
-  const captured: CapturedPieces = {
+  const captured: CapturedPiecesByOwner = {
     sente: (initial?.captured.sente ?? []).map((p) => ({ ...p })),
     gote: (initial?.captured.gote ?? []).map((p) => ({ ...p })),
   };

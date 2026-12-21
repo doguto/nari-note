@@ -4,8 +4,9 @@ import { useUploadArticleImage } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { KifuEmbedDialog } from './KifuEmbedDialog';
 import { BoardEditorDialog } from '@/components/organisms';
-import type { KifuItem } from '../types/kifu';
-import { MarkdownEditor, type EmbedBlock, type EmbedLang } from './MarkdownEditor';
+import type { KifuItem } from '../types';
+import type { EmbedBlock, EmbedLang } from '../utils';
+import { MarkdownEditor } from './MarkdownEditor';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE_MB = 5;

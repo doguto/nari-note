@@ -1,11 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { PieceOwner } from '@/lib/kif-player';
-import { KOMA_LABEL_MAP, PROMOTED_PIECES } from '@/lib/kif-player/constants';
+import { KOMA_LABEL_MAP, PROMOTED_PIECES, type PieceOwner } from '@/lib/kif-player';
 import { cn } from '@/lib/utils';
-import { flipSfen } from '../utils/shogiRules';
-import { type DiffHand, type DiffMark, diffBoards } from '../utils/boardDiff';
+import { diffBoards, type DiffHand, type DiffMark, flipSfen } from '../utils';
 
 interface DiffMiniBoardProps {
   baseSfen: string;
@@ -80,20 +78,5 @@ export function DiffMiniBoard({ baseSfen, sfen, size = 'md', isRotated = false, 
       </div>
       <Hands hands={diff.hands.sente} owner="sente" mark={isRotated ? '△' : '▲'} size={size} />
     </div>
-  );
-}
-
-export function DiffLegend() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span className="flex items-center gap-1">
-        <span className={cn('h-2.5 w-2.5', markClass.added)} aria-hidden="true" />
-        増えた駒
-      </span>
-      <span className="flex items-center gap-1">
-        <span className={cn('h-2.5 w-2.5', markClass.removed)} aria-hidden="true" />
-        消えた駒
-      </span>
-    </span>
   );
 }

@@ -5,8 +5,8 @@ import { FileUp, ListPlus, Loader2, Play, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { MoveQuality } from '../hooks/useKifuAnalysis';
-import type { Kifu } from '../utils/kifu';
+import type { MoveQuality } from '../hooks';
+import type { Kifu } from '../utils';
 import { EvalGraph, QUALITY_LABEL } from './EvalGraph';
 
 // 棋譜の手の局面が、保存済みの定跡か保存していない手にあるか
@@ -60,7 +60,7 @@ function KifuImport({ onLoad, onLoadFile }: Pick<KifuPanelProps, 'onLoad' | 'onL
           setError(undefined);
         }}
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <input
           ref={fileRef}
@@ -152,7 +152,7 @@ function KifuView({
         </div>
       </div>
       {addBlockedReason && <p className="text-xs text-brand-secondary-text">{addBlockedReason}</p>}
-      {analysis.hasError && <p className="text-xs text-red-600">解析に失敗しました。</p>}
+      {analysis.hasError && <p className="text-xs text-danger-600">解析に失敗しました。</p>}
       {(hasScores || analysis.isRunning) && (
         <div className="flex flex-col gap-1">
           {analysis.isRunning && (

@@ -1,4 +1,4 @@
-import { SearchBar } from '@/components/molecules';
+import { SearchBar } from '../organisms';
 import { ArticleCard, CourseCard, Pagination, toArticleCardProps, toCourseCardProps } from '@/components/molecules';
 import { EmptyState } from '@/components/ui';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';

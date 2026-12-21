@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { useGetUserProfile, useUpdateUserProfile, useUploadUserIcon } from '@/lib/api';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import type { GetUserProfileResponse } from '@/lib/api/types';
 import { ProfileEditTemplate } from '../templates';

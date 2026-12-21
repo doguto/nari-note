@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-export default async function EditCoursePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditCoursePageRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   return (

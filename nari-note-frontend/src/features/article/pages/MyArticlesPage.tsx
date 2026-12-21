@@ -2,41 +2,39 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/providers/AuthProvider';
-import { useGetMyCourses, useDeleteCourse } from '@/lib/api';
+import { useAuth } from '@/lib/providers';
+import { useGetMyArticles, useDeleteArticle } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { DeleteConfirmModal } from '@/components/molecules';
-import { MyCoursesListTemplate } from '../templates';
+import { MyArticlesTemplate } from '../templates';
 
-export function MyCoursesListPage() {
+export function MyArticlesPage() {
   const router = useRouter();
   const { userId } = useAuth();
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
   const [activeTab, setActiveTab] = useState<'published' | 'drafts'>('published');
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [deleteError, setDeleteError] = useState<string>();
 
-  const { data, isLoading, error, refetch } = useGetMyCourses(
-    { enabled: !!userId }
-  );
-
-  const deleteCourse = useDeleteCourse({
+  const { data, isLoading, error, refetch } = useGetMyArticles({ enabled: !!userId });
+  
+  const deleteArticle = useDeleteArticle({
     onSuccess: () => {
       setDeletingId(null);
     },
     onError: (error) => {
-      console.error('講座の削除に失敗しました:', error);
-      setDeleteError('講座の削除に失敗しました。もう一度お試しください。');
+      console.error('記事の削除に失敗しました:', error);
+      setDeleteError('記事の削除に失敗しました。もう一度お試しください。');
       setDeletingId(null);
     },
   });
 
-  const handleDeleteRequest = (id: string, name: string) => {
+  const handleDeleteRequest = (id: string, title: string) => {
     if (!ensureVerifiedEmail()) return;
-    setPendingDelete({ id, name });
+    setPendingDelete({ id, title });
   };
 
   const handleConfirmDelete = () => {
@@ -44,54 +42,50 @@ export function MyCoursesListPage() {
     setDeleteError(undefined);
     setDeletingId(pendingDelete.id);
     setPendingDelete(null);
-    deleteCourse.mutate({ id: pendingDelete.id });
+    deleteArticle.mutate({ id: pendingDelete.id });
   };
 
   const handleCancelDelete = () => {
     setPendingDelete(null);
   };
 
-  const handleNewCourse = () => {
-    router.push('/courses/new');
-  };
-
-  const handleEdit = (id: string) => {
-    router.push(`/courses/${id}/edit`);
+  const handleNewArticle = () => {
+    router.push('/articles/new');
   };
 
   if (isLoading) {
-    return <LoadingSpinner text="講座を読み込み中..." />;
+    return <LoadingSpinner text="記事を読み込み中..." />;
   }
 
   if (error) {
     return (
-      <ErrorMessage
-        message="講座の取得に失敗しました"
+      <ErrorMessage 
+        message="記事の取得に失敗しました" 
         onRetry={refetch}
       />
     );
   }
 
-  const allCourses = data?.courses || [];
-  const publishedCourses = allCourses.filter(course => course.isPublished);
-  const draftCourses = allCourses.filter(course => !course.isPublished);
+  const allArticles = data?.articles || [];
+  const publishedArticles = allArticles.filter(article => article.isPublished);
+  const draftArticles = allArticles.filter(article => !article.isPublished);
 
   return (
     <PageWithSidebar>
-      <MyCoursesListTemplate
+      <MyArticlesTemplate
         activeTab={activeTab}
-        publishedCourses={publishedCourses}
-        draftCourses={draftCourses}
+        publishedArticles={publishedArticles}
+        draftArticles={draftArticles}
         deletingId={deletingId}
         deleteError={deleteError}
         onTabChange={setActiveTab}
+        onNewArticle={handleNewArticle}
         onDelete={handleDeleteRequest}
-        onEdit={handleEdit}
-        onNewCourse={handleNewCourse}
       />
       <DeleteConfirmModal
         open={pendingDelete !== null}
-        articleTitle={pendingDelete?.name ?? ''}
+        title="記事を削除しますか？"
+        description={`「${pendingDelete?.title ?? ''}」を削除します。この操作は取り消せません。`}
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
       />

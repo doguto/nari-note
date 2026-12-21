@@ -48,6 +48,7 @@ export default async function UserProfilePageRoute({ params }: { params: Promise
 - UI・コード・メッセージに絵文字を使わない（環境によって表示が崩れるため）。アイコンは `lucide-react` を使う。
 - ブラウザの `alert` / `confirm` / `prompt` は使わない。確認は `DeleteConfirmModal` などのモーダル（`components/ui/dialog` ベース）で、結果の通知は `ErrorAlert` / `SuccessAlert` などの画面内表示で行う。
 - 色はブランドトークンを使う（`globals.css` で定義。例: `bg-brand-primary`、`text-brand-text`、`border-brand-border`）。カラーコードを直接書かない。
+- エラー表示・必須マーク・削除操作の赤は `danger` トークン（`text-danger-500`、`bg-danger-50` など。値は Tailwind の red と同じ）を使う。
 
 ### ローディング・エラー・空状態
 
@@ -81,6 +82,7 @@ if (error) return <ErrorMessage message="記事の取得に失敗しました" o
 | Organism / Molecule / 自作 Atom | PascalCase | `CommentList.tsx`, `TagChip.tsx` |
 | shadcn/ui の Atom | kebab-case（CLI の生成どおり） | `button.tsx`, `dropdown-menu.tsx` |
 | カスタムフック | `use{Name}.ts` | `useDebouncedValue.ts` |
+| ルート（`app/` の `page.tsx`）の default export | `{描画する Page 名}Route`。同じ Page を複数のルートで使うときはルートの意味で付ける | `UserProfilePageRoute`、`NewArticlePageRoute` |
 
 ## チェックリスト
 

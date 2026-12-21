@@ -5,8 +5,7 @@ import { Board, CapturedPieces } from '@/lib/kif-player';
 import type { BoardSize, PieceOwner, PieceType } from '@/lib/kif-player';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { cellOfUsiSquare, dropLetter, parseSfen, usiSquare } from '../utils/sfen';
-import { flipSfen, flipUsi } from '../utils/shogiRules';
+import { cellOfUsiSquare, dropLetter, flipSfen, flipUsi, parseSfen, usiSquare } from '../utils';
 
 type Selection = { kind: 'board'; square: string; row: number; col: number } | { kind: 'hand'; letter: string; type: PieceType };
 

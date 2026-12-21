@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { KifuItem } from '../types/kifu';
+import type { KifuItem } from '../types';
 
 interface KifuListProps {
   kifuList: KifuItem[];
@@ -64,7 +64,7 @@ export function KifuList({ kifuList, onAdd, onEdit, onDelete }: KifuListProps) {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onSelect={() => onDelete(index)}
-                      className="text-red-500 focus:text-red-600 focus:bg-red-50"
+                      className="text-danger-500 focus:text-danger-600 focus:bg-danger-50"
                     >
                       <Trash2 className="h-4 w-4" />
                       削除

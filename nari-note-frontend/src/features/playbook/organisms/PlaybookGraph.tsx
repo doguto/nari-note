@@ -4,21 +4,25 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, House, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
+  type BaseLayout,
   type Chain,
   type ChainMove,
   type ChainStart,
   type CollapsedGraph,
   type CollapsedNode,
   collapseGraph,
+  DEFAULT_NODE_SIZE,
+  expandLabels,
   focusChains,
   isChipOf,
+  isDraftBoard,
+  isDraftNodeId,
   isStubId,
-} from '../utils/collapseGraph';
-import { type BaseLayout, NODE_DIMENSIONS, expandLabels, layoutGraph } from '../utils/graphLayout';
-import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
-import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
-import type { PlaybookTree } from '../utils/playbookTree';
-import { usePanZoom } from '../hooks/usePanZoom';
+  layoutGraph,
+  NODE_DIMENSIONS,
+  type PlaybookTree,
+} from '../utils';
+import { usePanZoom } from '../hooks';
 
 interface PlaybookGraphProps {
   tree: PlaybookTree;
@@ -239,7 +243,7 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
                           type="button"
                           aria-label={`${first.label}以降を削除`}
                           title="以降を削除"
-                          className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-red-700 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100"
+                          className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full border border-brand-border bg-white text-brand-secondary-text opacity-0 hover:border-danger-700 hover:text-danger-700 focus-visible:opacity-100 group-hover:opacity-100"
                           onClick={() => onDeleteEdge(edge.starts)}
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
@@ -355,7 +359,7 @@ export function PlaybookGraph({ tree, currentSfen, nextSfen, highlightedNodeIds,
         </div>
       </div>
       {hasLayoutError && (
-        <p role="alert" className="absolute left-2 top-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
+        <p role="alert" className="absolute left-2 top-2 rounded-md border border-danger-200 bg-danger-50 px-2 py-1 text-xs text-danger-800">
           定跡グラフを描けませんでした。手を追加・削除するか、ページを開き直すと描き直します
         </p>
       )}

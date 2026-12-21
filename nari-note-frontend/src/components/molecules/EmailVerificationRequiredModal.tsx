@@ -50,7 +50,7 @@ export function EmailVerificationRequiredModal({
           </p>
         )}
         {resendErrorMessage && (
-          <p className="text-sm text-red-600">{resendErrorMessage}</p>
+          <p className="text-sm text-danger-600">{resendErrorMessage}</p>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

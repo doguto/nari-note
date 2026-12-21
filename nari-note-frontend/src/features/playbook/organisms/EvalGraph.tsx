@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { type MoveQuality, winRate } from '../hooks/useKifuAnalysis';
-import { formatScore } from '../utils/score';
+import { type MoveQuality, winRate } from '../hooks';
+import { formatScore } from '../utils';
 
 interface EvalGraphProps {
   // 局面ごとの先手から見た評価値。0 番目は開始局面

@@ -7,11 +7,11 @@ interface ErrorMessageProps {
 
 export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
   return (
-    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+    <div className="bg-danger-50 border border-danger-200 rounded-lg p-4">
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">
           <svg 
-            className="h-5 w-5 text-red-400" 
+            className="h-5 w-5 text-danger-400" 
             viewBox="0 0 20 20" 
             fill="currentColor"
             aria-hidden="true"
@@ -24,10 +24,10 @@ export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
           </svg>
         </div>
         <div className="flex-1">
-          <p className="text-red-700 font-medium mb-1">
+          <p className="text-danger-700 font-medium mb-1">
             エラーが発生しました
           </p>
-          <p className="text-red-600 text-sm">
+          <p className="text-danger-600 text-sm">
             {message}
           </p>
         </div>

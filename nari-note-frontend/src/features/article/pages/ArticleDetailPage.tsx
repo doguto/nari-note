@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import { useGetArticleContent, useToggleLike } from '@/lib/api';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { ArticleDetailTemplate } from '../templates';
-import { useArticleComments } from '../hooks/useArticleComments';
+import { useArticleComments } from '../hooks';
 
 interface ArticleDetailPageProps {
   articleId: string;

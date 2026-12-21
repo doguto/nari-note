@@ -1,6 +1,6 @@
 'use client';
 
-import { SearchInput } from '@/components/ui';
+import { SearchInput } from './SearchInput';
 import { Button } from '@/components/ui/button';
 
 interface SearchBarProps {

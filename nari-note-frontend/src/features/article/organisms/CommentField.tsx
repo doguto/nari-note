@@ -25,9 +25,9 @@ export function CommentField({
         required
         rows={2}
         maxLength={maxLength}
-        className={cn('min-h-16 resize-y focus:min-h-24', error && 'border-red-500')}
+        className={cn('min-h-16 resize-y focus:min-h-24', error && 'border-danger-500')}
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-danger-500">{error}</p>}
     </div>
   );
 }

@@ -10,7 +10,7 @@ export function ArticleTitleInput({ value, onChange }: ArticleTitleInputProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor="title">
-        タイトル <span className="text-red-500">*</span>
+        タイトル <span className="text-danger-500">*</span>
       </Label>
       <Input
         id="title"

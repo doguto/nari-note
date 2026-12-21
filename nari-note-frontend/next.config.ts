@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
       { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
     ];
     return [
-      // ブラウザ内の将棋エンジンが SharedArrayBuffer を使うので、研究盤だけクロスオリジン分離する（src/lib/crossOriginIsolation.tsx と同じページ）
+      // ブラウザ内の将棋エンジンが SharedArrayBuffer を使うので、研究盤だけクロスオリジン分離する（src/lib/CrossOriginIsolationReloader.tsx と同じページ）
       { source: '/playbooks/:id', headers: isolation },
       // 分離したページから作る Worker は、スクリプトの応答にも COEP が要る。本番の静的配信では public/_headers が付ける
       { source: '/engine/:path*', headers: isolation },

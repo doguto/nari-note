@@ -1,28 +1,27 @@
 'use client';
 
 import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
-import Link from 'next/link';
-import { ChevronRight, LayoutGrid, Network, Save, ScrollText, Undo2, Zap } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Network, ScrollText, Zap } from 'lucide-react';
 import { ErrorAlert } from '@/components/ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/lib/hooks';
 import type { PlaybookMemberDto, PlaybookNodeSize, PlaybookSimilarBoardDto } from '@/lib/api/types';
-import type { EngineLine } from '../hooks/usePlaybookAnalysis';
-import type { AnalysisDuration, AnalysisEngineId, AnalysisLineCount } from '../utils/analysisEngine';
-import type { PlaybookTree } from '../utils/playbookTree';
+import type { EngineLine } from '../hooks';
+import type { AnalysisDuration, AnalysisEngineId, AnalysisLineCount, PlaybookTree } from '../utils';
 import {
   type ResearchDockHandle,
+  type ResearchDraftStatus,
   type ResearchMove,
   type ResearchPanelId,
   BoardCard,
   PlaybookGraph,
+  PlaybookGraphLegend,
   EngineLinesPanel,
   KifuPanel,
   MergePickBar,
   NextMovesPanel,
-  PlaybookNameField,
   ResearchDock,
+  ResearchHeader,
   ResearchMemoPanel,
   ShapeHeader,
   ShapeMembersPanel,
@@ -68,7 +67,7 @@ interface PlaybookResearchTemplateProps {
   tree: PlaybookTree;
   view: ResearchView;
   shape: ResearchShape;
-  draft: { moveCount: number; joinCount: number; isSaving: boolean; onSave: () => void; onDiscard: () => void };
+  draft: ResearchDraftStatus;
   analysis: {
     isLoading: boolean;
     isAnalyzing: boolean;
@@ -123,25 +122,6 @@ function Card({ children, className }: { children: ReactNode; className?: string
   return <section className={`${cardClass} ${className ?? ''}`}>{children}</section>;
 }
 
-function GraphLegend() {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-brand-secondary-text">
-      <span className="flex items-center gap-1.5">
-        <span className="w-5 border-t-[1.5px] border-shogi-koma-edge" aria-hidden="true" />
-        保存済み
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="w-5 border-t-[1.5px] border-dashed border-brand-secondary-text" aria-hidden="true" />
-        未保存
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="w-5 border-t-2 border-dashed border-orange-700" aria-hidden="true" />
-        条件付き
-      </span>
-    </div>
-  );
-}
-
 export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const {
     playbookName,
@@ -185,7 +165,6 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const highlightedNodeIds = isSimilarVisible
     ? new Set(shape.similar.flatMap((s) => tree.boardsById.get(s.boardId)?.nodeId ?? []))
     : undefined;
-  const hasDraft = draft.moveCount + draft.joinCount > 0;
   const scores = Object.fromEntries(analysis.lines.map((l) => [l.usi, l.score]));
 
   // 追加先を選んでいる間に別の局面へ移ったら、選ぶのをやめる
@@ -327,46 +306,13 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
   const movesTabLabel = view.moves.length > 0 ? `登録手 ${view.moves.length}` : '登録手';
   const similarTabLabel = shape.similar.length > 0 ? `類似局面 ${shape.similar.length}` : '類似局面';
   const header = (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <div className="min-w-0 flex-1">
-        <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-xs text-brand-secondary-text">
-          <Link href="/playbooks" className="hover:text-brand-primary-dark">
-            マイ定跡
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>研究盤</span>
-        </nav>
-        <PlaybookNameField name={playbookName} isBusy={isBusy} onRename={onRenamePlaybook} />
-      </div>
-      <div className="flex items-center gap-2">
-        {isWide && (
-          <Button variant="ghost" size="sm" onClick={() => dockRef.current?.reset()}>
-            <LayoutGrid aria-hidden="true" />
-            レイアウト初期化
-          </Button>
-        )}
-        {hasDraft && (
-          <>
-            <span
-              className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-brand-secondary-text px-3 text-xs text-brand-secondary-text"
-              aria-live="polite"
-            >
-              未保存の変更
-              {draft.moveCount > 0 && <b className="text-brand-text">{draft.moveCount}手</b>}
-              {draft.joinCount > 0 && <b className="text-brand-text">ノード追加 {draft.joinCount}</b>}
-            </span>
-            <Button variant="outline" size="sm" disabled={draft.isSaving} onClick={draft.onDiscard}>
-              <Undo2 aria-hidden="true" />
-              破棄
-            </Button>
-          </>
-        )}
-        <Button size="sm" disabled={!hasDraft || draft.isSaving} onClick={draft.onSave}>
-          <Save aria-hidden="true" />
-          {draft.isSaving ? '保存中' : '保存'}
-        </Button>
-      </div>
-    </header>
+    <ResearchHeader
+      playbookName={playbookName}
+      isBusy={isBusy}
+      draft={draft}
+      onRenamePlaybook={onRenamePlaybook}
+      onResetLayout={isWide ? () => dockRef.current?.reset() : undefined}
+    />
   );
 
   if (!isWide) {
@@ -415,7 +361,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
                 onDeleteEdge={onDeleteEdge}
                 className="h-[60dvh]"
               />
-              <GraphLegend />
+              <PlaybookGraphLegend />
             </Card>
           </TabsContent>
           <TabsContent value="ai" className="mt-0">
@@ -465,7 +411,7 @@ export function PlaybookResearchTemplate(props: PlaybookResearchTemplateProps) {
                 onDeleteEdge={onDeleteEdge}
                 className="min-h-0 flex-1"
               />
-              <GraphLegend />
+              <PlaybookGraphLegend />
             </>
           ),
           board: (

@@ -4,7 +4,7 @@ import { useState, useCallback, ReactNode, useEffect } from 'react';
 import { EmailVerificationRequiredModal, ForbiddenModal } from '@/components/molecules';
 import { useResendVerificationEmail } from '@/lib/api/hooks';
 import { EMAIL_NOT_VERIFIED_CODE, forbiddenHandler } from '@/lib/forbiddenHandler';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from './AuthProvider';
 
 export function ForbiddenProvider({ children }: { children: ReactNode }) {
   const [isModalOpen, setIsModalOpen] = useState(false);

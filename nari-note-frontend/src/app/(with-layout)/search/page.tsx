@@ -1,10 +1,10 @@
-import { UnifiedSearchPage as UnifiedSearchPageComponent } from '@/features/search/pages';
+import { UnifiedSearchPage } from '@/features/search/pages';
 
-interface SearchPageProps {
+interface UnifiedSearchPageRouteProps {
   searchParams: Promise<{ q?: string; tab?: string; page?: string }>;
 }
 
-export default async function UnifiedSearchPage({ searchParams }: SearchPageProps) {
+export default async function UnifiedSearchPageRoute({ searchParams }: UnifiedSearchPageRouteProps) {
   const { q, tab, page } = await searchParams;
   const searchKeyword = q?.trim() ?? '';
   const activeTab = tab === 'courses' ? 'courses' : 'articles';
@@ -13,7 +13,7 @@ export default async function UnifiedSearchPage({ searchParams }: SearchPageProp
 
   // キーワードが変わったら入力欄の状態を作り直す
   return (
-    <UnifiedSearchPageComponent
+    <UnifiedSearchPage
       key={searchKeyword}
       searchKeyword={searchKeyword}
       activeTab={activeTab}

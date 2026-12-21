@@ -1,4 +1,4 @@
-import type { AnalysisEngineId } from '../utils/analysisEngine';
+import type { AnalysisEngineId } from '../utils';
 
 // nari-note-engine/scripts/build-wasm.sh が出力し、deploy-engine.sh が画像 CDN の engine/<版>/ に置いた版
 export const ENGINE_VERSION = '20261201-a572de4';

@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { PlaybookNodeSize } from '@/lib/api/types';
-import { NODE_SIZE_OPTIONS } from '../utils/nodeSize';
+import { NODE_SIZE_OPTIONS } from '../utils';
 
 interface ShapeHeaderProps {
   // 表示中の局面を見分けるキー。局面が変わったら入力欄を作り直す
@@ -224,7 +224,7 @@ export function ShapeHeader({
             <CopyPlus aria-hidden="true" />
             ノードに追加
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canDelete} className="text-red-700 focus:text-red-700" onSelect={onDelete}>
+          <DropdownMenuItem disabled={!canDelete} className="text-danger-700 focus:text-danger-700" onSelect={onDelete}>
             <Trash2 aria-hidden="true" />
             削除
           </DropdownMenuItem>

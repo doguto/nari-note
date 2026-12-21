@@ -59,7 +59,7 @@ export function DraftArticleCard({
                 <Pencil className="w-4 h-4 mr-2" />
                 編集
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDelete} className="text-red-500 focus:text-red-500">
+              <DropdownMenuItem onClick={onDelete} className="text-danger-500 focus:text-danger-500">
                 <Trash2 className="w-4 h-4 mr-2" />
                 削除
               </DropdownMenuItem>

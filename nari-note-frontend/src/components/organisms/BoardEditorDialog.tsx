@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useBoardEditor, KomaImage, StarPoints, parseBOD } from '@/lib/kif-player';
-import { COLUMN_LABELS, ROW_LABELS } from '@/lib/kif-player/constants';
-import type { CapturedPiece, PieceOwner, PieceType } from '@/lib/kif-player/types';
+import { useBoardEditor, KomaImage, StarPoints, parseBOD, COLUMN_LABELS, ROW_LABELS } from '@/lib/kif-player';
+import type { CapturedPiece, PieceOwner, PieceType } from '@/lib/kif-player';
 
 interface BoardEditorDialogProps {
   open: boolean;

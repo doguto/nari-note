@@ -6,9 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { BoardSize } from '../types';
 import { Board } from './Board';
 import { CapturedPieces } from './CapturedPieces';
-import { parseKif } from '../utils/parseKif';
-import { parseBOD } from '../utils/parseBOD';
-import { getBoardAtMove, moverOf } from '../utils/simulator';
+import { getBoardAtMove, moverOf, parseBOD, parseKif } from '../utils';
 import { ROW_LABELS } from '../constants';
 
 const FULL_WIDTH_DIGITS = ['０', '１', '２', '３', '４', '５', '６', '７', '８', '９'];
@@ -71,8 +69,8 @@ export function KifPlayer({
 
   if (!parsed) {
     return (
-      <div className={cn('p-4 bg-red-50 border border-red-200 rounded', className)}>
-        <p className="text-red-700 text-sm">棋譜の読み込みに失敗しました。</p>
+      <div className={cn('p-4 bg-danger-50 border border-danger-200 rounded', className)}>
+        <p className="text-danger-700 text-sm">棋譜の読み込みに失敗しました。</p>
       </div>
     );
   }

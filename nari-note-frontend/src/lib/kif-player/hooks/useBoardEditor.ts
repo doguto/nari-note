@@ -2,13 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { INITIAL_BOARD } from '../constants';
-import {
-  DEMOTE_MAP,
-  deepCopyBoard,
-  addToCaptured,
-  removeFromCaptured,
-  generateBOD,
-} from '../utils/boardEditor';
+import { addToCaptured, deepCopyBoard, DEMOTE_MAP, generateBOD, removeFromCaptured } from '../utils';
 import type { BoardState, CapturedPiece, Piece, PieceOwner, PieceType } from '../types';
 
 export type BoardEditorSelection =

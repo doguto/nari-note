@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import { EMAIL_NOT_VERIFIED_CODE, forbiddenHandler } from '@/lib/forbiddenHandler';
 
 export function useRequireVerifiedEmail() {

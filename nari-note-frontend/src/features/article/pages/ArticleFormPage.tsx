@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useCreateArticle, useUpdateArticle, useGetArticleContent } from '@/lib/api';
 import { PageWithoutSidebar } from '@/features/global/organisms';
 import { ArticleFormTemplate } from '../templates';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import type { KifuDto } from '@/lib/api/types';
-import type { KifuItem } from '../types/kifu';
+import type { KifuItem } from '../types';
 
 const toKifuDtos = (items: KifuItem[]): KifuDto[] =>
   items.map((item, i) => ({ name: item.name, kifuText: item.text, sortOrder: i }));

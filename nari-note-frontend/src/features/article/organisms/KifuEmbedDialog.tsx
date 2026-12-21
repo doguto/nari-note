@@ -13,8 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { KifPlayer, Board, CapturedPieces, useFreePlayRecorder, getBoardAtMove, moverOf, parseKif } from '@/lib/kif-player';
-import type { KifMove, PieceOwner } from '@/lib/kif-player/types';
-import type { KifuItem } from '../types/kifu';
+import type { KifMove, PieceOwner } from '@/lib/kif-player';
+import type { KifuItem } from '../types';
 
 const COL_LABEL = ['', '１', '２', '３', '４', '５', '６', '７', '８', '９'];
 const ROW_LABEL = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];

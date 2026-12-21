@@ -11,7 +11,7 @@ import {
   isAnalysisEngineId,
   parseAnalysisDuration,
   parseAnalysisLineCount,
-} from '../utils/analysisEngine';
+} from '../utils';
 
 // 研究盤を開き直しても同じ設定で解析できるよう、選んだ値をブラウザに覚えておく
 function createStoredSetting<T extends string | number>(key: string, parse: (stored: string | null) => T | null, fallback: T) {

@@ -4,11 +4,11 @@ import { CourseDetailPage } from '@/features/course/pages';
 import { getCourseContent } from '@/lib/api/server';
 import { buildPageMetadata } from '@/lib/metadata';
 
-interface CoursePageProps {
+interface CourseDetailPageRouteProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: CoursePageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: CourseDetailPageRouteProps): Promise<Metadata> {
   const { id } = await params;
 
   try {
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: CoursePageProps): Promise<Met
   }
 }
 
-export default async function CourseDetailPageRoute({ params }: CoursePageProps) {
+export default async function CourseDetailPageRoute({ params }: CourseDetailPageRouteProps) {
   const { id } = await params;
 
   return <CourseDetailPage courseId={id} />;

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-export default function SettingsPasswordPage() {
+export default function PasswordEditPageRoute() {
   return (
     <AuthGuard redirectPath="/settings/account/password">
       <PasswordEditPage />

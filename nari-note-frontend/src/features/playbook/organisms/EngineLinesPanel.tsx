@@ -9,20 +9,20 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { EngineLine } from '../hooks/usePlaybookAnalysis';
+import type { EngineLine } from '../hooks';
 import {
   ANALYSIS_DURATIONS,
   ANALYSIS_ENGINES,
   ANALYSIS_LINE_COUNTS,
   type AnalysisDuration,
+  analysisDurationLabel,
   type AnalysisEngineId,
   type AnalysisLineCount,
-  analysisDurationLabel,
+  formatScore,
   isAnalysisEngineId,
   parseAnalysisDuration,
   parseAnalysisLineCount,
-} from '../utils/analysisEngine';
-import { formatScore } from '../utils/score';
+} from '../utils';
 
 interface EngineLinesPanelProps {
   isLoading: boolean;
@@ -165,7 +165,7 @@ function EngineLines({
   'engine' | 'onEngineChange' | 'lineCount' | 'onLineCountChange' | 'duration' | 'onDurationChange' | 'isAnalyzing' | 'depth'
 >) {
   if (isPaused) return <p className="text-sm text-brand-secondary-text">棋譜の全体解析中は止まります。</p>;
-  if (hasError && lines.length === 0) return <p className="text-sm text-red-600">解析に失敗しました。時間をおいて開き直してください。</p>;
+  if (hasError && lines.length === 0) return <p className="text-sm text-danger-600">解析に失敗しました。時間をおいて開き直してください。</p>;
   if (isLoading) return <p className="text-sm text-brand-secondary-text">解析中...</p>;
   if (!isAvailable) return <p className="text-sm text-brand-secondary-text">この環境ではAIを使えません。</p>;
   if (lines.length === 0) return <p className="text-sm text-brand-secondary-text">終局しています。</p>;

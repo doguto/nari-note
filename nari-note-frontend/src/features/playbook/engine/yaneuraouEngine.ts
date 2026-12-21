@@ -1,4 +1,4 @@
-import type { AnalysisEngineId } from '../utils/analysisEngine';
+import type { AnalysisEngineId } from '../utils';
 import { engineAssetUrl } from './engineAssets';
 import { parseInfo, PvCollector, type UsiInfo, type UsiResult } from './usi';
 

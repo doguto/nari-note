@@ -11,7 +11,7 @@ export function CourseTitleInput({ value, onChange, error }: CourseTitleInputPro
   return (
     <div className="space-y-2">
       <Label htmlFor="course-title">
-        講座名 <span className="text-red-500">*</span>
+        講座名 <span className="text-danger-500">*</span>
       </Label>
       <Input
         id="course-title"
@@ -23,7 +23,7 @@ export function CourseTitleInput({ value, onChange, error }: CourseTitleInputPro
         maxLength={100}
         aria-invalid={!!error}
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-danger-500">{error}</p>}
     </div>
   );
 }

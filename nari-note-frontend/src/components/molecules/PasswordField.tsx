@@ -28,7 +28,7 @@ export function PasswordField({
     <div className="space-y-2">
       <Label htmlFor={id}>
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-danger-500">*</span>}
       </Label>
       <div className="relative">
         <Input

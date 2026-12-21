@@ -18,7 +18,7 @@ export function XAccountField({ value, onChange, error }: XAccountFieldProps) {
         placeholder="@username"
         helperText="@以降のユーザー名を入力すると、プロフィールにXへのリンクが表示されます（空欄で紐付け解除）"
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-danger-500">{error}</p>}
     </div>
   );
 }

@@ -1,7 +1,5 @@
+import { TermsPage } from '@/features/legal/pages';
 
-import { TermsPage as TermsPageComponent } from '@/features/legal/pages';
-
-
-export default function TermsPage() {
-  return <TermsPageComponent />;
+export default function TermsPageRoute() {
+  return <TermsPage />;
 }

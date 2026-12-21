@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-export default function SettingsWithdrawPage() {
+export default function WithdrawPageRoute() {
   return (
     <AuthGuard redirectPath="/settings/account/withdraw">
       <WithdrawPage />

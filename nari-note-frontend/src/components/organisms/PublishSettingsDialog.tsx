@@ -171,7 +171,7 @@ export function PublishSettingsDialog({
                       選択した日時に記事が公開されます
                     </p>
                     {validationError && (
-                      <p className="text-sm text-red-500">{validationError}</p>
+                      <p className="text-sm text-danger-500">{validationError}</p>
                     )}
                   </div>
                 )}
