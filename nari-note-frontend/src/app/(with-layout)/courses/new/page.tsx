@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-export default function NewCoursePage() {
+export default function NewCoursePageRoute() {
   return (
     <AuthGuard redirectPath='/courses/new'>
       <VerifiedEmailGuard>

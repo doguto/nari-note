@@ -1,5 +1,5 @@
-import { LicensesPage as LicensesPageComponent } from '@/features/legal/pages';
+import { LicensesPage } from '@/features/legal/pages';
 
-export default function LicensesPage() {
-  return <LicensesPageComponent />;
+export default function LicensesPageRoute() {
+  return <LicensesPage />;
 }

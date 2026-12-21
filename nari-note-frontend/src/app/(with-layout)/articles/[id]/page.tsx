@@ -5,12 +5,12 @@ import { getArticleContent } from '@/lib/api/server';
 import { buildPageMetadata, findFirstImageUrl, markdownToPlainText } from '@/lib/metadata';
 import { findArticleBoard } from '@/lib/og/findArticleBoard';
 
-interface ArticlePageProps {
+interface ArticleDetailPageRouteProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ published?: string }>;
 }
 
-export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: ArticleDetailPageRouteProps): Promise<Metadata> {
   const { id } = await params;
 
   try {
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   }
 }
 
-export default async function ArticleDetailPageRoute({ params, searchParams }: ArticlePageProps) {
+export default async function ArticleDetailPageRoute({ params, searchParams }: ArticleDetailPageRouteProps) {
   const { id } = await params;
   // 記事の公開直後は、書き手にシェアを促す案内を表示する
   const { published } = await searchParams;

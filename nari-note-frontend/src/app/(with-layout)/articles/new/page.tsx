@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-export default async function NewArticlePage({
+export default async function NewArticlePageRoute({
   searchParams,
 }: {
   searchParams: Promise<{ courseId?: string }>;

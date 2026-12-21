@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { ArticleThumbnailDto } from '@/lib/api/types';
 import { DraftArticleCard, PublishedArticleCard } from '../organisms';
 
-interface MyArticlesListTemplateProps {
+interface MyArticlesTemplateProps {
   activeTab: 'published' | 'drafts';
   publishedArticles: ArticleThumbnailDto[];
   draftArticles: ArticleThumbnailDto[];
@@ -16,7 +16,7 @@ interface MyArticlesListTemplateProps {
 }
 
 
-export function MyArticlesListTemplate({
+export function MyArticlesTemplate({
   activeTab,
   publishedArticles,
   draftArticles,
@@ -25,7 +25,7 @@ export function MyArticlesListTemplate({
   onTabChange,
   onNewArticle,
   onDelete,
-}: MyArticlesListTemplateProps) {
+}: MyArticlesTemplateProps) {
   const displayArticles = activeTab === 'published' ? publishedArticles : draftArticles;
   const emptyMessage = activeTab === 'published' 
     ? '公開済みの記事がありません' 

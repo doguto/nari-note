@@ -8,9 +8,9 @@ import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { DeleteConfirmModal } from '@/components/molecules';
-import { MyArticlesListTemplate } from '../templates';
+import { MyArticlesTemplate } from '../templates';
 
-export function MyArticlesListPage() {
+export function MyArticlesPage() {
   const router = useRouter();
   const { userId } = useAuth();
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
@@ -72,7 +72,7 @@ export function MyArticlesListPage() {
 
   return (
     <PageWithSidebar>
-      <MyArticlesListTemplate
+      <MyArticlesTemplate
         activeTab={activeTab}
         publishedArticles={publishedArticles}
         draftArticles={draftArticles}

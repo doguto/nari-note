@@ -3,11 +3,11 @@ import { UserProfilePage } from '@/features/user/pages';
 import { getUserProfile } from '@/lib/api/server';
 import { buildPageMetadata } from '@/lib/metadata';
 
-interface UserPageProps {
+interface UserProfilePageRouteProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: UserPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: UserProfilePageRouteProps): Promise<Metadata> {
   const { id } = await params;
 
   try {
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: UserPageProps): Promise<Metad
   }
 }
 
-export default async function UserProfilePageRoute({ params }: UserPageProps) {
+export default async function UserProfilePageRoute({ params }: UserProfilePageRouteProps) {
   const { id } = await params;
 
   return <UserProfilePage userId={id} />;

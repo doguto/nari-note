@@ -3,12 +3,12 @@ import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/metadata';
 import { TagArticleListPage } from '@/features/tag/pages';
 
-interface TagPageProps {
+interface TagArticleListPageRouteProps {
   params: Promise<{ name: string }>;
   searchParams: Promise<{ page?: string; tab?: string }>;
 }
 
-export async function generateMetadata({ params }: TagPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: TagArticleListPageRouteProps): Promise<Metadata> {
   const { name } = await params;
   const decodedName = decodeURIComponent(name);
 
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: TagPageProps): Promise<Metada
   });
 }
 
-export default async function TagPage({ params, searchParams }: TagPageProps) {
+export default async function TagArticleListPageRoute({ params, searchParams }: TagArticleListPageRouteProps) {
   const { name } = await params;
   const { page, tab } = await searchParams;
   const parsedPage = Number(page);

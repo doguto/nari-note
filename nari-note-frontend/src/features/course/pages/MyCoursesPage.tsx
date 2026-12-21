@@ -8,9 +8,9 @@ import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { LoadingSpinner, ErrorMessage } from '@/components/ui';
 import { PageWithSidebar } from '@/features/global/organisms';
 import { DeleteConfirmModal } from '@/components/molecules';
-import { MyCoursesListTemplate } from '../templates';
+import { MyCoursesTemplate } from '../templates';
 
-export function MyCoursesListPage() {
+export function MyCoursesPage() {
   const router = useRouter();
   const { userId } = useAuth();
   const { ensureVerifiedEmail } = useRequireVerifiedEmail();
@@ -78,7 +78,7 @@ export function MyCoursesListPage() {
 
   return (
     <PageWithSidebar>
-      <MyCoursesListTemplate
+      <MyCoursesTemplate
         activeTab={activeTab}
         publishedCourses={publishedCourses}
         draftCourses={draftCourses}

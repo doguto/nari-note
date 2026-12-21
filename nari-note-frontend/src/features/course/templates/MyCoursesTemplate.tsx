@@ -4,7 +4,7 @@ import { Plus, BookOpen, Trash2, Edit } from 'lucide-react';
 import { CourseDto } from '@/lib/api/types';
 import Link from 'next/link';
 
-interface MyCoursesListTemplateProps {
+interface MyCoursesTemplateProps {
   activeTab: 'published' | 'drafts';
   publishedCourses: CourseDto[];
   draftCourses: CourseDto[];
@@ -16,7 +16,7 @@ interface MyCoursesListTemplateProps {
   onEdit: (id: string) => void;
 }
 
-export function MyCoursesListTemplate({
+export function MyCoursesTemplate({
   activeTab,
   publishedCourses,
   draftCourses,
@@ -26,7 +26,7 @@ export function MyCoursesListTemplate({
   onNewCourse,
   onDelete,
   onEdit,
-}: MyCoursesListTemplateProps) {
+}: MyCoursesTemplateProps) {
   const displayCourses = activeTab === 'published' ? publishedCourses : draftCourses;
   const emptyMessage = activeTab === 'published'
     ? '公開済みの講座がありません'
