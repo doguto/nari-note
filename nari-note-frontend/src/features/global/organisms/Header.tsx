@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import { useLogout } from '@/lib/api';
 import { useIsMounted } from '@/lib/hooks';
 import { HeaderLogo } from './HeaderLogo';

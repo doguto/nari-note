@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import type { BoardSize } from '../types';
-import { parseBOD } from '../utils/parseBOD';
+import { parseBOD } from '../utils';
 import { Board } from './Board';
 import { CapturedPieces } from './CapturedPieces';
 

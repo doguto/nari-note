@@ -3,8 +3,7 @@
 import { useMemo } from 'react';
 import { KOMA_LABEL_MAP, PROMOTED_PIECES, type PieceOwner } from '@/lib/kif-player';
 import { cn } from '@/lib/utils';
-import { flipSfen } from '../utils/shogiRules';
-import { type DiffHand, type DiffMark, diffBoards } from '../utils/boardDiff';
+import { diffBoards, type DiffHand, type DiffMark, flipSfen } from '../utils';
 
 interface DiffMiniBoardProps {
   baseSfen: string;

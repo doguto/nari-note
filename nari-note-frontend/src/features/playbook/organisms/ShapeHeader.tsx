@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { PlaybookNodeSize } from '@/lib/api/types';
-import { NODE_SIZE_OPTIONS } from '../utils/nodeSize';
+import { NODE_SIZE_OPTIONS } from '../utils';
 
 interface ShapeHeaderProps {
   // 表示中の局面を見分けるキー。局面が変わったら入力欄を作り直す

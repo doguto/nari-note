@@ -4,7 +4,6 @@ export { FormTitle } from './FormTitle';
 export { LoadingSpinner } from './LoadingSpinner';
 export { EmptyState } from './EmptyState';
 export { ErrorMessage } from './ErrorMessage';
-export { SearchInput } from './SearchInput';
 export { UserAvatar } from './UserAvatar';
 export { SuccessAlert } from './SuccessAlert';
 export { CharacterCounter } from './CharacterCounter';

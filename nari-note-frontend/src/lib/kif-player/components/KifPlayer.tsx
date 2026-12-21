@@ -6,9 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { BoardSize } from '../types';
 import { Board } from './Board';
 import { CapturedPieces } from './CapturedPieces';
-import { parseKif } from '../utils/parseKif';
-import { parseBOD } from '../utils/parseBOD';
-import { getBoardAtMove, moverOf } from '../utils/simulator';
+import { getBoardAtMove, moverOf, parseBOD, parseKif } from '../utils';
 import { ROW_LABELS } from '../constants';
 
 const FULL_WIDTH_DIGITS = ['０', '１', '２', '３', '４', '５', '６', '７', '８', '９'];

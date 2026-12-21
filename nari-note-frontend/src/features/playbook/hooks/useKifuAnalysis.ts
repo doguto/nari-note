@@ -1,11 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MATE_SCORE } from '../engine/usi';
-import { analyzeWithEngine } from '../engine/yaneuraouEngine';
-import type { AnalysisEngineId } from '../utils/analysisEngine';
-import { type Kifu, positionAt } from '../utils/kifu';
-import { isValidTurn } from '../utils/shogiRules';
+import { analyzeWithEngine, MATE_SCORE } from '../engine';
+import { type AnalysisEngineId, isValidTurn, type Kifu, positionAt } from '../utils';
 
 // 1 局を数分で読み終えるよう、1 局面あたりの時間と候補数を絞る
 const SECONDS_PER_POSITION = 1;

@@ -3,7 +3,7 @@
 import { GitBranch, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { formatScore } from '../utils/score';
+import { formatScore } from '../utils';
 import { ResearchPanel } from './ResearchPanel';
 import { SuggestionChips } from './SuggestionChips';
 

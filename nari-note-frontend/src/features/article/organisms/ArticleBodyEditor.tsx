@@ -4,7 +4,7 @@ import { useUploadArticleImage } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
 import { KifuEmbedDialog } from './KifuEmbedDialog';
 import { BoardEditorDialog } from '@/components/organisms';
-import type { KifuItem } from '../types/kifu';
+import type { KifuItem } from '../types';
 import { MarkdownEditor, type EmbedBlock, type EmbedLang } from './MarkdownEditor';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

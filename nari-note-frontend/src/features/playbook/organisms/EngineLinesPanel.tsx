@@ -9,20 +9,20 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { EngineLine } from '../hooks/usePlaybookAnalysis';
+import type { EngineLine } from '../hooks';
 import {
   ANALYSIS_DURATIONS,
   ANALYSIS_ENGINES,
   ANALYSIS_LINE_COUNTS,
   type AnalysisDuration,
+  analysisDurationLabel,
   type AnalysisEngineId,
   type AnalysisLineCount,
-  analysisDurationLabel,
+  formatScore,
   isAnalysisEngineId,
   parseAnalysisDuration,
   parseAnalysisLineCount,
-} from '../utils/analysisEngine';
-import { formatScore } from '../utils/score';
+} from '../utils';
 
 interface EngineLinesPanelProps {
   isLoading: boolean;

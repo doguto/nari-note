@@ -5,8 +5,8 @@ import { FileUp, ListPlus, Loader2, Play, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { MoveQuality } from '../hooks/useKifuAnalysis';
-import type { Kifu } from '../utils/kifu';
+import type { MoveQuality } from '../hooks';
+import type { Kifu } from '../utils';
 import { EvalGraph, QUALITY_LABEL } from './EvalGraph';
 
 // 棋譜の手の局面が、保存済みの定跡か保存していない手にあるか

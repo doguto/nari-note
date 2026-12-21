@@ -1,11 +1,8 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { canRunEngine } from '../engine/engineAssets';
-import type { UsiResult } from '../engine/usi';
-import { analyzeWithEngine } from '../engine/yaneuraouEngine';
-import type { AnalysisDuration, AnalysisEngineId } from '../utils/analysisEngine';
-import { isValidTurn, sequenceLabels } from '../utils/shogiRules';
+import { analyzeWithEngine, canRunEngine, type UsiResult } from '../engine';
+import { type AnalysisDuration, type AnalysisEngineId, isValidTurn, sequenceLabels } from '../utils';
 
 const PV_LENGTH = 8;
 

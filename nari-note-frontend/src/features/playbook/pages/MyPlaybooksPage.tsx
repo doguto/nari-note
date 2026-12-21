@@ -11,7 +11,7 @@ import { useCreatePlaybook, useDeletePlaybook, useGetMyPlaybooks } from '@/lib/a
 import type { PlaybookSummaryDto } from '@/lib/api/types';
 import { PageWithoutSidebar } from '@/features/global/organisms';
 import { MyPlaybooksTemplate } from '../templates';
-import { boardToSfen } from '../utils/sfen';
+import { boardToSfen } from '../utils';
 
 export function MyPlaybooksPage() {
   const router = useRouter();

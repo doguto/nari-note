@@ -1,35 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import type { PlaybookNodeSize } from '@/lib/api/types';
-import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
-
-export interface DraftNode {
-  sfen: string;
-  parentSfen: string;
-  usi: string;
-  label: string;
-}
-
-// 保存していない局面に付けた名前・メモ・サイズ。あればその局面はノードになる
-export interface DraftShape {
-  name: string;
-  memo: string;
-  size: PlaybookNodeSize;
-}
-
-// sfen の局面を、targetSfen の局面が属するノードに加える。isFlipped なら、sfen の局面を反転すると targetSfen の局面に似ている
-export interface DraftJoin {
-  sfen: string;
-  targetSfen: string;
-  isFlipped: boolean;
-}
-
-export interface DraftLine {
-  // 手元の手順がつながる、保存済みの局面
-  anchorSfen: string;
-  nodes: DraftNode[];
-}
+import { DEFAULT_NODE_SIZE, type DraftJoin, type DraftLine, type DraftNode, type DraftShape } from '../utils';
 
 // 研究中に指した手と、その局面に付けた名前・メモは保存するまで手元だけに置く。局面は SFEN で見分ける
 export function useResearchDraft() {

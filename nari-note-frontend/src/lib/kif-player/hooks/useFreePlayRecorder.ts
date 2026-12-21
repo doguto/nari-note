@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { deepCopyBoard, addToCaptured, removeFromCaptured, DEMOTE_MAP, generateBOD } from '../utils/boardEditor';
+import { addToCaptured, deepCopyBoard, DEMOTE_MAP, generateBOD, removeFromCaptured } from '../utils';
 import type { BoardState, CapturedPiece, PieceOwner, PieceType } from '../types';
 import type { BoardEditorSelection } from './useBoardEditor';
 

@@ -4,21 +4,25 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, House, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
+  type BaseLayout,
   type Chain,
   type ChainMove,
   type ChainStart,
   type CollapsedGraph,
   type CollapsedNode,
   collapseGraph,
+  DEFAULT_NODE_SIZE,
+  expandLabels,
   focusChains,
   isChipOf,
+  isDraftBoard,
+  isDraftNodeId,
   isStubId,
-} from '../utils/collapseGraph';
-import { type BaseLayout, NODE_DIMENSIONS, expandLabels, layoutGraph } from '../utils/graphLayout';
-import { isDraftBoard, isDraftNodeId } from '../utils/draftTree';
-import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
-import type { PlaybookTree } from '../utils/playbookTree';
-import { usePanZoom } from '../hooks/usePanZoom';
+  layoutGraph,
+  NODE_DIMENSIONS,
+  type PlaybookTree,
+} from '../utils';
+import { usePanZoom } from '../hooks';
 
 interface PlaybookGraphProps {
   tree: PlaybookTree;

@@ -184,5 +184,5 @@ Mutation フックは成功時に、同じ Controller の全クエリ（キー�
 探索スレッドが SharedArrayBuffer を使うので、研究盤のページはクロスオリジン分離（COOP: same-origin / COEP: require-corp）する。
 
 - ヘッダは `next.config.ts` の `headers()` が研究盤と `/engine/*` に付け、本番の静的配信では `public/_headers` が `/engine/*` に付ける
-- ヘッダは文書を読み込んだときにだけ効くので、`src/lib/crossOriginIsolation.tsx` がクライアント遷移で研究盤に出入りしたときに読み込み直す
+- ヘッダは文書を読み込んだときにだけ効くので、`src/lib/CrossOriginIsolationReloader.tsx` がクライアント遷移で研究盤に出入りしたときに読み込み直す
 - 研究盤で読む別オリジンの資産（アバター画像、エンジン）は、画像 CDN が付ける `Cross-Origin-Resource-Policy: cross-origin` で読み込める。付けていない外部のスクリプト（Google Analytics など）は研究盤では読み込まれない

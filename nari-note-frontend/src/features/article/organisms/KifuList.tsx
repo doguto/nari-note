@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { KifuItem } from '../types/kifu';
+import type { KifuItem } from '../types';
 
 interface KifuListProps {
   kifuList: KifuItem[];

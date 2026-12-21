@@ -16,18 +16,40 @@ import {
   useUpdatePlaybookTransition,
 } from '@/lib/api';
 import type { PlaybookNodeSize } from '@/lib/api/types';
-import { useAnalysisDuration, useAnalysisEngine, useAnalysisLineCount } from '../hooks/useAnalysisSettings';
-import { useKifuAnalysis } from '../hooks/useKifuAnalysis';
-import { usePlaybookAnalysis } from '../hooks/usePlaybookAnalysis';
-import { useResearchDraft } from '../hooks/useResearchDraft';
+import {
+  useAnalysisDuration,
+  useAnalysisEngine,
+  useAnalysisLineCount,
+  useKifuAnalysis,
+  usePlaybookAnalysis,
+  useResearchDraft,
+} from '../hooks';
 import type { KifuMoveState, ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
-import { isDraftBoard, withDraft } from '../utils/draftTree';
-import { DEFAULT_NODE_SIZE } from '../utils/nodeSize';
-import { type Kifu, decodeKifuFile, readKifu } from '../utils/kifu';
-import { type TreeMove, buildPlaybookTree, contains, edgeThrough, isFlippedAt, nodeIdOf, pathTo } from '../utils/playbookTree';
-import { type RouteStep, movesFrom, routeTo } from '../utils/route';
-import { destinationOf, flipSfen, flipUsi, legalMoves, moveLabel, play as playOn } from '../utils/shogiRules';
+import {
+  buildPlaybookTree,
+  contains,
+  decodeKifuFile,
+  DEFAULT_NODE_SIZE,
+  destinationOf,
+  edgeThrough,
+  flipSfen,
+  flipUsi,
+  isDraftBoard,
+  isFlippedAt,
+  type Kifu,
+  legalMoves,
+  moveLabel,
+  movesFrom,
+  nodeIdOf,
+  pathTo,
+  play as playOn,
+  readKifu,
+  type RouteStep,
+  routeTo,
+  type TreeMove,
+  withDraft,
+} from '../utils';
 
 interface PlaybookResearchPageProps {
   playbookId: string;

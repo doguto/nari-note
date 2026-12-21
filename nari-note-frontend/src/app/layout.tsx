@@ -4,12 +4,9 @@ import { Shippori_Mincho } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/metadata";
 import "./globals.css";
 import { Suspense } from "react";
-import { QueryProvider } from "@/lib/providers/QueryProvider";
-import { AuthProvider } from "@/lib/providers/AuthProvider";
-import { UnauthorizedProvider } from "@/lib/providers/UnauthorizedProvider";
-import { ForbiddenProvider } from "@/lib/providers/ForbiddenProvider";
+import { AuthProvider, ForbiddenProvider, QueryProvider, UnauthorizedProvider } from "@/lib/providers";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { CrossOriginIsolationReloader } from "@/lib/crossOriginIsolation";
+import { CrossOriginIsolationReloader } from "@/lib/CrossOriginIsolationReloader";
 
 // 駒の文字用
 const shipporiMincho = Shippori_Mincho({

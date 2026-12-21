@@ -5,7 +5,7 @@ import { CommentField } from './CommentField';
 import { Button } from '@/components/ui/button';
 import { useCreateComment } from '@/lib/api';
 import { useRequireVerifiedEmail } from '@/lib/hooks';
-import { useAuth } from '@/lib/providers/AuthProvider';
+import { useAuth } from '@/lib/providers';
 import { CharacterCounter, UserAvatar, ErrorAlert } from '@/components/ui';
 
 const MAX_LENGTH = 1000;

@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { useFreePlayRecorder, INITIAL_BOARD } from '@/lib/kif-player';
 import { KifuTextInput } from './KifuTextInput';
 import { KifuBoardCreator } from './KifuBoardCreator';
-import type { KifuItem } from '../types/kifu';
+import type { KifuItem } from '../types';
 
 interface KifuSettingsDialogProps {
   open: boolean;

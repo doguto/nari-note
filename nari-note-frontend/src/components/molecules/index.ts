@@ -6,7 +6,6 @@ export { CourseCard, toCourseCardProps } from './CourseCard';
 export { UnauthorizedModal } from './UnauthorizedModal';
 export { ForbiddenModal } from './ForbiddenModal';
 export { EmailVerificationRequiredModal } from './EmailVerificationRequiredModal';
-export { SearchBar } from './SearchBar';
 export { NarinoteMarkdown } from './NarinoteMarkdown';
 export { LinkCard } from './LinkCard';
 export { XPostEmbed } from './XPostEmbed';
