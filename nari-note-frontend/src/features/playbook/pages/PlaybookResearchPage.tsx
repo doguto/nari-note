@@ -1,11 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import { ErrorMessage, LoadingSpinner } from '@/components/ui';
 import { DeleteConfirmModal } from '@/components/molecules';
 import {
-  playbooksApi,
   useDeletePlaybookNode,
   useDeletePlaybookTransition,
   useGetPlaybook,
@@ -23,6 +21,9 @@ import {
   useKifuAnalysis,
   usePlaybookAnalysis,
   useResearchDraft,
+  useResearchDraftSync,
+  useResearchKeyboard,
+  useSaveResearchDraft,
 } from '../hooks';
 import type { KifuMoveState, ResearchMove } from '../organisms';
 import { type ResearchShape, type ResearchView, PlaybookResearchTemplate } from '../templates';
@@ -59,10 +60,6 @@ interface PendingDelete {
   title: string;
   description: string;
   run: () => void;
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }
 
 // 定跡の全体を 1 回取得し、手元で局面を行き来する。開くと常に開始局面から始まる
@@ -122,26 +119,12 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const onError = (message: string) => () => setErrorMessage(message);
   const closeDialog = { onSettled: () => setPendingDelete(null) };
 
-  const queryClient = useQueryClient();
-  const save = useMutation({
-    mutationFn: async () => {
-      if (!tree) return;
-      await playbooksApi.savePlaybook({
-        id: playbookId,
-        lines: draft.lines.map((l) => ({
-          usis: [...pathTo(tree, l.anchorSfen).map((p) => p.usi), ...l.nodes.map((n) => n.usi)],
-        })),
-        nodes: [...draft.shapes].map(([shapeSfen, fields]) => ({ sfen: shapeSfen, ...fields })),
-        joins: draft.joins,
-      });
-    },
-    // 保存した局面が定跡の取得し直しで現れるまで、下書きを残して盤を保つ
-    onSuccess: async () => {
-      await playbook.refetch();
-      draft.clear();
-    },
+  const save = useSaveResearchDraft({
+    playbookId,
+    tree,
+    draft,
+    refetchPlaybook: playbook.refetch,
     onError: onError('保存できませんでした。'),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['playbooks'] }),
   });
   const updatePlaybook = useUpdatePlaybook({ onError: onError('定跡の名前を変更できませんでした。') });
   const updateNode = useUpdatePlaybookNode({ onError: onError('保存できませんでした。') });
@@ -150,22 +133,7 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
   const deleteNode = useDeletePlaybookNode({ ...closeDialog, onError: onError('ノードを削除できませんでした。') });
   const deleteTransition = useDeletePlaybookTransition({ ...closeDialog, onError: onError('辺を削除できませんでした。') });
 
-  // 保存済みの手を消すと、その先に付けた手元の手はつながる先を失うので一緒に消す
-  const { lines: draftLines, removeFrom: removeDraft, dropJoinsOf, get: getDraft } = draft;
-  useEffect(() => {
-    if (!tree) return;
-    for (const line of draftLines) {
-      if (!contains(tree, line.anchorSfen)) removeDraft(line.nodes[0].sfen);
-    }
-    dropJoinsOf((s) => !contains(tree, s) && !getDraft(s));
-  }, [tree, draftLines, removeDraft, dropJoinsOf, getDraft]);
-
-  useEffect(() => {
-    if (draft.count === 0) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [draft.count]);
+  useResearchDraftSync(tree, draft);
 
   // 棋譜をたどっている間を除き、来た道を戻れるよう、たどった手順があれば最短の手順より優先する
   const walked = useMemo(() => {
@@ -406,29 +374,20 @@ export function PlaybookResearchPage({ playbookId }: PlaybookResearchPageProps) 
     if (previous) navigate(previous.from);
   };
 
-  useEffect(() => {
-    if (!view) return;
-    const handler = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        if (e.shiftKey) goPreviousNode();
-        else goBack();
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        if (e.shiftKey) goNextNode();
-        else goForward();
-      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && view.moves.length > 0) {
-        e.preventDefault();
+  useResearchKeyboard(
+    view && {
+      moveCount: view.moves.length,
+      onBack: goBack,
+      onForward: goForward,
+      onPreviousNode: goPreviousNode,
+      onNextNode: goNextNode,
+      onCycleMove: (step) => {
         const count = view.moves.length;
-        const step = e.key === 'ArrowDown' ? 1 : -1;
         const next = selectedIndex < 0 ? (step > 0 ? 0 : count - 1) : (selectedIndex + step + count) % count;
         setSelected({ sfen: view.sfen, index: next });
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  });
+      },
+    },
+  );
 
   if (playbook.isLoading) return <LoadingSpinner text="定跡を読み込み中..." />;
   if (playbook.error || !tree || !sfen || !view || !playbook.data) {

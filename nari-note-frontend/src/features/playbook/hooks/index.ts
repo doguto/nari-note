@@ -6,3 +6,7 @@ export type { PanZoomView } from './usePanZoom';
 export { usePlaybookAnalysis } from './usePlaybookAnalysis';
 export type { EngineLine, PlaybookAnalysis } from './usePlaybookAnalysis';
 export { useResearchDraft } from './useResearchDraft';
+export type { ResearchDraft } from './useResearchDraft';
+export { useResearchDraftSync } from './useResearchDraftSync';
+export { useResearchKeyboard } from './useResearchKeyboard';
+export { useSaveResearchDraft } from './useSaveResearchDraft';

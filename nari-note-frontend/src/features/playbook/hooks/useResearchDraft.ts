@@ -117,3 +117,5 @@ export function useResearchDraft() {
     dropJoinsOf,
   };
 }
+
+export type ResearchDraft = ReturnType<typeof useResearchDraft>;
