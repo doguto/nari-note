@@ -7,7 +7,7 @@ export type { ChainMove, ChainStart, Chain, ChainFocus, CollapsedNode, Collapsed
 export { isDraftNodeId, isDraftBoard, withDraft } from './draftTree';
 export type { DraftNode, DraftShape, DraftJoin, DraftLine } from './draftTree';
 export { NODE_DIMENSIONS, layoutGraph, expandLabels } from './graphLayout';
-export type { LayoutNode, LayoutEdge, PlacedNode, PlacedEdge, GraphLayout, BaseLayout } from './graphLayout';
+export type { LayoutNode, LayoutEdge, PlacedNode, PlacedEdge, Point, GraphLayout, BaseLayout } from './graphLayout';
 export { readKifu, positionAt, decodeKifuFile } from './kifu';
 export type { KifuMove, Kifu, ReadKifuResult } from './kifu';
 export { DEFAULT_NODE_SIZE, NODE_SIZE_OPTIONS } from './nodeSize';
