@@ -82,18 +82,3 @@ export function DiffMiniBoard({ baseSfen, sfen, size = 'md', isRotated = false, 
     </div>
   );
 }
-
-export function DiffLegend() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span className="flex items-center gap-1">
-        <span className={cn('h-2.5 w-2.5', markClass.added)} aria-hidden="true" />
-        増えた駒
-      </span>
-      <span className="flex items-center gap-1">
-        <span className={cn('h-2.5 w-2.5', markClass.removed)} aria-hidden="true" />
-        消えた駒
-      </span>
-    </span>
-  );
-}
