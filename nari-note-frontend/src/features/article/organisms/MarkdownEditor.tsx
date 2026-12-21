@@ -55,7 +55,15 @@ export function MarkdownEditor({
   const previewRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const valueRef = useRef(value);
-  const imageUpload = useMarkdownImageUpload({ textareaRef, valueRef, onChange, onImageUpload });
+  const {
+    error: imageUploadError,
+    inputRef: imageInputRef,
+    pickImages,
+    handleInputChange: handleImageInputChange,
+    handlePaste,
+    handleDragOver,
+    handleDrop,
+  } = useMarkdownImageUpload({ textareaRef, valueRef, onChange, onImageUpload });
 
   useLayoutEffect(() => {
     valueRef.current = value;
@@ -199,7 +207,7 @@ export function MarkdownEditor({
       const newValue = beforeSlash + textAfterCursor;
       valueRef.current = newValue;
       onChange(newValue);
-      imageUpload.pickImages(beforeSlash.length);
+      pickImages(beforeSlash.length);
       return;
     }
 
@@ -272,8 +280,8 @@ export function MarkdownEditor({
         <CharacterCounter count={characterCount} max={maxCharacters} />
       </div>
 
-      {imageUpload.error && (
-        <p className="text-sm text-red-500">{imageUpload.error}</p>
+      {imageUploadError && (
+        <p className="text-sm text-red-500">{imageUploadError}</p>
       )}
 
       {isOverLimit && (
@@ -321,20 +329,20 @@ export function MarkdownEditor({
                 handleKeyDown(e);
                 handleTab(e);
               }}
-              onPaste={imageUpload.handlePaste}
-              onDragOver={imageUpload.handleDragOver}
-              onDrop={imageUpload.handleDrop}
+              onPaste={handlePaste}
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
               placeholder={placeholder}
               className="w-full flex-1 min-h-[70vh] p-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono text-sm resize-y"
             />
 
             {onImageUpload && (
               <input
-                ref={imageUpload.inputRef}
+                ref={imageInputRef}
                 type="file"
                 accept={IMAGE_ACCEPT}
                 multiple
-                onChange={imageUpload.handleInputChange}
+                onChange={handleImageInputChange}
                 className="hidden"
               />
             )}
