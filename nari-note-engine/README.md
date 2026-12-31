@@ -62,7 +62,7 @@ scripts/deploy-engine.sh
 
 1. ビルドして、画像のバケット（`<app_name>-images`）の `engine/<版>/` にアップロードする。公開済みの版は上書きしない
 2. フロントの `ENGINE_VERSION`（`src/features/playbook/engine/engineAssets.ts`）をその版にしてデプロイすると切り替わる
-3. フロントの `/licenses` のビルド手順のリンク（`src/features/legal/templates/LicensesTemplate.tsx` の `ENGINE_BUILD_COMMIT`）を、版名のコミットの完全な SHA（`git rev-parse <短縮 SHA>`）にする
+3. フロントの `/licenses` のビルド手順のリンク（`src/features/legal/templates/LicensesTemplate.tsx` の `ENGINE_BUILD_COMMIT`）を、版名のコミットの完全な SHA（`git rev-parse <短縮 SHA>`）にする。`YANEURAOU_REF` と `NNUE_WASM_REF` も成果物の同名のファイルの値に合わせる
 
 - 版ごとにパスを分けて中身を変えないので、`Cache-Control: public, max-age=31536000, immutable` で配る
 - `.wasm` は `Content-Type: application/wasm` で置く（ストリーミングでコンパイルするため）
@@ -88,7 +88,7 @@ NEXT_PUBLIC_ENGINE_BASE_URL=/engine-local npm run dev
 
 ## ライセンス
 
-- やねうら王と nnue-wasm は GPLv3。ソースの入手先（それぞれのリポジトリと固定した版）、やねうら王への変更、ビルド手順をフロントの `/licenses` に載せる
+- やねうら王と nnue-wasm は GPLv3。ソースの入手先（それぞれのリポジトリと固定した版）、やねうら王への変更、ビルド手順をフロントの `/licenses` に載せている
 - 評価関数は MIT License。許諾文を成果物に同梱し、`/licenses` にも載せている
 
 ## 参考

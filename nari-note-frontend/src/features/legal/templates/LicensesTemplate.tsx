@@ -1,8 +1,9 @@
 import { NarinoteMarkdown } from '@/components/molecules';
 
 const YANEURAOU_REF = 'c046f30bef11527c84fd04a1ead5a47abfa910c8';
+const NNUE_WASM_REF = '73261bc2251d2ace1ffe02c0c6b56cfcc272d1db';
 // ENGINE_VERSION の版をビルドした nari-note のコミット。配っている成果物と同じビルド手順を指す
-const ENGINE_BUILD_COMMIT = 'a572de465b06c26a0463f693963a24f702b2cf5f';
+const ENGINE_BUILD_COMMIT = 'bb11b2f0fe37b2bae8a5004ce59aceed8c740f9f';
 
 const licensesContent = `
 # ライセンス
@@ -18,7 +19,15 @@ const licensesContent = `
 - ソースコード: [yaneurao/YaneuraOu（${YANEURAOU_REF.slice(0, 7)}）](https://github.com/yaneurao/YaneuraOu/tree/${YANEURAOU_REF})
 - ビルド手順: [nari-note-engine/scripts/build-wasm.sh](https://github.com/doguto/nari-note/blob/${ENGINE_BUILD_COMMIT}/nari-note-engine/scripts/build-wasm.sh)
 
-上記のソースコードを改変せずに WebAssembly 向けにビルドして配布しています。
+上記のソースコードに[変更](https://github.com/doguto/nnue-wasm/blob/${NNUE_WASM_REF}/integrations/yaneuraou/yaneuraou.patch)を加え、評価関数の計算を nnue-wasm に差し替えて、WebAssembly 向けにビルドして配布しています。
+
+---
+
+## nnue-wasm
+
+- 作者: doguto
+- ライセンス: [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html)
+- ソースコード: [doguto/nnue-wasm（${NNUE_WASM_REF.slice(0, 7)}）](https://github.com/doguto/nnue-wasm/tree/${NNUE_WASM_REF})
 
 ---
 
