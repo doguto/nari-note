@@ -1,6 +1,6 @@
 # nari-note-engine
 
-マイ定跡の研究盤がブラウザ内で動かす将棋エンジン。やねうら王を emscripten で WebAssembly にビルドし、評価関数と一緒に画像 CDN（CloudFront + S3）から配る。サーバーでは動かさない。
+マイ定跡の研究盤がブラウザ内で動かす将棋エンジン。やねうら王の評価関数の計算を [nnue-wasm](https://github.com/doguto/nnue-wasm) に差し替えて emscripten で WebAssembly にビルドし、評価関数と一緒に画像 CDN（CloudFront + S3）から配る。サーバーでは動かさない。
 
 ## 構成
 
@@ -47,9 +47,12 @@ engine/
 nari-note-engine/scripts/build-wasm.sh
 ```
 
-- やねうら王は `YANEURAOU_REF` で固定した版を取得し、上流の Makefile のまま `COMPILER=em++ TARGET_CPU=WASM` でビルドする。変えるのは起動時に作る探索スレッドの Worker の数（`PTHREAD_POOL_SIZE`）だけ
-- 成果物は `build/engine/<版>/<エンジン名>/` の `yaneuraou.js`・`yaneuraou.worker.js`・`yaneuraou.wasm`・`nn.bin`・`progress.bin`・`EVAL_LICENSE` と、`build/engine/<版>/` の `YANEURAOU_LICENSE`・`YANEURAOU_REF`
-- `<版>` は既定で `<ビルドした日 (YYYYMMDD)>-<nari-note のコミットの短縮 SHA (7 桁)>`（例: `20261201-a572de4`）。やねうら王の版は `YANEURAOU_REF` に残る。`VERSION` で指定できる
+- nnue-wasm は `NNUE_WASM_REF` で固定した版を取得し、評価関数ごとに専用の計算コード（WebAssembly SIMD）を生成する
+- やねうら王は nnue-wasm の `integrations/yaneuraou/YANEURAOU_REF` の版を取得し、同じ場所の `yaneuraou.patch` を当てて `COMPILER=em++ TARGET_CPU=WASM` でビルドする。起動時に作る探索スレッドの Worker の数（`PTHREAD_POOL_SIZE`）もここで変える
+- 評価値は差し替え前のやねうら王と一致する。一致は nnue-wasm の CI が両方の評価関数で確かめている
+- やねうら王の版を上げるときは、先に nnue-wasm のパッチを新しい版に合わせ、その版を `NNUE_WASM_REF` に指定する
+- 成果物は `build/engine/<版>/<エンジン名>/` の `yaneuraou.js`・`yaneuraou.worker.js`・`yaneuraou.wasm`・`nn.bin`・`progress.bin`・`EVAL_LICENSE` と、`build/engine/<版>/` の `YANEURAOU_LICENSE`・`YANEURAOU_REF`・`NNUE_WASM_LICENSE`・`NNUE_WASM_REF`
+- `<版>` は既定で `<ビルドした日 (YYYYMMDD)>-<nari-note のコミットの短縮 SHA (7 桁)>`（例: `20261201-a572de4`）。やねうら王と nnue-wasm の版は `YANEURAOU_REF` と `NNUE_WASM_REF` に残る。`VERSION` で指定できる
 
 ## 配布
 
@@ -85,10 +88,11 @@ NEXT_PUBLIC_ENGINE_BASE_URL=/engine-local npm run dev
 
 ## ライセンス
 
-- やねうら王は GPLv3。改変せずにビルドしたものを配り、ソースの入手先（上流のリポジトリと固定した版）とビルド手順をフロントの `/licenses` に載せている
+- やねうら王と nnue-wasm は GPLv3。ソースの入手先（それぞれのリポジトリと固定した版）、やねうら王への変更、ビルド手順をフロントの `/licenses` に載せる
 - 評価関数は MIT License。許諾文を成果物に同梱し、`/licenses` にも載せている
 
 ## 参考
 
 - [やねうら王](https://github.com/yaneurao/YaneuraOu)
+- [nnue-wasm](https://github.com/doguto/nnue-wasm)
 - [つようら王11mini/micro の公開（pixivFANBOX）](https://yaneurao.fanbox.cc/posts/12761272)
